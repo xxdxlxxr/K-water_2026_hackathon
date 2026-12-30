@@ -186,6 +186,52 @@
   .mt8{margin-top:8px}
   .mt12{margin-top:12px}
 
+  /* ---------- 대시보드 챗봇 ---------- */
+  .chat-fab{
+    position:fixed; z-index:30;
+    right:max(14px, calc(50vw - 215px + 14px));
+    bottom:calc(18px + env(safe-area-inset-bottom));
+    border:none; border-radius:99px; background:var(--accent); color:#fff;
+    font:inherit; font-size:14px; font-weight:700; padding:13px 18px; min-height:48px;
+    box-shadow:0 6px 18px rgba(11,92,138,.35); cursor:pointer;
+  }
+  .chat-fab:active{background:#094a70}
+  .chat-fab[hidden]{display:none}
+
+  .chat-panel{
+    position:fixed; inset:0; z-index:40; margin:0 auto; max-width:430px;
+    background:#f2f6f9; display:flex; flex-direction:column;
+    box-shadow:0 0 40px rgba(0,0,0,.25);
+  }
+  .chat-panel[hidden]{display:none}
+  .chat-head{
+    background:var(--accent); color:#fff; padding:12px 14px;
+    padding-top:calc(12px + env(safe-area-inset-top));
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+  }
+  .chat-head b{display:block; font-size:15.5px}
+  .chat-head small{display:block; font-size:11px; opacity:.85}
+  .chat-close{
+    border:1px solid rgba(255,255,255,.5); background:rgba(255,255,255,.14); color:#fff;
+    width:36px; height:36px; border-radius:50%; font-size:15px; cursor:pointer; flex:0 0 auto;
+  }
+  .chat-msgs{flex:1; overflow-y:auto; padding:12px 12px 6px; display:flex; flex-direction:column; gap:8px}
+  .msg{max-width:82%; padding:10px 13px; border-radius:16px; font-size:14px; line-height:1.55; white-space:pre-line; word-break:break-word}
+  .msg.bot{align-self:flex-start; background:#fff; border:1px solid var(--line); border-bottom-left-radius:4px}
+  .msg.user{align-self:flex-end; background:var(--accent); color:#fff; border-bottom-right-radius:4px}
+  .msg .note{display:block; margin-top:4px; font-size:11px; opacity:.72}
+  .chat-quick{display:flex; gap:6px; overflow-x:auto; padding:8px 12px; border-top:1px solid var(--line); background:#f7fafc}
+  .chat-quick button{
+    flex:0 0 auto; border:1px solid #b9d7ea; background:#fff; color:var(--accent);
+    border-radius:99px; padding:8px 12px; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap;
+  }
+  .chat-quick button:active{background:var(--accent-soft)}
+  .chat-form{display:flex; gap:6px; padding:8px 10px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:#fff}
+  .chat-form input{flex:1; min-width:0; border:1px solid #bcccdc; border-radius:12px; padding:11px 12px; font:inherit; font-size:15px; min-height:46px}
+  .chat-form input:focus{outline:2px solid #9fc4dc; border-color:var(--accent)}
+  .chat-form button{border:none; border-radius:12px; background:var(--accent); color:#fff; font:inherit; font-size:14px; font-weight:700; padding:0 16px; min-height:46px; cursor:pointer}
+  .chat-form button:active{background:#094a70}
+
   @media (min-width:431px){
     body{padding:0}
   }
@@ -200,6 +246,21 @@
   </div>
 
   <main id="view" aria-live="polite"></main>
+
+  <button type="button" class="chat-fab" id="chatFab" hidden>💬 수질 도우미</button>
+
+  <section class="chat-panel" id="chatPanel" hidden aria-label="수질 도우미 챗봇">
+    <div class="chat-head">
+      <div><b>우리집 수질 도우미</b><small id="chatWho">가상 자료 기준 · 시연용</small></div>
+      <button type="button" class="chat-close" id="chatClose" aria-label="챗봇 닫기">✕</button>
+    </div>
+    <div class="chat-msgs" id="chatMsgs" aria-live="polite"></div>
+    <div class="chat-quick" id="chatQuick"></div>
+    <form class="chat-form" id="chatForm" autocomplete="off">
+      <input id="chatInput" type="text" placeholder="예: 마셔도 되나요?" aria-label="질문 입력">
+      <button type="submit">보내기</button>
+    </form>
+  </section>
 
 </div>
 
@@ -627,6 +688,8 @@
   function render(){
     whoBtn.classList.toggle('on', state.tab === 'admin');
     whoBtn.textContent = state.tab === 'admin' ? '국민 화면으로' : 'K-water 화면';
+    var showFab = (state.tab === 'citizen' && state.step === 3);
+    chatFab.hidden = !showFab || chatOpen;
     if (state.tab === 'admin'){
       view.innerHTML = renderAdmin();
       window.scrollTo(0, 0);
@@ -640,6 +703,7 @@
 
   /* ---------------- 동작 ---------------- */
   function resetToStart(){
+    chatLog = [];
     state.tab = 'citizen';
     state.step = 0;
     state.district = null;
@@ -661,6 +725,7 @@
       render();
       return;
     }
+    chatLog = [];
     state.district = id;
     state.emptyDistrict = null;
     state.q1 = null;
@@ -757,6 +822,196 @@
   whoBtn.addEventListener('click', function(){
     state.tab = state.tab === 'admin' ? 'citizen' : 'admin';
     render();
+  });
+
+  /* ================= 대시보드 챗봇 (규칙 기반 · 가상 자료) ================= */
+  var chatFab = document.getElementById('chatFab');
+  var chatPanel = document.getElementById('chatPanel');
+  var chatMsgs = document.getElementById('chatMsgs');
+  var chatQuick = document.getElementById('chatQuick');
+  var chatForm = document.getElementById('chatForm');
+  var chatInput = document.getElementById('chatInput');
+  var chatClose = document.getElementById('chatClose');
+  var chatWho = document.getElementById('chatWho');
+
+  var chatOpen = false;
+  var chatLog = [];   // {who:'bot'|'user', text, note}
+
+  var QUICK_REPLIES = [
+    '마셔도 되나요?',
+    '쇠맛 원인이 뭐예요?',
+    '냄새 원인이 뭐예요?',
+    '정수장이 어디예요?',
+    '수치 기준이 뭐예요?',
+    '설문 다시 하기'
+  ];
+
+  function itemOf(d, k){
+    for (var i = 0; i < d.items.length; i++) if (d.items[i].k === k) return d.items[i];
+    return null;
+  }
+  function itemText(d, k){
+    var it = itemOf(d, k);
+    if (!it) return k + ' 항목은 이 지역 자료에 없어요';
+    return it.k + ' ' + it.v + (it.u ? ' ' + it.u : '') + ' (' + it.std + ', ' + it.note + ')';
+  }
+  function hasWord(t, words){
+    for (var i = 0; i < words.length; i++) if (t.indexOf(words[i]) !== -1) return true;
+    return false;
+  }
+
+  function botReply(q){
+    var d = DISTRICTS[state.district];
+    if (!d) return '먼저 지역을 선택해 주세요.';
+    var dg = state.diagnosis || { title: '진단 없음', lines: [] };
+    var t = q.replace(/\s+/g, '');
+    var badTxt = d.bad.length ? d.bad.join('·') : '없음';
+
+    // 설문 다시 하기
+    if (hasWord(t, ['설문다시', '다시설문', '처음부터', '다시하기'])){
+      return '알겠어요. 처음 화면(문자)으로 돌아갈게요. 아래에서 지역을 다시 골라 설문을 다시 진행할 수 있어요.';
+    }
+    // 인사
+    if (hasWord(t, ['안녕', '하이', 'hello', '반가'])){
+      return d.name + ' 수질 자료를 바탕으로 답해 드려요. "마셔도 되나요?", "쇠맛 원인", "냄새 원인", "정수장 위치", "수치 기준" 같은 걸 물어보세요.';
+    }
+    // 감사
+    if (hasWord(t, ['고마', '감사', 'thanks', 'thank'])){
+      return '도움이 되었다니 다행이에요. 궁금한 게 더 있으면 언제든 물어보세요.';
+    }
+    // 음용 가능 여부
+    if (hasWord(t, ['마셔', '먹어', '음용', '안전', '괜찮', '마실수'])){
+      if (d.verdict.level === 'ok'){
+        return d.name + ' 측정값 기준으로는 ' + d.verdict.text.replace(/ \(가상 판정\)/, '') + ' 상태예요.\n' +
+          '모든 항목이 기준 내이지만, 댁 내부 배관 상태에 따라 맛·냄새가 달라질 수 있어요.';
+      }
+      return d.name + '은(는) “' + d.verdict.text.replace(/ \(가상 판정\)/, '') + '” 판정이에요.\n' +
+        '기준 초과 항목: ' + badTxt + '\n' +
+        '물을 끓여 마시거나, 수돗물 이상이 계속되면 관할 정수장·상수도 문의처에 확인해 보세요.';
+    }
+    // 쇠맛/녹물/철/망간/변색
+    if (hasWord(t, ['쇠맛', '쇠냄새', '쇠', '녹물', '철', '망간', '변색', '붉은', '빨간', '갈색', '누런', '누렇'])){
+      var iron = itemOf(d, '철'), mn = itemOf(d, '망간');
+      if (d.bad.indexOf('철') !== -1 || d.bad.indexOf('망간') !== -1){
+        return '쇠맛·녹물은 보통 철·망간에서 와요.\n' +
+          d.name + ' 측정값: ' + (iron ? itemText(d, '철') : '철 자료 없음') + ' / ' + (mn ? itemText(d, '망간') : '망간 자료 없음') + '\n' +
+          '기준을 넘은 상태라 노후 배관 녹물 등의 가능성이 있어요.';
+      }
+      return d.name + ' 측정값은 철·망간이 모두 기준 내예요.\n' +
+        (iron ? '· ' + itemText(d, '철') + '\n' : '') +
+        (mn ? '· ' + itemText(d, '망간') + '\n' : '') +
+        '그런데도 쇠맛·변색이 난다면 댁 내부 배관(노후 수도관)·온수기 등 집 안쪽 원인일 수 있어요.';
+    }
+    // 냄새/흙/곰팡이/지오스민/염소
+    if (hasWord(t, ['냄새', '흙', '곰팡이', '지오스민', '2-mib', '2mib', '염소', '소독'])){
+      if (d.bad.indexOf('지오스민') !== -1){
+        return '흙·곰팡이 냄새는 지오스민·2-MIB 같은 냄새 물질에서 올 수 있어요.\n' +
+          d.name + ' 측정값: ' + itemText(d, '지오스민') + '\n' +
+          '냄새 감지 참고 역치를 넘은 상태예요.';
+      }
+      var cl = itemOf(d, '잔류염소');
+      return d.name + ' 측정값에서 냄새 관련 기준 초과 항목은 없어요.\n' +
+        (cl ? '· ' + itemText(d, '잔류염소') + '\n' : '') +
+        '염소 냄새는 소독용 잔류염소 때문일 수 있어요. 물을 잠시 받아 두면 줄어드는 경우가 있고, 흙·곰팡이 냄새가 계속되면 측정값에 없는 요인(지오스민·2-MIB 등)일 수 있어요.';
+    }
+    // 정수장 위치
+    if (hasWord(t, ['정수장', '어디', '위치', '거리', '주소'])){
+      return d.name + ' 관할 정수장은 ' + d.plant.name + '이에요.\n' +
+        '· 선택 지역 중심에서 약 ' + d.plant.dist + '\n' +
+        '· 주소: ' + d.plant.addr + '\n' +
+        '지도 탭에서 내 집과 정수장 위치를 함께 볼 수 있어요. (가상 위치)';
+    }
+    // 설문 결과/진단
+    if (hasWord(t, ['진단', '원인', '결과', '영향인자'])){
+      return '원인 진단: ' + dg.title + '\n' + (dg.lines || []).join('\n');
+    }
+    // 수치 기준
+    if (hasWord(t, ['기준', '수치', '항목', '측정', 'ph', '탁도', '잔류염소', '수질'])){
+      return d.name + ' 가상 측정값이에요.\n' +
+        d.items.map(function(it){
+          return '· ' + it.k + ' ' + it.v + (it.u ? ' ' + it.u : '') + ' — ' + it.std + ' (' + it.note + ')';
+        }).join('\n');
+    }
+    // 다른 지역/주소 변경
+    if (hasWord(t, ['다른지역', '다른주소', '지역변경', '바꾸'])){
+      return '대시보드 아래 「다른 주소로 다시 하기」 버튼을 누르면 지역을 다시 고를 수 있어요.';
+    }
+    // 기본 응답
+    return '죄송해요, 그 질문은 아직 시연용 가상 자료로 답할 수 없어요.\n' +
+      '이런 걸 물어보실 수 있어요: 마셔도 되나요? / 쇠맛 원인 / 냄새 원인 / 정수장 위치 / 수치 기준 / 설문 다시 하기';
+  }
+
+  function chatRender(){
+    var d = DISTRICTS[state.district];
+    chatWho.textContent = (d ? d.name + ' 자료 기준 · ' : '') + '가상 자료 · 시연용';
+    chatMsgs.innerHTML = chatLog.map(function(m){
+      return '<div class="msg ' + m.who + '">' + esc(m.text) +
+        (m.who === 'bot' ? '<span class="note">가상 자료 기준 안내 · 실제 수질 판정 아님</span>' : '') +
+      '</div>';
+    }).join('');
+    chatQuick.innerHTML = QUICK_REPLIES.map(function(q){
+      return '<button type="button" data-quick="' + esc(q) + '">' + esc(q) + '</button>';
+    }).join('');
+    chatMsgs.scrollTop = chatMsgs.scrollHeight;
+  }
+
+  function chatSeed(){
+    var d = DISTRICTS[state.district];
+    chatLog = [];
+    chatLog.push({
+      who: 'bot',
+      text: d.name + ' 대시보드를 보고 계시네요. 수질에 대해 궁금한 걸 물어보세요.\n' +
+        '· ' + d.verdict.text + '\n' +
+        '· 기준 초과 항목: ' + (d.bad.length ? d.bad.join('·') : '없음')
+    });
+    chatRender();
+  }
+
+  function chatSend(text){
+    text = (text || '').trim();
+    if (!text) return;
+    chatLog.push({ who: 'user', text: text });
+    if (hasWord(text.replace(/\s+/g, ''), ['설문다시', '다시설문', '처음부터', '다시하기'])){
+      chatLog.push({ who: 'bot', text: '알겠어요. 처음 화면으로 돌아갈게요. 지역을 다시 골라 설문을 다시 진행해 주세요.' });
+      chatRender();
+      chatOpen = false;
+      chatPanel.hidden = true;
+      chatLog = [];
+      resetToStart();
+      window.scrollTo(0, 0);
+      return;
+    }
+    chatLog.push({ who: 'bot', text: botReply(text) });
+    chatRender();
+  }
+
+  function openChat(){
+    chatOpen = true;
+    chatPanel.hidden = false;
+    chatFab.hidden = true;
+    if (!chatLog.length || !chatLog.some(function(m){ return m.who === 'bot'; })) chatSeed();
+    chatRender();
+    chatMsgs.scrollTop = chatMsgs.scrollHeight;
+  }
+  function closeChat(){
+    chatOpen = false;
+    chatPanel.hidden = true;
+    render();
+  }
+
+  chatFab.addEventListener('click', openChat);
+  chatClose.addEventListener('click', closeChat);
+  chatForm.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var v = chatInput.value;
+    chatInput.value = '';
+    chatSend(v);
+    chatInput.focus();
+  });
+  chatQuick.addEventListener('click', function(ev){
+    var b = ev.target.closest ? ev.target.closest('button[data-quick]') : null;
+    if (!b) return;
+    chatSend(b.getAttribute('data-quick'));
   });
 
   render();
