@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>극한 호우 대응 수방 자재 선제 배치·회수 체계 구축 기획안</title>
+<style>
+  :root{
+    --ink:#1f2933; --sub:#52606d; --line:#d9e2ec; --soft:#f5f7fa;
+    --accent:#0b5c8a; --accent-soft:#e8f2f8; --warn:#8a5a00; --warn-bg:#fff7e6;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:#eef2f6a6; color:var(--ink);
+    font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",system-ui,sans-serif;
+    font-size:15px; line-height:1.75;
+  }
+  .page{
+    max-width:900px; margin:32px auto; background:#fff; padding:56px 64px 64px;
+    border:1px solid var(--line); border-radius:6px;
+    box-shadow:0 6px 24px rgba(31,41,51,.08);
+  }
+  header{border-bottom:3px solid var(--accent); padding-bottom:20px; margin-bottom:28px}
+  header h1{font-size:27px; line-height:1.4; margin:0 0 12px; letter-spacing:-.3px}
+  .meta{font-size:13.5px; color:var(--sub)}
+  .meta span{margin-right:18px}
+  h2{
+    font-size:19px; margin:44px 0 14px; padding-left:12px; color:var(--accent);
+    border-left:5px solid var(--accent); letter-spacing:-.2px;
+  }
+  h3{font-size:15.5px; margin:26px 0 8px; color:var(--ink)}
+  p{margin:8px 0}
+  ul{margin:8px 0 8px; padding-left:22px}
+  li{margin:4px 0}
+  small{font-size:12.5px; color:var(--sub)}
+  .box{
+    background:var(--soft); border:1px solid var(--line); border-radius:6px;
+    padding:16px 20px; margin:14px 0;
+  }
+  .box.abstract{border-left:5px solid var(--accent); background:var(--accent-soft)}
+  .box.warn{background:var(--warn-bg); border-color:#f0d9a8}
+  .problem{
+    margin:18px 0; padding:16px 22px; border-left:5px solid #b42318;
+    background:#fff5f4; font-weight:700; font-size:15.5px; border-radius:0 6px 6px 0;
+  }
+  .problem::before{content:"한 문장"; display:block; font-size:12px; font-weight:600; color:#b42318; letter-spacing:.5px; margin-bottom:4px}
+  .tag{
+    display:inline-block; padding:1px 7px; margin:0 1px; border-radius:4px;
+    font-size:12px; font-weight:700; vertical-align:1px; white-space:nowrap;
+  }
+  .tag.check{background:#fff1cc; color:#7a4b00; border:1px solid #ecd28a}
+  .tag.guess{background:#e8eefc; color:#26417a; border:1px solid #bccbee}
+  table{border-collapse:collapse; width:100%; margin:12px 0; font-size:14px}
+  th,td{border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top}
+  th{background:var(--soft); font-weight:700; white-space:nowrap}
+  thead th{text-align:center}
+  .num{white-space:nowrap; text-align:center}
+  a{color:var(--accent); text-decoration:none; word-break:break-all}
+  a:hover{text-decoration:underline}
+  .sources h4{font-size:14.5px; margin:22px 0 6px; color:var(--accent); letter-spacing:-.2px}
+  .sources ul{list-style:none; padding-left:0; margin:0}
+  .sources li{padding:4px 0 4px 16px; border-bottom:1px dashed var(--line); text-indent:-16px}
+  .sources li:last-child{border-bottom:none}
+  .foot{
+    margin-top:36px; padding-top:16px; border-top:1px solid var(--line);
+    font-size:13px; color:var(--sub);
+  }
+  .arrow{color:var(--accent); font-weight:700}
+  @media print{
+    body{background:#fff; font-size:11.5pt}
+    .page{margin:0; padding:0; border:none; box-shadow:none; max-width:none}
+    a{color:var(--ink)}
+    h2{break-after:avoid}
+    table,.box,.problem{break-inside:avoid}
+  }
+  @media (max-width:720px){
+    .page{margin:0; padding:28px 18px; border:none; border-radius:0}
+    header h1{font-size:22px}
+    .sources li{word-break:break-all}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+<header>
+  <h1>극한 호우 대응 수방 자재<br>선제 배치·회수 체계 구축 기획안</h1>
+  <div class="meta">
+    <span>작성&nbsp; 홍수 피해 담당 실무</span>
+    <span>보고&nbsp; 과장급 이상</span>
+    <span>작성일&nbsp; 2026. 12.</span>
+  </div>
+</header>
+
+<section>
+  <h2>요약</h2>
+  <div class="box abstract">
+    <ul>
+      <li>극한 호우 시 모래주머니 등 수방 자재는 <strong>대부분 지자체가 비치하고 동주민센터·거점에서 배부</strong>하지만, 취약지점에 상시 놓인 물량은 한정되어 있어 <strong>호우 임박 시 개인·상인이 자력으로 보충</strong>하는 구조다.</li>
+      <li>공사는 호우특보·댐 방류 정보를 <strong>방류 1일 전(24시간)+12시간+3시간 전</strong>에 제공하고, 댐 방류 영향 하류의 <strong>취약지점 조사 이력</strong>을 갖고 있다.</li>
+      <li>따라서 <strong>① 예보·방류 연계 취약지점 선제 배치, ② 공용 비축·대여 거점, ③ 회수·재사용 체계</strong> 3방안을 제안한다.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>1. 현황</h2>
+
+  <h3>1-1. 호우 대응의 시간 여유</h3>
+  <table>
+    <thead>
+      <tr><th style="width:23%">구분</th><th>기준·수치</th><th style="width:26%">출처</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>호우주의보</td>
+        <td>3시간 강우량 60mm 또는 12시간 110mm 이상 예상</td>
+        <td rowspan="2">기상청 기상특보 발표기준</td>
+      </tr>
+      <tr>
+        <td>호우경보</td>
+        <td>3시간 90mm 또는 12시간 180mm 이상 예상</td>
+      </tr>
+      <tr>
+        <td>호우특보 선행시간</td>
+        <td>2024년 평균 <strong>약 90분</strong> (기상청 목표 120분, 2026년)</td>
+        <td>연합뉴스 2025. 5. 2.</td>
+      </tr>
+      <tr>
+        <td>재난성호우 긴급재난문자</td>
+        <td>2026년 신설, 1시간 100mm 이상 관측 시 등</td>
+        <td>기상청 2026년 운영자료(참고)</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="box">호우특보 이후 <strong>1시간 30분 내외</strong>가 실제 대응 가능 시간이다. 이 시간 안에 자재를 구입·운반·설치하는 것은 개인 부담이 크다.</p>
+
+  <h3>1-2. 공사의 정보·역량</h3>
+  <ul>
+    <li>공사는 다목적댐 20~21개를 포함 <strong>댐 37개</strong>를 운영하며, 홍수기는 <strong>6. 21.~9. 20.</strong>, 물관리종합상황실은 24시간 대응 체제다. 2025년 홍수기 전 <strong>68억㎥</strong>의 홍수조절용량을 확보했다. (K-water 웹진 2023, 한국일보 2025, 환경부 2025. 5. 29.)</li>
+    <li><strong>댐 수문방류 예고제</strong>: 2021년 도입(기존 방류 3시간 전 통보 → <strong>방류 1일 전</strong> 예고). 2025년 방류예보를 <strong>1일 전+12시간 전+3시간 전 3회</strong>로 확대하고, 방류량·하천수위를 실시간 제공한다. (ZDNet 2021. 4. 12., K-water 학술발표 2022, 환경부 2025. 5. 29.)</li>
+    <li>공사는 <strong>댐 방류 시 영향을 받는 하류 취약지점을 조사</strong>해 조치 방안을 발표한 이력이 있다. (이투데이 2023, 홍수대응 워크숍)</li>
+    <li>다만 예고제 초기 시범운영에서는 <strong>통보 대상이 시·군 명단(약 1,900명)에 한정</strong>되고 방류량 정보가 빠져 혼선이 있었다. (KBS 2021. 7.)</li>
+  </ul>
+
+  <h3>1-3. 지자체 수방자재 실태</h3>
+  <table>
+    <thead><tr><th style="width:20%">지자체</th><th>내용</th></tr></thead>
+    <tbody>
+      <tr><td>서울 관악구</td><td>양수기 2,050대, <strong>모래주머니 28,837개</strong>, 휴대용 물막이판 3,613개 전진 배치. 지하주택 5,427가구 물막이판·역류방지기 설치 완료. 침수취약지역 145개소 점검 (관악구 2026. 5. 25.)</td></tr>
+      <tr><td>서울 광진구</td><td>침수취약지역 10곳+동주민센터 15곳, <strong>25곳에 자율대여 양수기함</strong> 설치(수중펌프·<strong>모래주머니·물먹는 포대</strong> 포함, 신청 없이 사용 후 반납) (뉴스21통신)</td></tr>
+      <tr><td>서울 강동구</td><td>동주민센터 수방자재 배부, <strong>임시물막이 무료 대여</strong> (강동구 2025 풍수해 대책)</td></tr>
+      <tr><td>서울 마포구 공덕동</td><td>마대 100매, 모래주머니 30개 비치 (마포구 2026 행정사무감사 자료)</td></tr>
+      <tr><td>전주시</td><td>취약지점별 모래주머니 배치 <strong>위치·수량 목록 공개</strong> (전주시 홈페이지)</td></tr>
+      <tr><td>서울시</td><td>침수방지시설이 필요한 반지하 <strong>24,842가구 중 61.3% 설치, 38.7% 미설치</strong> (매일경제 보도)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>1-4. 비축·지원 제도</h3>
+  <ul>
+    <li><strong>비축 기준</strong>: 수방자재는 <strong>최근 10년 평균 사용량</strong> 기준으로 산정, 수불대장·관리책임자 지정, 일정량만 보관하고 나머지는 업체 사전 단가계약. PP포대 내구연한 <strong>5년</strong>. (이창열 외 2015, 지자체 재해 매뉴얼)</li>
+    <li><strong>조례</strong>: 침수방지시설 설치 지원 조례 — 광역 16개(77%), 기초 175개(51%). 전남 시군은 단독주택 상한 200만 원·공동주택 500만 원, 설치비용의 50% 지원. 서울 17개 자치구(관악구 포함). (전남도 연구보고서)</li>
+    <li><strong>재난관리자원 공동활용시스템(DRSS)</strong>으로 지자체별 수방자재 보유 현황이 관리된다. (이창열 외 2015)</li>
+    <li>전남도는 "<strong>모래주머니 미확보</strong>가 집중호우 시 피해 확대의 주요 원인"으로 보고, 권역별 공동 비축창고·AI 기반 선배치 체계를 검토 중이다. (전남도 2025)</li>
+  </ul>
+</section>
+
+<section>
+  <h2>2. 문제</h2>
+
+  <h3>설치 단계</h3>
+  <ul>
+    <li>호우특보~호우 사이 시간이 <strong>90분 내외</strong>인데, 자재 확보·운반·설치가 개인 부담이다.</li>
+    <li>차수판이 없는 상가·전통시장은 <strong>임시방편으로 모래주머니</strong>를 깐다. (SBS 보도)</li>
+    <li>취약지점에 상시 비치된 물량은 있으나, 호우 임박 시 추가 소요를 <strong>개인이 사비로 메우는 경우</strong>가 남는다.
+      <ul><li>예: 2023. 6. 29. 수도권 호우 당시 서울 관악구 신림동 반지하 주택가에서 물막이판·모래주머니·양수기로 침수를 막는 모습 (경향신문 2023. 6. 29., SBS)</li></ul>
+    </li>
+  </ul>
+
+  <h3>방치·회수 단계</h3>
+  <div class="box warn">
+    <strong>모래주머니 사후 방치에 관한 공개 통계·보도 사례는 확인되지 않았다.</strong> 다만 다음은 확인된다.
+    <ol>
+      <li>지자체 매뉴얼은 <strong>비축(보관) 기준</strong>만 규정한다 — 수불대장, 내구연한 점검, 불량자재 폐기처분. <strong>사용 후 회수·세척·재포장·재사용 기준은 없다.</strong></li>
+      <li>모래주머니는 <strong>1회성 소모품</strong>으로 취급된다(PP포대 내구연한 5년).</li>
+      <li>침수에 노출된 모래주머니·모래는 오염 가능성이 있어 <strong>별도 처리·폐기</strong>가 필요하다. (미국 공병단(USACE)·CDC 지침 기반 안내)</li>
+      <li>재사용은 <strong>폐현수막 → 수방용 모래주머니 재제작</strong> 같은 사전 재생산 단계에 머물러 있다. (서초구 2026 상반기 5,000개 확보·반포빗물펌프장 비축, 카카오 16,000개 제작, 김포시 재해용 마대 22,000매)</li>
+    </ol>
+  </div>
+  <p>모래주머니는 차수판과 달리 <strong>틈·하부·측면으로 물이 스며들 수 있는 임시 시설</strong>이다. (USACE 지침 기반 안내)</p>
+
+  <div class="problem">
+    극한 호우 시 모래주머니 등 수방 자재의 설치와 회수가 개인의 자력·비용에 맡겨져 있어, 필요한 시점에 제대로 비치되지 못하고 사용 후에는 회수·재사용 체계 없이 방치된다.
+  </div>
+</section>
+
+<section>
+  <h2>3. 제안</h2>
+
+  <h3>방안 1. 예보·방류 연계 취약지점 선제 배치</h3>
+  <ul>
+    <li><strong>취약지점 공동 지정</strong>: 공사가 조사한 <strong>댐 방류 영향 하류 취약지점</strong>과 지자체의 <strong>도심 저지대·주택가 취약지점</strong>(관악구 145개소 등)을 하나의 목록으로 통합한다.</li>
+    <li><strong>사전 배치 발동 기준</strong>: 기상청 특보 기준과 공사 방류예보 시점을 그대로 활용한다.</li>
+  </ul>
+  <table>
+    <thead>
+      <tr><th>단계</th><th>발동 기준 (공개 기준 활용)</th><th>조치</th><th>담당</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>사전 비치</td><td>홍수기 시작(6. 21.)</td><td>취약지점 거점에 기본 물량 비치</td><td>공사·지자체</td></tr>
+      <tr><td>주의</td><td>호우 예비특보 또는 <strong>방류 1일 전 예고</strong></td><td>추가 물량 준비·대기, 대여 개시</td><td>지자체</td></tr>
+      <tr><td>경계</td><td>호우주의보(3시간 60mm·12시간 110mm 예상) + <strong>방류 12시간 전 예보</strong></td><td>취약지점 선제 배치 완료</td><td>공사·지자체</td></tr>
+      <tr><td>해제</td><td>호우 종료 후</td><td>회수·재포장 착수</td><td>지자체·거점</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>댐별 방류량 임계값은 댐 운영규정·홍수기 운영 기준에서 정한다 <span class="tag check">댐별 기준 확인 필요</span></li>
+    <li>현행 방류예고는 시·군 명단에 한정된 전달 방식이 문제였으므로, <strong>취약지점 단위로 대상·채널을 확대</strong>한다. (KBS 2021. 7.)</li>
+  </ul>
+
+  <h3>방안 2. 공용 수방자재 비축·대여 거점</h3>
+  <ul>
+    <li>공사 댐·보·하천 관리 거점과 지자체 창고를 활용하되, <strong>광진구 자율대여 양수기함</strong>(신청 없이 사용 후 반납)을 모델로 한다.</li>
+    <li>모래주머니·물먹는 포대·휴대용 물막이판을 <strong>규격 표준화</strong>해 거점에 비치, 주민·상인이 대여.</li>
+    <li>물량은 지자체 현행 기준(<strong>최근 10년 평균 사용량</strong>)을 따르고, 부족분은 업체 사전 단가계약으로 보충한다.</li>
+    <li>DRSS(재난관리자원 공동활용시스템)에 거점별 재고를 등록해 실시간 확인이 가능하게 한다.</li>
+  </ul>
+
+  <h3>방안 3. 회수·재사용 체계</h3>
+  <ul>
+    <li><strong>회수 주체·시기</strong>: 호우 종료 후 <strong>N일 내</strong>(기준 마련) 거점 담당자·동주민센터가 회수. 대여 물품은 <strong>반납</strong> 원칙(광진구 양수기함 방식).</li>
+    <li><strong>재사용 기준</strong>: 세척·건조·재포장 후 재사용, <strong>침수·오염 노출 자재는 별도 처리 또는 폐기</strong>(USACE·CDC 지침).</li>
+    <li><strong>보관</strong>: 회수 자재는 거점에 보관, 다음 홍수기 사전 비치에 재투입. 내구연한(PP포대 5년) 관리·수불대장 기록.</li>
+    <li><strong>재생산</strong>: 폐현수막 → 수방용 모래주머니 재제작(서초구·카카오 사례)을 거점 물량 확보에 연계.</li>
+    <li><strong>미회수 처리</strong>: 미회수 자재 신고·수거 절차 마련.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>4. 실행·역할 분담</h2>
+  <table>
+    <thead>
+      <tr><th>구분</th><th>한국수자원공사</th><th>지자체</th><th>주민·상인</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>취약지점 지정</td><td>댐 방류 영향 하류 취약지점 조사·제공</td><td>도심 저지대 취약지점 지정</td><td>—</td></tr>
+      <tr><td>예보·정보</td><td>호우특보·방류예보(1일·12시간·3시간 전)·실시간 방류량 제공</td><td>특보 전달·안내</td><td>안내 수령</td></tr>
+      <tr><td>자재 비치</td><td>관리 거점 제공, 물량 기준 협의</td><td>거점 운영·대여, DRSS 등록</td><td>대여 신청</td></tr>
+      <tr><td>설치</td><td>—</td><td>설치 지원(협력)</td><td>설치</td></tr>
+      <tr><td>회수·보관</td><td>재사용 기준 협의</td><td>회수·보관·수불대장 관리</td><td>반납</td></tr>
+      <tr><td>재생산</td><td>—</td><td>폐현수막 재제작 등 물량 확보</td><td>—</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>협력 근거: 댐 홍수관리 소통회의(2021년 출범, 댐 상·하류 지자체·주민 참여), 댐 수문방류 예고제, 재난관리자원 공동활용(DRSS).</li>
+    <li>예산·물량: 최근 10년 평균 사용량 기준, 업체 사전 단가계약 <span class="tag check">소요 예산 산정 필요</span></li>
+  </ul>
+</section>
+
+<section>
+  <h2>5. 기대효과</h2>
+  <ul>
+    <li><strong>공사의 예보·방류 정보가 취약지점 자재 배치에 직접 연결</strong> → 선제 대응 체계 확보.</li>
+    <li>개인 구매·판단 부담 감소 → 필요 시점에 자재 확보 <span class="tag guess">효과 검증 필요</span></li>
+    <li>회수·재사용 기준 마련 → 사용 후 방치 감소, 비용·폐기물 절감.</li>
+    <li>특보 선행시간 90분 내외라는 한계 안에서, <strong>사전 비치 + 대여</strong>로 대응 시간 확보.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>6. 남은 확인 사항</h2>
+  <ul>
+    <li>모래주머니 사후 방치 실태(건수·물량): <strong>공개 자료 없음</strong> — 지자체 민원·회수 실적 자료 필요</li>
+    <li>댐별 방류량 임계값: 댐 운영규정 기준 확인</li>
+    <li>소요 예산·물량: 취약지점 수 × 최근 10년 평균 사용량</li>
+    <li>지자체 협의 채널·협약 형식</li>
+  </ul>
+</section>
+
+<section class="sources">
+  <h2>7. 출처 (링크)</h2>
+
+  <h4>기상·특보</h4>
+  <ul>
+    <li>기상청 기상특보 발표기준(호우 주의보 3시간 60mm·12시간 110mm, 경보 3시간 90mm·12시간 180mm) — <a href="http://beco.or.kr/kor/CMS/Contents/Contents.do?mCode=MN0342" target="_blank" rel="noopener">http://beco.or.kr/kor/CMS/Contents/Contents.do?mCode=MN0342</a></li>
+    <li>연합뉴스 2025. 5. 2. 「작년 호우 '1시간반' 前에야 특보 발령」(선행시간 90분, 목표 120분) — <a href="https://yna.co.kr/view/AKR20250502095100530" target="_blank" rel="noopener">https://yna.co.kr/view/AKR20250502095100530</a></li>
+    <li>연합뉴스 2022. 9. 12. 「집중호우 최소 2시간 전엔 '경고'」 — <a href="https://yna.co.kr/view/AKR20220908135300530" target="_blank" rel="noopener">https://yna.co.kr/view/AKR20220908135300530</a></li>
+  </ul>
+
+  <h4>댐 방류·공사</h4>
+  <ul>
+    <li>ZDNet 2021. 4. 12. 「댐 홍수관리, 주민 소통 강화…'댐 홍수관리 소통회의' 출범」(예고제 1일 전) — <a href="https://zdnet.co.kr/view?no=20210412095636" target="_blank" rel="noopener">https://zdnet.co.kr/view?no=20210412095636</a></li>
+    <li>K-water 학술발표 2022 「댐 운영 체계개선을 통한 홍수조절 및 댐운영고도화」(방류 3시간 전 → 24시간 전) — <a href="https://koreascience.kr/article/CFKO202224543031242.do" target="_blank" rel="noopener">https://koreascience.kr/article/CFKO202224543031242.do</a></li>
+    <li>KBS 2021. 7. 「댐 수문 방류 예고제, 시작부터 '삐그덕'」(통보 약 1,900명, 방류량 미제공) — <a href="https://news.kbs.co.kr/news/view.do?ncd=5234359" target="_blank" rel="noopener">https://news.kbs.co.kr/news/view.do?ncd=5234359</a></li>
+    <li>정책브리핑(2023 여름철 홍수대책, 수문방류 하루 전 통보) — <a href="https://korea.kr/briefing/policyBriefingView.do?newsId=156507337" target="_blank" rel="noopener">https://korea.kr/briefing/policyBriefingView.do?newsId=156507337</a></li>
+    <li>정책브리핑 2025 「과학기술 활용해 홍수위험 미리 파악하고 빠르게 알린다」 — <a href="https://korea.kr/news/policyNewsView.do?newsId=156689366" target="_blank" rel="noopener">https://korea.kr/news/policyNewsView.do?newsId=156689366</a></li>
+    <li>환경부 2025. 5. 29. 「홍수 피해 다발지역 피해 재발 방지대책 마련」(방류예보 3회, 실시간 방류량·하천수위) — <a href="https://newsis.com/view/NISX20250529_0003194751" target="_blank" rel="noopener">https://newsis.com/view/NISX20250529_0003194751</a></li>
+    <li>이투데이 2023 「환경부·기상청·지자체·수자원공사 협업으로 홍수 피해 최소화」(하류 취약지점 조사) — <a href="https://etoday.co.kr/news/view/2242972" target="_blank" rel="noopener">https://etoday.co.kr/news/view/2242972</a></li>
+    <li>K-water 웹진 2023 「국민의 안전을 최우선으로 37개의 댐 운영」 — <a href="http://k-waterwebzine.com/data/202308_ko/sub/flood.php" target="_blank" rel="noopener">http://k-waterwebzine.com/data/202308_ko/sub/flood.php</a></li>
+    <li>한국일보 2025 「한국수자원공사, 여름철 종합대책 가동」(홍수기 6.21~9.20) — <a href="https://weekly.hankooki.com/news/articleView.html?idxno=7173089" target="_blank" rel="noopener">https://weekly.hankooki.com/news/articleView.html?idxno=7173089</a></li>
+    <li>국가물관리위·4개 공공기관 2026. 11. 24. 위성데이터 기반 유역 통합관리 협약 — <a href="https://fnnews.com/news/202611231117186468" target="_blank" rel="noopener">https://fnnews.com/news/202611231117186468</a></li>
+  </ul>
+
+  <h4>지자체 실태·사례</h4>
+  <ul>
+    <li>관악구 2026. 5. 25. 보도자료(양수기 2,050대, 모래주머니 28,837개, 물막이판 3,613개) — <a href="https://gwanak.go.kr/site/gwanak/ex/bbs/View.do?bcIdx=200964&amp;cbIdx=295" target="_blank" rel="noopener">https://gwanak.go.kr/site/gwanak/ex/bbs/View.do?bcIdx=200964&amp;cbIdx=295</a></li>
+    <li>아시아경제 2026. 5. 25. 「관악구, '인명피해 제로' 풍수해 대응 체계 돌입」 — <a href="https://view.asiae.co.kr/article/2026052512264039162" target="_blank" rel="noopener">https://view.asiae.co.kr/article/2026052512264039162</a></li>
+    <li>경향신문 2023. 6. 29. 「또 잠길라…쏟아지는 비에 종일 노심초사」(신림동 반지하) — <a href="https://khan.co.kr/article/202306292136005" target="_blank" rel="noopener">https://khan.co.kr/article/202306292136005</a></li>
+    <li>경향신문 2023. 6. 29. 「'침수' 사망사고 신림동 다시 가보니」 — <a href="https://khan.co.kr/article/202306291733001" target="_blank" rel="noopener">https://khan.co.kr/article/202306291733001</a></li>
+    <li>SBS 「또 잠길라, 미리 퍼내야…폭우 앞두고 반지하 안간힘」 — <a href="https://news.sbs.co.kr/news/endPage.do?news_id=N1007267168" target="_blank" rel="noopener">https://news.sbs.co.kr/news/endPage.do?news_id=N1007267168</a></li>
+    <li>뉴스21통신 「광진구, 침수취약지역에 통합형 자율대여 양수기함 설치」(25곳) — <a href="https://news21tongsin.co.kr/news/301085" target="_blank" rel="noopener">https://news21tongsin.co.kr/news/301085</a></li>
+    <li>강동구 2025년 여름철 풍수해 대비 대책(임시물막이 무료 대여) — <a href="https://welfarehello.com/community/hometownNews/2025%EB%85%84-%EA%B0%95%EB%8F%99%EA%B5%AC-%EC%97%AC%EB%A6%84%EC%B2%A0-%ED%92%8D%EC%88%98%ED%95%B4-%EB%8C%80%EB%B9%84-%EB%8C%80%EC%B1%85-%EB%B0%8F-%EA%B5%AD%EB%AF%BC%ED%96%89%EB%8F%99%EC%9A%94%EB%A0%B9--b9def3cb-164a-4a8e-b645-97b1728ae0e2" target="_blank" rel="noopener">welfarehello.com/community/hometownNews/2025년-강동구-여름철-풍수해-대비-대책…</a></li>
+    <li>마포구 2026년 행정사무감사 요구자료(공덕동 마대 100·모래주머니 30) — <a href="https://council.mapo.seoul.kr/record/appendixDownload.do" target="_blank" rel="noopener">https://council.mapo.seoul.kr/record/appendixDownload.do</a></li>
+    <li>전주시 모래주머니 배치 위치·수량 목록 — <a href="https://jeonju.go.kr/index.9is?contentUid=9be517b68dab7e98018dab8891d40060" target="_blank" rel="noopener">https://jeonju.go.kr/index.9is?contentUid=9be517b68dab7e98018dab8891d40060</a></li>
+    <li>매일경제 「하수구로 들이치는데, 물막이판이 무슨 소용」(반지하 24,842가구 중 61.3% 설치) — <a href="https://mk.co.kr/news/realestate/11054478" target="_blank" rel="noopener">https://mk.co.kr/news/realestate/11054478</a></li>
+    <li>서울시 2022. 8. 18. 모래주머니 9,500개 제작(참고) — <a href="https://mediahub.seoul.go.kr/archives/2005356" target="_blank" rel="noopener">https://mediahub.seoul.go.kr/archives/2005356</a></li>
+  </ul>
+
+  <h4>비축·조례·정책</h4>
+  <ul>
+    <li>이창열 외(2015) 「재난관리자원 비축 및 동원 체계 연구」(최근 10년 평균 사용량, 수불대장, 업체 단가계약) — <a href="https://web.archive.org/web/20190502055253/http:/www.ndsl.kr/soc_img/society/ksdi/JNJBBH/2015/v11n3/JNJBBH_2015_v11n3_377.pdf" target="_blank" rel="noopener">web.archive.org/…/JNJBBH_2015_v11n3_377.pdf</a></li>
+    <li>괴산군 재난안전대책본부 운영 매뉴얼(수방자재 비축관리 기준) — <a href="https://goesan.go.kr/DATA/bbs/170/8C194B80-C4F0-2A69-D385-4C45BC6064B9.pdf" target="_blank" rel="noopener">https://goesan.go.kr/DATA/bbs/170/8C194B80-C4F0-2A69-D385-4C45BC6064B9.pdf</a></li>
+    <li>지자체 재해 표준행동요령(PP포대 내구연한 5년) — <a href="https://memory.library.kr/files/original/7b09f31879db28cb99ea41f933523e47.pdf" target="_blank" rel="noopener">https://memory.library.kr/files/original/7b09f31879db28cb99ea41f933523e47.pdf</a></li>
+    <li>전라남도 「자연재난 대비 전남형 재난관리자원 비축·관리체계 구축 방안」(2025) — <a href="https://jeonnam.go.kr/boardDown.do?boardId=M031107&amp;fileLinkSeq=1&amp;fileLinkTp=F&amp;seq=19" target="_blank" rel="noopener">https://jeonnam.go.kr/boardDown.do?boardId=M031107&amp;fileLinkSeq=1&amp;fileLinkTp=F&amp;seq=19</a></li>
+    <li>전라남도 「공동주택 지하주차장 침수방지대책 및 대응방안」(침수방지시설 지원 조례 현황·상한) — <a href="https://jeonnam.go.kr/boardDown.do?boardId=M031107&amp;fileLinkSeq=1&amp;fileLinkTp=F&amp;seq=12" target="_blank" rel="noopener">https://jeonnam.go.kr/boardDown.do?boardId=M031107&amp;fileLinkSeq=1&amp;fileLinkTp=F&amp;seq=12</a></li>
+    <li>뉴스캔 「폐현수막, 침수 막는 '방패'로 컴백」(서초구 5,000개·카카오 16,000개) — <a href="http://newscan.co.kr/news/articleView.html?idxno=304851" target="_blank" rel="noopener">http://newscan.co.kr/news/articleView.html?idxno=304851</a></li>
+    <li>김포시 2017년 시정계획(재해용 마대 22,000매) — <a href="https://gimpocouncil.go.kr/upload/mnts/apndx/a06/A0000003900.pdf" target="_blank" rel="noopener">https://gimpocouncil.go.kr/upload/mnts/apndx/a06/A0000003900.pdf</a></li>
+    <li>행안부 2023 「주말부터 전국 장마시작…침수 대비 국민행동요령」 — <a href="https://m.korea.kr/news/policyNewsView.do?newsId=148916782" target="_blank" rel="noopener">https://m.korea.kr/news/policyNewsView.do?newsId=148916782</a></li>
+  </ul>
+
+  <h4>모래주머니 한계·처리 (2차 정리자료)</h4>
+  <ul>
+    <li>USACE·FEMA·CDC 지침 기반 모래주머니 차단벽 안내(틈·하부·측면 누수, 오염 자재 별도 처리) — <a href="https://tools.softonic.kr/sandbag-calculator" target="_blank" rel="noopener">https://tools.softonic.kr/sandbag-calculator</a></li>
+  </ul>
+</section>
+
+<div class="foot">
+  <strong>요약:</strong> 세 방안은 ① 미리 정해진 기준(특보·방류예보)으로 취약지점에 자재를 내려놓고(방안 1·2) ② 쓰고 나면 거둬 다시 쓰는(방안 3) 하나의 흐름으로 연결된다.
+</div>
+
+</main>
+</body>
+</html>
