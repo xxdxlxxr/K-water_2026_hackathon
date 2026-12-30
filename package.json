@@ -1,0 +1,20 @@
+{
+  "name": "woorijip-water-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "우리집 수질 대시보드(모바일) — Express + EJS 기반 Node.js 앱",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/mobile_check.js",
+    "rag:validate": "node rag/validate.js",
+    "rag:eval": "node rag/eval.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ejs": "^3.1.10",
+    "express": "^4.21.2"
+  }
+}

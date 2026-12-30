@@ -1,0 +1,1255 @@
+(function(){
+  'use strict';
+
+  /* ---------------- 정수장 법정수질검사 결과 (실제 자료) ----------------
+     출처: 한국수자원공사 「법정수질검사 결과(먹는물 정수장)」 2025년 1~12월 (공공데이터포털, 2025-12-31 기준 파일)
+     - 한국수자원공사가 운영하는 정수장 39곳, 2025년 12월 검사값(정수장에서 채수한 수돗물)
+     - 기준: 환경부 「먹는물 수질기준」. 기준을 벗어난 항목이 없으면 '적합'입니다. */
+  let PD = window.__PLANT_DATA__ || { month: '', rows: [], mainDefs: [], extraDefs: [] };
+  let PLANT_MONTH = PD.month;   // 최신 검사 연월 (파일 기준일 2025-12-31)
+  let PLANT_ROWS = PD.rows;     // 한국수자원공사(K-water) 정수장 39곳 · 2025년 12월 법정수질검사 결과
+  let MAIN_DEFS = PD.mainDefs;  // 대시보드에 표시하는 5개 항목 (lo=하한, hi=상한)
+  let EXTRA_DEFS = PD.extraDefs; // '다른 검사 항목 보기'에 표시하는 항목
+
+  function plantTitle(raw){
+    return /정수장$/.test(raw) ? raw.replace(/정수장$/, ' 정수장') : raw + ' 정수장';
+  }
+  function statOf(v, def){
+    if (def.text) return (v === '적합' || v === '불검출') ? 'ok' : 'bad';
+    let x = Number(v);
+    if (def.lo !== null && def.lo !== undefined && x < def.lo) return 'bad';
+    if (x > def.hi) return 'bad';
+    return 'ok';
+  }
+  // 막대 채움 비율(%) — 상한만 있으면 0~기준, 범위 기준이면 하한~상한 구간에서의 위치
+  function barPct(x, lo, hi){
+    let p = (lo === null) ? (x / hi) * 100 : ((x - lo) / (hi - lo)) * 100;
+    return Math.max(0, Math.min(100, Math.round(p)));
+  }
+  function fmtCap(n){
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function regionShort(addr){
+    let parts = String(addr || '').split(' ').filter(Boolean);
+    return parts.length >= 2 ? parts[1] : (parts[0] || '');
+  }
+  function buildDistricts(){
+    let out = {};
+    PLANT_ROWS.forEach(function(p){
+      let make = function(def, withPct){
+        let v = p.v[def.k];
+        let st = statOf(v, def);
+        let o = { k: def.k, v: v, u: def.u, std: def.std, st: st };
+        if (withPct){
+          o.pct = def.text ? (st === 'bad' ? 100 : 0) : barPct(Number(v), def.lo, def.hi);
+          o.note = st === 'bad' ? ((def.lo !== null && Number(v) < def.lo) ? '기준 미달' : '기준 초과') : '적합';
+        }
+        return o;
+      };
+      let items = MAIN_DEFS.map(function(def){ return make(def, true); });
+      let more = EXTRA_DEFS.map(function(def){ return make(def, false); });
+      let bad = items.concat(more).filter(function(it){ return it.st === 'bad'; }).map(function(it){ return it.k; });
+      let title = plantTitle(p.name);
+      out[p.id] = {
+        id: p.id, name: title, rawName: p.name,
+        plant: { name: title, addr: p.addr, src: p.src, cap: p.cap, date: p.date, month: PLANT_MONTH },
+        verdict: bad.length
+          ? { level: 'warn', text: '주의 — 기준을 벗어난 항목 있음 (' + bad.join('·') + ')' }
+          : { level: 'ok', text: '음용 가능 — 모든 항목 기준 내' },
+        items: items, more: more, bad: bad, year: p.y
+      };
+    });
+    return out;
+  }
+  let DISTRICTS = buildDistricts();
+
+  let TASTE = [
+    { v: '쇠맛', f: ['철', '망간'] },
+    { v: '흙맛', f: ['지오스민'] },
+    { v: '곰팡이맛', f: ['2-MIB'] },
+    { v: '염소맛', f: ['잔류염소'] },
+    { v: '해당 없음', f: [] }
+  ];
+  let SMELL = [
+    { v: '쇠 냄새', f: ['철', '망간'] },
+    { v: '흙·곰팡이 냄새', f: ['지오스민', '2-MIB'] },
+    { v: '염소 냄새', f: ['잔류염소'] },
+    { v: '해당 없음', f: [] }
+  ];
+  let COLOR = [
+    { v: '맑음', f: [] },
+    { v: '누런색', f: ['철', '망간'] },
+    { v: '붉은색·갈색', f: ['철', '망간'] },
+    { v: '해당 없음', f: [] }
+  ];
+
+  /* ---------------- 상태 ---------------- */
+  let state = {
+    step: 0,             // 0 문자, 1 주소/지역, 2 설문, 3 대시보드
+    district: null,      // 현재 대시보드에서 보는 동네
+    myDistrict: null,    // 주소 선택·설문을 진행한 '내 동네'
+    search: '',
+    searchChecked: false,
+    q1: null,
+    answers: { taste: [], smell: [], color: [], other: '' },
+    surveyError: null,
+    diagnosis: null,
+    ddOpen: false       // 대시보드 동네 선택 드롭다운 열림 상태
+  };
+
+  let view = document.getElementById('view');
+
+  /* ---------------- 유틸 ---------------- */
+  function esc(s){
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function uniq(arr){
+    let out = [];
+    arr.forEach(function(x){ if (out.indexOf(x) === -1) out.push(x); });
+    return out;
+  }
+
+  /* ---------------- 설문 결과 저장(localStorage) — 새로고침 후에도 '이어보기' 가능 ---------------- */
+  let SURVEY_KEY = 'woorijip_survey_v1';
+  function loadSavedSurvey(){
+    try {
+      let raw = window.localStorage && window.localStorage.getItem(SURVEY_KEY);
+      if (!raw) return null;
+      let s = JSON.parse(raw);
+      if (!s || !s.districtId || !DISTRICTS[s.districtId]) return null;
+      if (!s.answers || typeof s.answers !== 'object' || !s.savedAt) return null;
+      return s;
+    } catch (e) { return null; }
+  }
+  function saveSurvey(){
+    try {
+      let d = DISTRICTS[state.myDistrict];
+      if (!d || !window.localStorage) return;
+      window.localStorage.setItem(SURVEY_KEY, JSON.stringify({
+        districtId: d.id,
+        q1: state.q1 || '예',
+        answers: state.answers,
+        savedAt: Date.now()
+      }));
+    } catch (e) { /* 저장 불가 환경(시크릿 모드 등)은 무시 */ }
+  }
+  function clearSavedSurvey(){
+    try { if (window.localStorage) window.localStorage.removeItem(SURVEY_KEY); } catch (e) { /* ignore */ }
+  }
+  function resumeSurvey(){
+    let s = loadSavedSurvey();
+    if (!s){ render(); return; }
+    let d = DISTRICTS[s.districtId];
+    let ans = s.answers || {};
+    state.myDistrict = d.id;
+    state.district = d.id;
+    state.q1 = s.q1 || '예';
+    state.answers = {
+      taste: Array.isArray(ans.taste) ? ans.taste.slice() : [],
+      smell: Array.isArray(ans.smell) ? ans.smell.slice() : [],
+      color: Array.isArray(ans.color) ? ans.color.slice() : [],
+      other: typeof ans.other === 'string' ? ans.other : ''
+    };
+    state.diagnosis = diagnose(d, state.q1 === '예' ? '예' : '아니오', state.answers);
+    state.surveyError = null;
+    state.ddOpen = false;
+    state.step = 3;
+    chatLog = [];
+    render();
+    window.scrollTo(0, 0);
+  }
+  function optionOf(list, value){
+    for (let i = 0; i < list.length; i++) if (list[i].v === value) return list[i];
+    return null;
+  }
+
+  /* ---------------- 설문 → 영향 인자 판단 ---------------- */
+  function diagnose(d, q1, ans){
+    if (q1 === '예'){
+      return {
+        cls: 'muted',
+        title: '설문상 불만 없음',
+        lines: ['현재 수질에 만족으로 응답하셔서 맛·냄새·색깔 항목은 묻지 않았습니다. 아래 수치와 판정은 측정값만 기준으로 한 결과입니다.']
+      };
+    }
+    let picked = [], labels = [], factors = [];
+    function add(label, list, vals){
+      if (!vals || !vals.length) return;
+      vals.forEach(function(val){
+        if (val === '해당 없음') return;
+        let o = optionOf(list, val);
+        if (!o) return;
+        picked.push({ label: label, value: val, f: o.f });
+        labels.push(label + ' ' + val);
+        o.f.forEach(function(f){ factors.push(f); });
+      });
+    }
+    add('맛', TASTE, ans.taste);
+    add('냄새', SMELL, ans.smell);
+    add('색깔', COLOR, ans.color);
+
+    if (picked.length === 0){
+      return {
+        cls: 'muted',
+        title: '영향 인자를 판단하지 못했습니다',
+        lines: ['불만족으로 응답하셨지만 맛·냄새·색깔 항목이 모두 ‘해당 없음’이어서 영향 인자를 좁히지 못했습니다. 수치 카드와 판정만 표시합니다.']
+      };
+    }
+    factors = uniq(factors);
+    let matched = factors.filter(function(f){ return d.bad.indexOf(f) !== -1; });
+    let unmatched = factors.filter(function(f){ return d.bad.indexOf(f) === -1; });
+    let lines = [];
+    let cls = matched.length ? '' : 'muted';
+    let title = matched.length ? ('유력 영향 인자: ' + matched.join('·')) : '측정값에서 일치하는 초과 항목 없음';
+
+    if (matched.length){
+      lines.push('설문 응답(' + labels.join(', ') + ')과 이 정수장 측정값의 기준 초과 항목(' + matched.join('·') + ')이 일치합니다.');
+    }
+    if (unmatched.length){
+      if (matched.length){
+        lines.push(unmatched.join('·') + '은(는) 이 정수장 측정값에서 기준 초과로 나타나지 않았습니다. 댁 내부 배관(노후 수도관)이나 일시적 요인일 수 있습니다.');
+      } else {
+        lines.push('설문에서 고르신 항목(' + labels.join(', ') + ')의 영향 인자(' + factors.join('·') + ')는 이 정수장 법정검사 결과에서 기준을 넘지 않았습니다. 댁 내부 배관(노후 수도관)이나 일시적 요인일 수 있어요.');
+      }
+    }
+    if (!matched.length && d.bad.length === 0){
+      lines.push('이 정수장 측정값은 모든 항목이 기준 내입니다.');
+    }
+    lines.push('(2025년 12월 법정수질검사 결과 기준 진단)');
+    return { cls: cls, title: title, lines: lines, factors: factors, matched: matched, labels: labels };
+  }
+
+  /* ---------------- 단계 표시 ---------------- */
+  function stepsHtml(){
+    let names = ['문자', '정수장 선택', '설문', '대시보드'];
+    return '<div class="steps" aria-label="진행 단계">' + names.map(function(n, i){
+      let cls = i < state.step ? 'done' : (i === state.step ? 'on' : '');
+      return '<div class="st ' + cls + '"><span class="bar"></span><span>' + n + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  /* ---------------- 국민 화면 ---------------- */
+  function renderStep0(){
+    let saved = loadSavedSurvey();
+    let savedD = saved ? DISTRICTS[saved.districtId] : null;
+    return stepsHtml() +
+      '<div class="phone">' +
+        '<div class="phone-top">문자 메시지 예시</div>' +
+        '<div class="sms">' +
+          '<div class="sms-from">한국수자원공사</div>' +
+          '<p class="sms-msg"><b>“우리집 수질은 어느 정도일까?”</b><br>우리 동네 수돗물 수질을 확인해 보세요.<br>1분 설문 후 우리 동네 수질을 보여드립니다.</p>' +
+          '<button type="button" class="link-btn" data-act="open-link">우리집 수질 확인하기 →</button>' +
+        '</div>' +
+      '</div>' +
+      (savedD ? '<div class="resume-card">' +
+          '<div class="rc-txt"><b>이어서 볼 수 있어요</b><span>' + esc(savedD.name) + ' 설문 결과가 저장되어 있어요.</span></div>' +
+          '<button type="button" class="btn ghost sm" data-act="resume-survey">이어보기</button>' +
+        '</div>' : '') +
+      '<p class="center mt12"><small>문자 메시지 예시입니다. 링크를 누르면 정수장 선택으로 이동합니다.</small></p>';
+  }
+
+  /* 정수장 이름·소재지로 검색 (예: 고양, 성남, 수지, 경기도 남양주시) */
+  function getSearchMatches(q){
+    q = (q || '').trim();
+    if (!q) return [];
+    let key = q.replace(/\s+/g, '');
+    let res = [];
+    Object.keys(DISTRICTS).forEach(function(id){
+      let d = DISTRICTS[id];
+      let hay = (d.rawName + ' ' + d.name + ' ' + d.plant.addr).replace(/\s+/g, '');
+      if (hay.indexOf(key) !== -1) res.push(d);
+    });
+    return res;
+  }
+
+  function renderStep1(){
+    let q = state.search;
+    let matches = state.searchChecked ? getSearchMatches(q) : null;
+    let total = Object.keys(DISTRICTS).length;
+    let html = stepsHtml() +
+      '<h2>정수장 이름이나 주소로<br>우리 동네 정수장을 찾아보세요</h2>' +
+      '<p><small>한국수자원공사가 운영하는 정수장 ' + total + '곳의 2025년 법정수질검사 결과입니다. 예: 고양, 성남, 수지</small></p>' +
+      '<div class="addr-row">' +
+        '<input id="addrInput" type="search" placeholder="예: 고양, 성남, 경기도 남양주시" value="' + esc(q) + '" autocomplete="off" enterkeyhint="search" aria-label="정수장 이름·주소 검색">' +
+        '<button type="button" class="btn primary sm" style="width:auto" data-act="search">찾기</button>' +
+      '</div>';
+
+    if (state.searchChecked){
+      if (matches.length === 0){
+        html += '<div class="empty-box" role="status"><b>검색 결과가 없습니다</b>' +
+          '입력한 검색어: “' + esc(q) + '”<br>' +
+          '한국수자원공사가 운영하는 정수장 ' + total + '곳만 안내해요. 정수장 이름(예: 고양, 성남, 수지)이나 소재지(예: 경기도 남양주시)로 다시 검색하거나 아래 목록에서 골라 주세요.' +
+          '<div class="acts"><button type="button" class="btn light sm" data-act="clear-search">검색어 지우기</button></div>' +
+        '</div>';
+      } else {
+        let shown = matches.slice(0, 6);
+        html += '<div class="result-list">';
+        shown.forEach(function(d){
+          html += '<div class="result-item"><span><b>' + esc(d.name) + '</b><br><small>' + esc(d.plant.addr || '소재지 정보 없음') + ' · ' + esc(d.plant.src) + '</small></span>' +
+            '<button type="button" class="btn primary sm" style="width:auto" data-pick="' + d.id + '">진행</button></div>';
+        });
+        html += '</div>';
+        if (matches.length > shown.length){
+          html += '<p><small>검색 결과가 ' + matches.length + '곳이라 앞의 ' + shown.length + '곳만 보여드려요. 검색어를 더 구체적으로 입력하거나 아래 목록에서 골라 주세요.</small></p>';
+        }
+      }
+    }
+
+    html += '<div class="plant-picker" style="margin-top:10px">' +
+      '<div class="mockmap-top"><span>한국수자원공사 정수장 ' + total + '곳</span><span>눌러서 선택</span></div>' +
+      '<div class="plant-grid">' +
+        Object.keys(DISTRICTS).map(function(id){
+          let dd = DISTRICTS[id];
+          let rg = regionShort(dd.plant.addr);
+          return '<button type="button" class="district-btn" data-pick="' + id + '">' +
+            '<span class="dn">' + esc(dd.rawName) + '</span>' +
+            '<span class="dt">' + (rg ? esc(rg) : '소재지 미기재') + ' · ' + esc(dd.plant.src) + '</span></button>';
+        }).join('') +
+      '</div>' +
+    '</div>';
+
+    html += '<div class="stepnav"><button type="button" class="btn light sm" data-act="prev">← 이전</button></div>';
+    return html;
+  }
+
+  function chipRow(title, sub, list, key){
+    let cur = state.answers[key] || [];
+    let html = '<div class="detail-row"><div class="lbl">' + title + '<small>' + sub + ' (복수 선택 가능)</small></div><div class="chips">';
+    list.forEach(function(o){
+      let on = cur.indexOf(o.v) !== -1;
+      html += '<button type="button" class="chip ' + (on ? 'sel' : '') + '" data-answer="' + key + '" data-value="' + esc(o.v) + '" aria-pressed="' + on + '">' + esc(o.v) + '</button>';
+    });
+    html += '</div></div>';
+    return html;
+  }
+
+  function renderStep2(){
+    let d = DISTRICTS[state.district];
+    let qNum = state.q1 === '아니오' ? 2 : 1;
+    let html = stepsHtml() +
+      '<p class="center" style="margin-top:0"><small>선택한 정수장: <b>' + esc(d.name) + '</b>' + (d.plant.addr ? ' · ' + esc(d.plant.addr) : '') + '</small></p>' +
+      '<div class="qcard">' +
+        '<div class="qcount">문항 ' + qNum + ' / 2</div>' +
+        '<div class="qno">설문 1 / 2</div>' +
+        '<div class="qtext">현재 수질에 대해 만족하십니까?</div>' +
+        '<div class="yn">' +
+          '<button type="button" data-q1="예" class="' + (state.q1 === '예' ? 'sel' : '') + '" aria-pressed="' + (state.q1 === '예') + '">예</button>' +
+          '<button type="button" data-q1="아니오" class="' + (state.q1 === '아니오' ? 'sel' : '') + '" aria-pressed="' + (state.q1 === '아니오') + '">아니오</button>' +
+        '</div>';
+
+    if (state.q1 === '아니오'){
+      html += '<div class="detail-block">' +
+        '<div class="qno" style="margin-bottom:10px">설문 2 / 2 — 불만 항목을 골라 주세요</div>' +
+        chipRow('맛', '어떤 맛이 나나요?', TASTE, 'taste') +
+        chipRow('냄새', '어떤 냄새가 나나요?', SMELL, 'smell') +
+        chipRow('색깔', '물 색은 어떤가요?', COLOR, 'color') +
+        '<div class="detail-row">' +
+          '<label class="other-label" for="otherInput">기타 의견<small>(선택 · 자유 입력)</small></label>' +
+          '<textarea class="other-input" id="otherInput" maxlength="200" placeholder="그 밖에 느낀 점이 있으면 적어 주세요 (예: 아침에만 쇠맛이 나요)">' + esc(state.answers.other || '') + '</textarea>' +
+        '</div>' +
+        (state.surveyError ? '<div class="hint-err" role="alert">' + esc(state.surveyError) + '</div>' : '') +
+        '<div class="q-submit">' +
+          '<button type="button" class="btn primary" data-act="submit-survey">설문 제출하고 대시보드 보기</button>' +
+        '</div>' +
+      '</div>';
+    } else if (state.q1 === '예'){
+      html += '<div class="detail-block"><div class="empty-box plain" style="margin:0">‘예’를 누르면 맛·냄새·색깔 항목을 묻지 않고 바로 대시보드로 이동합니다.</div></div>';
+    } else {
+      html += '<p class="mt12"><small>‘아니오’를 누르면 맛·냄새·색깔 항목이 펼쳐집니다(복수 선택 가능). ‘예’는 바로 대시보드로 이동합니다.</small></p>';
+    }
+    html += '</div>';
+    html += '<div class="stepnav"><button type="button" class="btn light sm" data-act="prev">← 이전</button></div>';
+    return html;
+  }
+
+  /* 다른 동네 보기: 설문하지 않은 동네는 측정값 기준 요약 진단을 보여 줍니다 */
+  function measureDiagnosis(d, myName){
+    if (d.bad.length){
+      let syms = [];
+      [['맛', TASTE], ['냄새', SMELL], ['색깔', COLOR]].forEach(function(pair){
+        pair[1].forEach(function(o){
+          let hit = o.f.some(function(f){ return d.bad.indexOf(f) !== -1; });
+          if (hit) syms.push(pair[0] + ' ' + o.v);
+        });
+      });
+      let lines = ['기준 초과 항목: ' + d.bad.join('·')];
+      if (syms.length) lines.push('이 항목과 연결되는 증상: ' + uniq(syms).join(', '));
+      lines.push('설문은 ' + (myName || '내 동네') + ' 기준으로 진행되어 이 동네에는 설문 기반 원인 진단이 적용되지 않습니다. 측정값 기준 요약이에요.');
+      return { cls: '', title: '측정값 기준 — ' + d.bad.join('·') + ' 기준 초과', lines: lines };
+    }
+    return {
+      cls: 'muted',
+      title: '측정값 기준 — 기준 초과 없음',
+      lines: ['모든 항목이 기준 내예요.',
+        '설문은 ' + (myName || '내 동네') + ' 기준으로 진행되어 이 동네에는 설문 기반 원인 진단이 적용되지 않습니다.']
+    };
+  }
+
+  function currentDiagnosis(){
+    let d = DISTRICTS[state.district];
+    if (!d) return null;
+    if (d.id === state.myDistrict && state.diagnosis) return state.diagnosis;
+    let my = state.myDistrict ? DISTRICTS[state.myDistrict] : null;
+    return measureDiagnosis(d, my ? my.name : '');
+  }
+
+  function districtSelectHtml(d){
+    let open = !!state.ddOpen;
+    let html = '<div class="dselect">' +
+      '<button type="button" class="dselect-btn" data-act="dd-toggle" aria-haspopup="listbox" aria-controls="districtMenu" aria-expanded="' + open + '">' +
+        '<span class="ic" aria-hidden="true">🌐</span> 동네 선택 <span class="chev" aria-hidden="true">▾</span>' +
+      '</button>';
+    if (open){
+      html += '<div class="dselect-menu" id="districtMenu" role="listbox" aria-label="다른 정수장 대시보드 보기" tabindex="-1">' +
+        '<div class="dselect-note">다른 정수장도 확인해 보세요 (한국수자원공사 ' + Object.keys(DISTRICTS).length + '곳)</div>';
+      Object.keys(DISTRICTS).forEach(function(id){
+        let dd = DISTRICTS[id];
+        let on = (id === d.id);
+        html += '<button type="button" role="option" aria-selected="' + on + '" class="dopt' + (on ? ' on' : '') + '" data-view="' + id + '">' +
+          esc(dd.name) + (id === state.myDistrict ? '<span class="dt">내 동네</span>' : '') + '</button>';
+      });
+      html += '</div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function switchDistrict(id){
+    let dd = DISTRICTS[id];
+    if (!dd || id === state.district) { state.ddOpen = false; render(); return; }
+    state.district = id;
+    state.ddOpen = false;
+    chatLog = [];
+    chatBusy = false;
+    render();
+    let toggle = document.querySelector('[data-act="dd-toggle"]');
+    if (toggle) toggle.focus({ preventScroll: true });
+    if (chatOpen) chatSeed();
+    window.scrollTo(0, 0);
+  }
+
+  function renderStep3(){
+    let d = DISTRICTS[state.district];
+    let isMine = (d.id === state.myDistrict);
+    let dg = currentDiagnosis() || { cls: 'muted', title: '진단 없음', lines: ['설문 정보가 없습니다.'] };
+    let exceed = d.bad.length;
+    let score = Math.max(0, 5 - exceed);
+    let starsHtml = '';
+    for (let si = 1; si <= 5; si++) starsHtml += (si <= score ? '★' : '<span class="off">★</span>');
+    let html = stepsHtml() +
+      '<div class="dash-head">' +
+        '<div class="where">' + (isMine ? '내 동네' : '다른 동네') + ' · 한국수자원공사 정수장</div>' +
+        '<h2>' + esc(d.name) + '</h2>' +
+        '<div class="where">취수원 ' + esc(d.plant.src) + ' · 2025년 12월 법정수질검사</div>' +
+        districtSelectHtml(d) +
+      '</div>' +
+      '<div class="score-box" role="group" aria-label="종합점수 별 다섯 개 만점 중 ' + score + '개">' +
+        '<div class="sleft"><div class="sl">종합점수</div><div class="stars" aria-hidden="true">' + starsHtml + '</div></div>' +
+        '<div class="sv">' + score + ' / 5</div>' +
+      '</div>' +
+      '<div class="verdict ' + d.verdict.level + '">' + esc(d.verdict.text) + '</div>' +
+      '<div class="result-card" role="group" aria-label="수질 측정 결과">' +
+        '<h3 class="rc-title">수질 측정 결과</h3>' +
+        '<div class="rc-cols"><span>항목 및 측정값</span><span>기준 대비 상태</span></div>' +
+        '<details class="rc-guide"><summary>기준이란?</summary><div class="rc-guide-body">' +
+          '기준은 환경부 「먹는물 수질기준」이에요. 기준 이하이면 적합, 기준을 넘으면 주의가 필요해요. ' +
+          '잔류염소·pH처럼 범위 기준이 있는 항목은 위아래 한도를 벗어나면 주의가 필요해요. ' +
+          '수치는 한국수자원공사 정수장에서 채수한 2025년 12월 법정수질검사 결과예요. 댁 수도꼭지의 실제 수치는 관할 지자체 수도사업소에 문의해 주세요.' +
+        '</div></details>' +
+        d.items.map(function(it){
+          return '<div class="rrow ' + (it.st === 'bad' ? 'bad' : 'ok') + '">' +
+            '<div class="rmain">' +
+              '<div class="rrow-top">' +
+                '<span class="rk-name">' + esc(it.k) + '</span>' +
+                '<span class="rk-std">' + esc(it.std) + '</span>' +
+              '</div>' +
+              '<div class="rbar" aria-hidden="true"><i style="width:' + it.pct + '%"></i></div>' +
+            '</div>' +
+            '<div class="rside">' +
+              '<span class="rk-val">' + esc(it.v) + (it.u ? '<small>' + esc(it.u) + '</small>' : '') + '</span>' +
+              '<span class="rpill ' + (it.st === 'bad' ? 'bad' : 'ok') + '">' + esc(it.note) + '</span>' +
+            '</div>' +
+          '</div>';
+        }).join('') +
+      '</div>' +
+      '<div class="diag ' + dg.cls + '" role="note"><b class="t">원인 진단 — ' + esc(dg.title) + '</b>' +
+        dg.lines.map(function(l){ return '<div>' + esc(l) + '</div>'; }).join('') +
+      '</div>' +
+      '<div class="report-card">' +
+        '<div class="rhead"><span class="rk">민원 연계</span><b class="rt">불편이 계속되면 민원을 바로 신청해 보세요</b></div>' +
+        '<span class="rd">' + (d.bad.length
+          ? '이 정수장은 기준을 벗어난 항목(' + esc(d.bad.join('·')) + ')이 있는 결과예요.'
+          : '이 정수장은 모든 항목이 기준 내인 결과예요.') +
+          ' 실제 수돗물에서 냄새·맛·색·녹물 등 불편이 계속되면 민원을 신청해 보세요.</span>' +
+        '<a class="rbtn" href="https://www.kwater.or.kr/cust/sub02/sub01/infoPage.do?s_mid=699" target="_blank" rel="noopener noreferrer">K-water 민원 신청 바로가기 → <small>(새 창)</small></a>' +
+        '<span class="rnote">K-water 고객센터 1577-0600 · 외부 사이트로 연결됩니다</span>' +
+      '</div>' +
+      '<div class="plantcard">' +
+        '<div class="pk">정수장 정보</div>' +
+        '<div class="pv">' + esc(d.plant.name) + '</div>' +
+        '<div class="pd">' + (d.plant.addr ? esc(d.plant.addr) : '소재지 정보 없음') +
+          '<br>취수원 ' + esc(d.plant.src) + ' · 시설용량 ' + fmtCap(d.plant.cap) + '㎥/일' +
+          '<br><small>2025년 12월 검사 · 채수일 ' + esc(d.plant.date) + ' · 2025년 12회 법정검사</small></div>' +
+        extraItemsHtml(d) +
+      '</div>' +
+      '<div class="dash-acts">' +
+        (isMine ? '<button type="button" class="btn light sm" data-act="prev">← 이전</button>' : '') +
+        '<button type="button" class="btn ghost" data-act="restart">← 다른 주소로 다시 하기</button>' +
+      '</div>' +
+      '<p class="footnote">수치는 한국수자원공사 「법정수질검사 결과(먹는물 정수장)」 2025년 자료(공공데이터포털)이며, 댁 수도꼭지 수질과 다를 수 있습니다. 기준은 환경부 먹는물 수질기준입니다.</p>';
+    return html;
+  }
+
+  /* 정수장 정보 카드 안 '다른 검사 항목 보기' (접었다 펼침) */
+  function extraItemsHtml(d){
+    return '<details class="more-items"><summary>다른 검사 항목 보기 (' + d.more.length + '개)</summary><div class="more-list">' +
+      d.more.map(function(it){
+        return '<div class="mrow"><span class="mk">' + esc(it.k) + '<small>' + esc(it.std) + '</small></span>' +
+          '<span class="mv">' + esc(it.v) + (it.u ? ' ' + esc(it.u) : '') + '</span>' +
+          '<span class="rpill ' + (it.st === 'bad' ? 'bad' : 'ok') + '">' + (it.st === 'bad' ? '주의' : '적합') + '</span></div>';
+      }).join('') +
+    '</div></details>';
+  }
+
+  /* ---------------- 렌더 ---------------- */
+  // 화면이 바뀔 때만 스크린리더용 상태 영역(#srStatus)에 짧게 알려 줍니다.
+  let srStatusEl = document.getElementById('srStatus');
+  let lastA11y = { step: 0, district: null };
+  function announce(msg){
+    if (!srStatusEl || !msg) return;
+    srStatusEl.textContent = '';
+    srStatusEl.textContent = msg;
+  }
+  function stepAnnouncement(){
+    if (state.step === 0) return '첫 화면입니다. 우리집 수질 확인하기 버튼을 누르면 시작합니다.';
+    if (state.step === 1) return '정수장 선택 단계입니다. 정수장 이름이나 주소로 검색하거나 목록에서 골라 주세요.';
+    if (state.step === 2){
+      return state.q1 === '아니오'
+        ? '설문 2단계입니다. 맛·냄새·색깔에서 해당하는 항목을 골라 주세요.'
+        : '설문 1단계입니다. 현재 수질에 대해 만족하시나요? 예 또는 아니오를 골라 주세요.';
+    }
+    let dd = DISTRICTS[state.district];
+    if (!dd) return '수질 대시보드입니다.';
+    return dd.name + ' 대시보드입니다. ' + dd.verdict.text +
+      '. 기준 초과 항목: ' + (dd.bad.length ? dd.bad.join(', ') : '없음');
+  }
+  function render(){
+    // 챗봇(수질 도우미)은 첫 화면(문자)부터 대시보드까지 어디서나 사용 가능
+    chatFab.hidden = chatOpen;
+    // 방울이는 문자(0)·지역 선택(1) 화면에서만 표시 — 설문·대시보드 화면에서는 숨김
+    let showBottle = (state.step === 0 || state.step === 1) && !chatOpen;
+    if (bottleFriend) bottleFriend.classList.toggle('off', !showBottle);
+    if (state.step === 0) view.innerHTML = renderStep0();
+    else if (state.step === 1) view.innerHTML = renderStep1();
+    else if (state.step === 2) view.innerHTML = renderStep2();
+    else view.innerHTML = renderStep3();
+    if (state.step !== lastA11y.step || state.district !== lastA11y.district){
+      lastA11y.step = state.step;
+      lastA11y.district = state.district;
+      announce(stepAnnouncement());
+    }
+  }
+
+  /* ---------------- 동작 ---------------- */
+  function resetToStart(){
+    chatLog = [];
+    clearSavedSurvey();
+    state.step = 0;
+    state.district = null;
+    state.myDistrict = null;
+    state.q1 = null;
+    state.answers = { taste: [], smell: [], color: [], other: '' };
+    state.surveyError = null;
+    state.diagnosis = null;
+    state.search = '';
+    state.searchChecked = false;
+    state.ddOpen = false;
+    render();
+  }
+
+  function pickDistrict(id){
+    let d = DISTRICTS[id];
+    if (!d) return;
+    chatLog = [];
+    state.district = id;
+    state.myDistrict = id;
+    state.q1 = null;
+    state.answers = { taste: [], smell: [], color: [], other: '' };
+    state.surveyError = null;
+    state.diagnosis = null;
+    state.step = 2;
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function finishSurvey(satisfied){
+    let d = DISTRICTS[state.district];
+    let ans = state.answers;
+    let dg = diagnose(d, satisfied ? '예' : '아니오', ans);
+    state.diagnosis = dg;
+    saveSurvey();
+    state.step = 3;
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function submitDetail(){
+    let missing = [];
+    if (!state.answers.taste.length) missing.push('맛');
+    if (!state.answers.smell.length) missing.push('냄새');
+    if (!state.answers.color.length) missing.push('색깔');
+    if (missing.length){
+      state.surveyError = '각 항목을 하나 이상 골라 주세요(복수 선택 가능). 불만이 없으면 ‘해당 없음’을 고르면 됩니다. (아직 안 고른 항목: ' + missing.join(', ') + ')';
+      render();
+      return;
+    }
+    state.surveyError = null;
+    finishSurvey(false);
+  }
+
+  function goPrev(){
+    if (state.step === 1){
+      state.step = 0;
+      state.searchChecked = false;
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (state.step === 2){
+      state.step = 1;
+      state.q1 = null;
+      state.surveyError = null;
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (state.step === 3){
+      state.step = 2;
+      state.diagnosis = null;
+      render();
+      window.scrollTo(0, 0);
+    }
+  }
+
+  view.addEventListener('click', function(ev){
+    let t = ev.target.closest ? ev.target.closest('button') : null;
+    if (!t) return;
+    let act = t.getAttribute('data-act');
+    if (act === 'open-link'){ state.step = 1; render(); return; }
+    if (act === 'search'){
+      let input = document.getElementById('addrInput');
+      state.search = input ? input.value : '';
+      state.searchChecked = true;
+      render();
+      let i2 = document.getElementById('addrInput');
+      if (i2) i2.focus();
+      return;
+    }
+    if (act === 'clear-search'){
+      state.search = ''; state.searchChecked = false; render();
+      let i3 = document.getElementById('addrInput'); if (i3) i3.focus();
+      return;
+    }
+    if (act === 'dd-toggle'){
+      state.ddOpen = !state.ddOpen;
+      render();
+      if (state.ddOpen){
+        // 메뉴를 열면 현재 선택된 항목(없으면 첫 항목)으로 포커스 이동
+        let selOpt = document.querySelector('#districtMenu .dopt[aria-selected="true"]') || document.querySelector('#districtMenu .dopt:not([disabled])');
+        if (selOpt) selOpt.focus({ preventScroll: true });
+      } else {
+        let ddToggle = document.querySelector('[data-act="dd-toggle"]');
+        if (ddToggle) ddToggle.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (t.hasAttribute('data-view')){ switchDistrict(t.getAttribute('data-view')); return; }
+    if (t.hasAttribute('data-pick')){ pickDistrict(t.getAttribute('data-pick')); return; }
+    if (t.hasAttribute('data-q1')){
+      let v = t.getAttribute('data-q1');
+      state.q1 = v; state.surveyError = null;
+      if (v === '예') finishSurvey(true); else render();
+      return;
+    }
+    if (t.hasAttribute('data-answer')){
+      let key = t.getAttribute('data-answer');
+      let val = t.getAttribute('data-value');
+      let arr = state.answers[key] || [];
+      if (val === '해당 없음'){
+        state.answers[key] = (arr.indexOf(val) !== -1) ? [] : [val];
+      } else {
+        let noneIdx = arr.indexOf('해당 없음');
+        if (noneIdx !== -1) arr.splice(noneIdx, 1);
+        let idx = arr.indexOf(val);
+        if (idx !== -1) arr.splice(idx, 1); else arr.push(val);
+        state.answers[key] = arr;
+      }
+      state.surveyError = null;
+      render();
+      return;
+    }
+    if (act === 'prev'){ goPrev(); return; }
+    if (act === 'submit-survey'){ submitDetail(); return; }
+    if (act === 'resume-survey'){ resumeSurvey(); return; }
+    if (act === 'restart'){ resetToStart(); window.scrollTo(0, 0); return; }
+  });
+
+  view.addEventListener('input', function(ev){
+    if (ev.target && ev.target.id === 'otherInput'){
+      state.answers.other = ev.target.value;
+    }
+  });
+
+  view.addEventListener('keydown', function(ev){
+    if (ev.key === 'Enter' && ev.target && ev.target.id === 'addrInput'){
+      ev.preventDefault();
+      state.search = ev.target.value;
+      state.searchChecked = true;
+      render();
+      let i2 = document.getElementById('addrInput'); if (i2) i2.focus();
+      return;
+    }
+
+    let et = ev.target;
+    // 동네 선택 드롭다운: 토글 버튼에서 ↓/↑ → 메뉴를 열고 항목으로 포커스 이동
+    if (et && et.getAttribute && et.getAttribute('data-act') === 'dd-toggle' && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && !state.ddOpen){
+      ev.preventDefault();
+      state.ddOpen = true;
+      render();
+      let opened = [].slice.call(document.querySelectorAll('#districtMenu .dopt:not([disabled])'));
+      if (opened.length) (ev.key === 'ArrowDown' ? opened[0] : opened[opened.length - 1]).focus();
+      return;
+    }
+    // 메뉴 항목 간 이동: ↑/↓/Home/End (선택은 Enter/Space → 버튼 클릭)
+    if (et && et.classList && et.classList.contains('dopt')){
+      let opts = [].slice.call(document.querySelectorAll('#districtMenu .dopt:not([disabled])'));
+      let oi = opts.indexOf(et);
+      if (ev.key === 'ArrowDown'){ ev.preventDefault(); if (opts[oi + 1]) opts[oi + 1].focus(); }
+      else if (ev.key === 'ArrowUp'){
+        ev.preventDefault();
+        if (opts[oi - 1]) opts[oi - 1].focus();
+        else { let tgBtn = document.querySelector('[data-act="dd-toggle"]'); if (tgBtn) tgBtn.focus(); }
+      }
+      else if (ev.key === 'Home'){ ev.preventDefault(); if (opts[0]) opts[0].focus(); }
+      else if (ev.key === 'End'){ ev.preventDefault(); if (opts[opts.length - 1]) opts[opts.length - 1].focus(); }
+    }
+  });
+
+  // 동네 선택 드롭다운: 바깥 클릭·포커스 이탈·Esc 로 닫기 (Esc 시 토글 버튼으로 포커스 복귀)
+  document.addEventListener('click', function(ev){
+    if (!state.ddOpen) return;
+    let t = ev.target;
+    if (t && t.closest && t.closest('.dselect')) return;
+    state.ddOpen = false;
+    if (state.step === 3) render();
+  });
+  document.addEventListener('focusin', function(ev){
+    if (!state.ddOpen) return;
+    let t = ev.target;
+    if (t && t.closest && t.closest('.dselect')) return;
+    state.ddOpen = false;
+    if (state.step === 3) render();
+  });
+  document.addEventListener('keydown', function(ev){
+    if (ev.key !== 'Escape') return;
+    // 챗봇 대화상자가 열려 있으면 먼저 닫고 포커스를 되돌립니다
+    if (chatOpen){ closeChat(); return; }
+    if (state.ddOpen){
+      state.ddOpen = false;
+      if (state.step === 3) render();
+      let tgl = document.querySelector('[data-act="dd-toggle"]');
+      if (tgl) tgl.focus({ preventScroll: true });
+    }
+  });
+
+  /* ================= 대시보드 챗봇 (규칙 기반 · 법정수질검사 결과) ================= */
+  let chatFab = document.getElementById('chatFab');
+  let chatPanel = document.getElementById('chatPanel');
+  let chatMsgs = document.getElementById('chatMsgs');
+  let chatQuick = document.getElementById('chatQuick');
+  let chatForm = document.getElementById('chatForm');
+  let chatInput = document.getElementById('chatInput');
+  let chatClose = document.getElementById('chatClose');
+  let chatWho = document.getElementById('chatWho');
+
+  let chatOpen = false;
+  let chatLog = [];   // {who:'bot'|'user', text, note}
+
+  let QUICK_REPLIES = [
+    '마셔도 되나요?',
+    '쇠맛 원인이 뭐예요?',
+    '냄새 원인이 뭐예요?',
+    '정수장이 어디예요?',
+    '수치 기준이 뭐예요?',
+    '설문 다시 하기'
+  ];
+
+  function itemOf(d, k){
+    for (let i = 0; i < d.items.length; i++) if (d.items[i].k === k) return d.items[i];
+    return null;
+  }
+  function itemText(d, k){
+    let it = itemOf(d, k);
+    if (!it) return k + ' 항목은 이 정수장 법정검사 항목에 없어요';
+    return it.k + ' ' + it.v + (it.u ? ' ' + it.u : '') + ' (' + it.std + ', ' + it.note + ')';
+  }
+  function hasWord(t, words){
+    for (let i = 0; i < words.length; i++) if (t.indexOf(words[i]) !== -1) return true;
+    return false;
+  }
+
+  function botReply(q){
+    let d = DISTRICTS[state.district];
+    let t0 = q.replace(/\s+/g, '');
+    if (!d){
+      // 첫 화면 등 지역 선택 전: 일반 안내(서버 미연결 시 폴백)
+      if (hasWord(t0, ['설문다시', '다시설문', '처음부터', '다시하기'])){
+        return '알겠어요. 처음 화면(문자)으로 돌아갈게요. 「우리집 수질 확인하기」를 눌러 지역을 고르고 설문을 다시 진행해 주세요.';
+      }
+      if (hasWord(t0, ['안녕', '하이', 'hello', '반가'])){
+        return '안녕하세요! 우리집 수질 도우미예요. 수돗물 수질에 대해 궁금한 걸 물어보세요.\n정수장을 고르고 설문을 마치면 우리 동네 수치도 함께 안내해 드려요.';
+      }
+      if (hasWord(t0, ['고마', '감사', 'thanks', 'thank'])){
+        return '도움이 되었다니 다행이에요. 궁금한 게 더 있으면 언제든 물어보세요.';
+      }
+      if (hasWord(t0, ['정수장', '어디', '위치', '우리동네', '우리지역'])){
+        return '아직 정수장을 선택하지 않아서 우리 동네 정수장은 안내할 수 없어요.\n첫 화면의 「우리집 수질 확인하기」를 눌러 정수장 이름이나 주소로 정수장을 골라 주세요.';
+      }
+      return '아직 정수장을 선택하지 않아서 우리 동네 수치에 대한 안내는 어려워요.\n첫 화면의 「우리집 수질 확인하기」를 눌러 정수장을 고르면 우리 동네 수질을 확인할 수 있어요.';
+    }
+    let dg = currentDiagnosis() || { title: '진단 없음', lines: [] };
+    let t = q.replace(/\s+/g, '');
+    let badTxt = d.bad.length ? d.bad.join('·') : '없음';
+
+    // 설문 다시 하기
+    if (hasWord(t, ['설문다시', '다시설문', '처음부터', '다시하기'])){
+      return '알겠어요. 처음 화면(문자)으로 돌아갈게요. 아래에서 지역을 다시 골라 설문을 다시 진행할 수 있어요.';
+    }
+    // 인사
+    if (hasWord(t, ['안녕', '하이', 'hello', '반가'])){
+      return d.name + ' 수질 자료를 바탕으로 답해 드려요. "마셔도 되나요?", "쇠맛 원인", "냄새 원인", "정수장 위치", "수치 기준" 같은 걸 물어보세요.';
+    }
+    // 감사
+    if (hasWord(t, ['고마', '감사', 'thanks', 'thank'])){
+      return '도움이 되었다니 다행이에요. 궁금한 게 더 있으면 언제든 물어보세요.';
+    }
+    // 음용 가능 여부
+    if (hasWord(t, ['마셔', '먹어', '음용', '안전', '괜찮', '마실수'])){
+      if (d.verdict.level === 'ok'){
+        return d.name + ' 법정수질검사 결과는 모든 항목이 기준 내예요(2025년 12월 검사).\n' +
+          '그래도 댁 수도꼭지 상태는 옥내 배관·저수조에 따라 달라질 수 있어 냄새·색·맛이 평소와 다르면 음용을 멈추고 관할 수도사업소에 확인해 보세요.';
+      }
+      return d.name + '은(는) ' + d.verdict.text + ' 판정이에요.\n' +
+        '기준을 벗어난 항목: ' + badTxt + '\n' +
+        '물을 끓여 마시거나, 수돗물 이상이 계속되면 관할 정수장·상수도 문의처에 확인해 보세요.';
+    }
+    // 쇠맛/녹물/철/망간/변색
+    if (hasWord(t, ['쇠맛', '쇠냄새', '쇠', '녹물', '철', '망간', '변색', '붉은', '빨간', '갈색', '누런', '누렇'])){
+      let iron = itemOf(d, '철'), mn = itemOf(d, '망간');
+      if (d.bad.indexOf('철') !== -1 || d.bad.indexOf('망간') !== -1){
+        return '쇠맛·녹물은 보통 철·망간에서 와요.\n' +
+          d.name + ' 측정값: ' + (iron ? itemText(d, '철') : '철 자료 없음') + ' / ' + (mn ? itemText(d, '망간') : '망간 자료 없음') + '\n' +
+          '기준을 넘은 상태라 노후 배관 녹물 등의 가능성이 있어요.';
+      }
+      return d.name + ' 측정값은 철·망간이 모두 기준 내예요.\n' +
+        (iron ? '· ' + itemText(d, '철') + '\n' : '') +
+        (mn ? '· ' + itemText(d, '망간') + '\n' : '') +
+        '그런데도 쇠맛·변색이 난다면 댁 내부 배관(노후 수도관)·온수기 등 집 안쪽 원인일 수 있어요.';
+    }
+    // 냄새/흙/곰팡이/지오스민/염소
+    if (hasWord(t, ['냄새', '흙', '곰팡이', '지오스민', '2-mib', '2mib', '염소', '소독'])){
+      if (d.bad.indexOf('지오스민') !== -1){
+        return '흙·곰팡이 냄새는 지오스민·2-MIB 같은 냄새 물질에서 올 수 있어요.\n' +
+          d.name + ' 측정값: ' + itemText(d, '지오스민') + '\n' +
+          '냄새 감지 참고 역치를 넘은 상태예요.';
+      }
+      let cl = itemOf(d, '잔류염소');
+      return d.name + ' 측정값에서 냄새 관련 기준 초과 항목은 없어요.\n' +
+        (cl ? '· ' + itemText(d, '잔류염소') + '\n' : '') +
+        '염소 냄새는 소독용 잔류염소 때문일 수 있어요. 물을 잠시 받아 두면 줄어드는 경우가 있고, 흙·곰팡이 냄새가 계속되면 측정값에 없는 요인(지오스민·2-MIB 등)일 수 있어요.';
+    }
+    // 정수장 위치
+    if (hasWord(t, ['정수장', '어디', '위치', '거리', '주소'])){
+      return d.name + ' 정보예요.\n' +
+        '· 소재지: ' + (d.plant.addr || '자료에 미기재') + '\n' +
+        '· 취수원: ' + d.plant.src + ' · 시설용량: ' + fmtCap(d.plant.cap) + '㎥/일\n' +
+        '· 2025년 12월 법정수질검사 결과 (2025년 12회 검사)';
+    }
+    // 설문 결과/진단
+    if (hasWord(t, ['진단', '원인', '결과', '영향인자'])){
+      return '원인 진단: ' + dg.title + '\n' + (dg.lines || []).join('\n');
+    }
+    // 수치 기준
+    if (hasWord(t, ['기준', '수치', '항목', '측정', 'ph', '탁도', '잔류염소', '수질'])){
+      return d.name + ' 2025년 12월 법정수질검사 결과예요.\n' +
+        d.items.map(function(it){
+          return '· ' + it.k + ' ' + it.v + (it.u ? ' ' + it.u : '') + ' — ' + it.std + ' (' + it.note + ')';
+        }).join('\n') +
+        '\n그 밖의 검사 항목은 대시보드의 「다른 검사 항목 보기」에서 확인할 수 있어요.';
+    }
+    // 다른 지역/주소 변경
+    if (hasWord(t, ['다른지역', '다른주소', '지역변경', '바꾸'])){
+      return '대시보드 아래 「다른 주소로 다시 하기」 버튼을 누르면 지역을 다시 고를 수 있어요.';
+    }
+    // 기본 응답 (관련 정보 없음)
+    return '죄송합니다. 질문하신 내용에 대한 정보가 없어 답해 드릴 수 없습니다.  수질에 더 궁금하신 내용이 있으면 말씀해주세요.';
+  }
+
+  function chatRender(){
+    let d = DISTRICTS[state.district];
+    chatWho.textContent = d ? d.name + ' 법정검사 결과 기준' : '수질 지식 기준';
+    chatMsgs.innerHTML = chatLog.map(function(m){
+      let srcLine = '';
+      if (m.who === 'bot' && m.sources && m.sources.length){
+        let titles = m.sources.slice(0, 3).map(function(s){ return s.title; });
+        srcLine = '<span class="src">근거: ' + esc(titles.join(' · ')) + '</span>';
+      }
+      // 서버 연결 실패로 기본 답변이 나온 경우 '다시 시도' 버튼 표시
+      let retryLine = (m.who === 'bot' && m.retry)
+        ? '<button type="button" class="msg-retry" data-act="chat-retry">다시 시도</button>' : '';
+      return '<div class="msg ' + m.who + '">' + esc(m.text) + srcLine + retryLine +
+        (m.who === 'bot' ? '<span class="note">정수장 법정수질검사 결과 기준 · 댁 수도꼭지 수질과 다를 수 있음</span>' : '') +
+      '</div>';
+    }).join('');
+    chatQuick.innerHTML = QUICK_REPLIES.map(function(q){
+      return '<button type="button" data-quick="' + esc(q) + '">' + esc(q) + '</button>';
+    }).join('');
+    chatMsgs.scrollTop = chatMsgs.scrollHeight;
+  }
+
+  function chatSeed(){
+    let d = DISTRICTS[state.district];
+    chatLog = [];
+    if (d && state.step === 3){
+      chatLog.push({
+        who: 'bot',
+        text: d.name + ' 대시보드를 보고 계시네요. 수질에 대해 궁금한 걸 물어보세요.\n' +
+          '· ' + d.verdict.text + '\n' +
+          '· 기준 초과 항목: ' + (d.bad.length ? d.bad.join('·') : '없음')
+      });
+    } else if (d){
+      chatLog.push({
+        who: 'bot',
+        text: '안녕하세요, 우리집 수질 도우미예요. 수돗물 수질에 대해 궁금한 걸 물어보세요.\n' +
+          '· ' + d.name + ' 자료를 기준으로 안내해 드려요.\n' +
+          '· 설문을 마치면 우리 동네 수치 대시보드도 보여드려요.'
+      });
+    } else {
+      chatLog.push({
+        who: 'bot',
+        text: '안녕하세요, 우리집 수질 도우미예요. 수돗물 수질이 궁금한 걸 물어보세요.\n' +
+          '· 기준·냄새·녹물·무료 수질검사 같은 일반 안내를 해드려요.\n' +
+          '· 정수장을 고르고 설문을 마치면 우리 동네 수치도 함께 안내해 드려요.'
+      });
+    }
+    chatRender();
+  }
+
+  /* ---- LLM 연결: 로컬 서버 /api/chat 프록시 사용, 실패 시 규칙 기반 대체 ---- */
+  let chatBusy = false;
+
+  function buildSystemPrompt(){
+    let d = DISTRICTS[state.district];
+    if (!d) return [
+      '너는 “우리집 수질 도우미” 챗봇이다. 아직 정수장이 선택되지 않은 첫 화면에서 대화하고 있다.',
+      '수질 기준·원인·대처법·제도 같은 일반 안내는 서버가 덧붙이는 [참고 근거]로 답한다. 선택된 정수장 데이터는 없다.',
+      '우리 동네 측정값·정수장·판정처럼 정수장 정보가 필요한 질문에는 첫 화면의 「우리집 수질 확인하기」를 눌러 정수장 이름이나 주소로 정수장을 고르면 확인할 수 있다고 안내한다.',
+      '이 사이트의 수치는 한국수자원공사가 운영하는 정수장의 2025년 법정수질검사 결과이며, 댁 수도꼭지 수질과 다를 수 있다.'
+    ].join('\n');
+    let dg = currentDiagnosis() || {};
+    let items = d.items.map(function(it){
+      return it.k + ' ' + it.v + (it.u ? ' ' + it.u : '') + ' (' + it.std + ', ' + it.note + ')';
+    }).join('; ');
+    let more = d.more.map(function(it){
+      return it.k + ' ' + it.v + (it.u ? ' ' + it.u : '') + (it.st === 'bad' ? ' (주의)' : '');
+    }).join('; ');
+    let lines = [
+      '너는 “우리집 수질 도우미” 챗봇이다. 이 사이트의 수치는 한국수자원공사가 운영하는 정수장의 2025년 법정수질검사 결과(정수장에서 채수)이며, 댁 수도꼭지 수질과 다를 수 있다.',
+      '아래는 현재 대시보드의 정수장 데이터다. 수질 지식 근거와 답변 규칙은 서버가 [참고 근거] 블록과 함께 덧붙인다.',
+      '현재 정수장: ' + d.name,
+      '소재지: ' + (d.plant.addr || '자료에 미기재') + ' · 취수원: ' + d.plant.src + ' · 시설용량: ' + fmtCap(d.plant.cap) + '㎥/일',
+      '검사 시기: ' + PLANT_MONTH + ' (채수일 ' + d.plant.date + ')',
+      '종합 판정: ' + d.verdict.text,
+      '기준 초과 항목: ' + (d.bad.length ? d.bad.join(', ') : '없음'),
+      '측정값: ' + items,
+      '그 밖의 법정검사 항목: ' + more
+    ];
+    if (dg.title) lines.push('설문 기반 원인 진단: ' + dg.title + ' — ' + (dg.lines || []).join(' '));
+    return lines.join('\n');
+  }
+
+  function finishPending(replyText, sources){
+    chatBusy = false;
+    for (let i = chatLog.length - 1; i >= 0; i--){
+      if (chatLog[i].pending){
+        chatLog[i].text = replyText;
+        if (sources && sources.length) chatLog[i].sources = sources;
+        delete chatLog[i].pending;
+        break;
+      }
+    }
+    chatRender();
+  }
+
+  function askLlm(){
+    let messages = [{ role: 'system', content: buildSystemPrompt() }];
+    chatLog.filter(function(m){ return !m.pending && m.text; }).slice(-12).forEach(function(m){
+      messages.push({ role: m.who === 'user' ? 'user' : 'assistant', content: m.text });
+    });
+    chatLog.push({ who: 'bot', text: '답변을 작성하고 있어요…', pending: true });
+    chatBusy = true;
+    chatRender();
+
+    fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: messages })
+    }).then(function(res){
+      return res.json().then(function(j){
+        if (!res.ok || !j || !j.reply) throw new Error((j && j.error) || ('HTTP ' + res.status));
+        return j;
+      });
+    }).then(function(j){
+      finishPending(j.reply, j.sources);
+    }).catch(function(){
+      // 서버 미연결(file://로 열었거나 서버 꺼짐) → 규칙 기반 기본 답변으로 대체 + '다시 시도' 버튼
+      let lastUser = '';
+      for (let i = chatLog.length - 1; i >= 0; i--){
+        if (chatLog[i].who === 'user'){ lastUser = chatLog[i].text; break; }
+      }
+      finishPending(botReply(lastUser) + '\n(서버에 연결되지 않아 기본 답변으로 안내했어요)');
+      let lastMsg = chatLog[chatLog.length - 1];
+      if (lastMsg && lastMsg.who === 'bot' && !lastMsg.pending){
+        lastMsg.retry = true;
+        chatRender();
+      }
+    });
+  }
+
+  function retryLast(){
+    if (chatBusy) return;
+    // 실패한 기본 답변을 지우고 마지막 질문을 그대로 다시 서버에 보냅니다
+    while (chatLog.length && chatLog[chatLog.length - 1].who === 'bot' && chatLog[chatLog.length - 1].retry) chatLog.pop();
+    if (!chatLog.some(function(m){ return m.who === 'user'; })) return;
+    askLlm();
+  }
+
+  function chatSend(text){
+    text = (text || '').trim();
+    if (!text || chatBusy) return;
+    let plain = text.replace(/\s+/g, '');
+    chatLog.push({ who: 'user', text: text });
+    if (hasWord(plain, ['설문다시', '다시설문', '처음부터', '다시하기'])){
+      chatLog.push({ who: 'bot', text: '알겠어요. 처음 화면으로 돌아갈게요. 지역을 다시 골라 설문을 다시 진행해 주세요.' });
+      chatRender();
+      chatOpen = false;
+      chatPanel.hidden = true;
+      chatLog = [];
+      resetToStart();
+      window.scrollTo(0, 0);
+      if (chatFab && !chatFab.hidden) chatFab.focus({ preventScroll: true });
+      return;
+    }
+    // 인사·감사는 LLM 없이 바로 응답
+    if (hasWord(plain, ['안녕', '하이', 'hello', '반가', '고마', '감사', 'thanks'])){
+      chatLog.push({ who: 'bot', text: botReply(text) });
+      chatRender();
+      return;
+    }
+    chatRender();
+    askLlm();
+  }
+
+  function openChat(){
+    chatOpen = true;
+    chatPanel.hidden = false;
+    chatFab.hidden = true;
+    bottleFriend.classList.add('off');
+    if (!chatLog.length || !chatLog.some(function(m){ return m.who === 'bot'; })) chatSeed();
+    chatRender();
+    chatMsgs.scrollTop = chatMsgs.scrollHeight;
+    // 대화상자 열림: 입력창으로 포커스 이동
+    chatInput.focus({ preventScroll: true });
+  }
+  function closeChat(){
+    chatOpen = false;
+    chatPanel.hidden = true;
+    bottleFriend.classList.remove('off');
+    render();
+    // 대화상자를 닫으면 원래 버튼(수질 도우미)으로 포커스 복귀
+    if (chatFab && !chatFab.hidden) chatFab.focus({ preventScroll: true });
+  }
+
+  // 대화상자 안에서 Tab 포커스가 빠져나가지 않도록 가두기 (role="dialog" aria-modal)
+  chatPanel.addEventListener('keydown', function(ev){
+    if (ev.key !== 'Tab') return;
+    let focusables = [].slice.call(chatPanel.querySelectorAll('button, input, a[href], textarea, [tabindex]:not([tabindex="-1"])')).filter(function(el){
+      return !el.disabled && el.getClientRects().length > 0;
+    });
+    if (!focusables.length) return;
+    let first = focusables[0], last = focusables[focusables.length - 1];
+    if (ev.shiftKey && (document.activeElement === first || !chatPanel.contains(document.activeElement))){
+      ev.preventDefault();
+      last.focus();
+    } else if (!ev.shiftKey && document.activeElement === last){
+      ev.preventDefault();
+      first.focus();
+    }
+  });
+
+  chatFab.addEventListener('click', openChat);
+  chatClose.addEventListener('click', closeChat);
+  chatMsgs.addEventListener('click', function(ev){
+    let b = ev.target.closest ? ev.target.closest('[data-act="chat-retry"]') : null;
+    if (!b) return;
+    retryLast();
+  });
+  chatForm.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    let v = chatInput.value;
+    chatInput.value = '';
+    chatSend(v);
+    chatInput.focus();
+  });
+  chatQuick.addEventListener('click', function(ev){
+    let b = ev.target.closest ? ev.target.closest('button[data-quick]') : null;
+    if (!b) return;
+    chatSend(b.getAttribute('data-quick'));
+  });
+
+  /* ================= 하단 방울이 캐릭터 산책 + 행동 변화(포즈) ================= */
+  let bottleFriend = document.getElementById('bottleFriend');
+  let bottleApp = document.querySelector('.app');
+  let bottleX = null, bottleDir = 1, bottleLast = 0, bottlePause = 0;
+  let BOTTLE_SPEED = 32; // px/초 — 천천히
+  let bottleReduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 포즈: 서기(기본) · 인사 · 앉기 · 윙크+엄지척 · 점프(환호) · 쉬기
+  let POSE_NAMES = ['stand', 'greet', 'sit', 'wink', 'jump', 'sleep'];
+  let poseEls = {};
+  POSE_NAMES.forEach(function(n){
+    poseEls[n] = document.getElementById('bfPose-' + n);
+  });
+  let currentPose = 'stand';
+  function setPose(name){
+    if (!poseEls[name] || currentPose === name) return;
+    poseEls[currentPose].classList.remove('on');
+    poseEls[name].classList.add('on');
+    currentPose = name;
+  }
+
+  // 행동(포즈) 목록과 지속 시간(ms)
+  let ACTIONS = [
+    { name: 'greet', dur: 1600 },
+    { name: 'sit',   dur: 2600 },
+    { name: 'wink',  dur: 1800 },
+    { name: 'jump',  dur: 1400 },
+    { name: 'sleep', dur: 3000 }
+  ];
+  let action = null;
+  let lastAction = '';
+  let nextActionAt = 0;
+
+  function startAction(ts){
+    let pool = ACTIONS.filter(function(a){ return a.name !== lastAction; });
+    let pick = pool[Math.floor(Math.random() * pool.length)];
+    lastAction = pick.name;
+    action = { name: pick.name, start: ts, dur: pick.dur };
+    setPose(pick.name);
+  }
+  function endAction(ts){
+    action = null;
+    setPose('stand');
+    bottlePause = 0.25;
+    nextActionAt = ts + 2200 + Math.random() * 2200; // 다음 행동까지 2.2~4.4초 산책
+  }
+
+  function bottleBounds(){
+    let app = bottleApp.getBoundingClientRect();
+    let w = bottleFriend.offsetWidth || 66;
+    let left = app.left + 6;
+    let right = app.right - w - 6;
+    if (chatFab && !chatFab.hidden){
+      // 호버로 버튼이 넓어져도 방울이의 활동 범위가 흔들리지 않도록 접힌 너비(56px) 기준 오른쪽 끝을 사용
+      let fr = chatFab.getBoundingClientRect();
+      right = Math.min(right, fr.right - 56 - w - 8);
+    }
+    if (right < left) right = left;
+    return { left: left, right: right };
+  }
+
+  function bottleDraw(ts, y, rot){
+    bottleFriend.style.transform =
+      'translate(' + bottleX.toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + rot.toFixed(2) + 'deg) scaleX(' + bottleDir + ')';
+  }
+
+  function bottleTick(ts){
+    if (!bottleLast){
+      bottleLast = ts;
+      nextActionAt = ts + 1800 + Math.random() * 1000;
+    }
+    let dt = Math.min(0.05, (ts - bottleLast) / 1000);
+    bottleLast = ts;
+
+    if (chatOpen || bottleFriend.classList.contains('off')){
+      if (action) endAction(ts);
+      nextActionAt = ts + 1200;
+      requestAnimationFrame(bottleTick);
+      return;
+    }
+
+    let b = bottleBounds();
+    if (bottleX === null) bottleX = b.left;
+    let y = 0, rot = 0;
+
+    if (action){
+      let p = (ts - action.start) / action.dur;
+      if (action.name === 'jump'){
+        // 두 번 폴짝
+        y = -Math.abs(Math.sin(p * Math.PI * 2)) * 28;
+        rot = Math.sin(p * Math.PI * 4) * 4;
+      } else if (action.name === 'sit'){
+        // 살짝 앉는 느낌으로 아래로
+        y = Math.min(1, p * 6) * 4;
+      } else if (action.name === 'sleep'){
+        // 천천히 숨쉬듯 위아래
+        y = Math.sin(ts / 520) * 1.3;
+      } else if (action.name === 'wink'){
+        y = -Math.abs(Math.sin(ts / 300)) * 1.5;
+      } else if (action.name === 'greet'){
+        rot = Math.sin(ts / 180) * 3.5;
+      }
+      if (p >= 1) endAction(ts);
+    } else if (ts >= nextActionAt){
+      startAction(ts);
+    } else if (bottlePause > 0){
+      bottlePause -= dt;
+    } else {
+      bottleX += BOTTLE_SPEED * bottleDir * dt;
+      if (bottleX >= b.right){ bottleX = b.right; bottleDir = -1; bottlePause = 1.0; }
+      if (bottleX <= b.left){ bottleX = b.left; bottleDir = 1; bottlePause = 1.0; }
+      y = Math.sin(ts / 380) * 1.6;       // 걸을 때 통통
+      rot = Math.sin(ts / 520) * 2.2;     // 좌우로 살짝 기울며 걷기
+    }
+
+    // 벽에 닿아 멈춘 동안에도 살짝 흔들
+    if (!action && bottlePause > 0 && bottlePause < 0.6){
+      rot = Math.sin(ts / 260) * 1.5;
+    }
+
+    bottleDraw(ts, y, rot);
+    requestAnimationFrame(bottleTick);
+  }
+
+  if (bottleReduceMotion){
+    // 움직임 최소화 설정: 움직이지 않고 좌측 하단에 정지
+    bottleX = bottleBounds().left;
+    bottleDir = 1;
+    setPose('stand');
+    bottleDraw(0, 0, 0);
+  } else {
+    requestAnimationFrame(bottleTick);
+  }
+
+  render();
+})();

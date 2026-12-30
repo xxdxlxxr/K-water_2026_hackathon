@@ -7,8 +7,29 @@
 const fs = require('fs');
 const path = require('path');
 
-const HTML_PATH = path.join(__dirname, '..', '우리집_수질_대시보드_모바일.html');
-const html = fs.readFileSync(HTML_PATH, 'utf8');
+const ROOT = path.join(__dirname, '..');
+// Node(Express + EJS) 구조: views/(템플릿) · public/(CSS·JS) · data/(정수장 데이터) · server.js
+const FILES = {
+  template: path.join(ROOT, 'views', 'mobile.ejs'),
+  body: path.join(ROOT, 'views', 'partials', 'body.ejs'),
+  bottle: path.join(ROOT, 'views', 'partials', 'bottle.ejs'),
+  css: path.join(ROOT, 'public', 'mobile.css'),
+  js: path.join(ROOT, 'public', 'mobile.js'),
+  data: path.join(ROOT, 'data', 'plants.json'),
+  server: path.join(ROOT, 'server.js'),
+  pkg: path.join(ROOT, 'package.json')
+};
+const templateHtml = fs.readFileSync(FILES.template, 'utf8');
+const bodyPartial = fs.readFileSync(FILES.body, 'utf8');
+const bottlePartial = fs.readFileSync(FILES.bottle, 'utf8');
+const style = fs.readFileSync(FILES.css, 'utf8');
+const script = fs.readFileSync(FILES.js, 'utf8');
+const plantsData = JSON.parse(fs.readFileSync(FILES.data, 'utf8'));
+const serverJs = fs.readFileSync(FILES.server, 'utf8');
+const pkg = JSON.parse(fs.readFileSync(FILES.pkg, 'utf8'));
+// 정적 검사용으로 렌더 결과와 같은 순서의 조각들을 합친다
+const html = templateHtml + '\n' + bodyPartial + '\n' + bottlePartial + '\n' + style + '\n' + script;
+const bodyHtml = bodyPartial + '\n' + bottlePartial + '\n' + templateHtml.slice(templateHtml.indexOf('<body>'));
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -17,11 +38,7 @@ function check(name, cond, detail) {
   else { fail++; failures.push(name + (detail ? ' — ' + detail : '')); console.log('  FAIL  ' + name + (detail ? ' — ' + detail : '')); }
 }
 
-const style = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
-const scriptStart = html.indexOf('<script>') + '<script>'.length;
-const scriptEnd = html.lastIndexOf('</script>');
-const script = html.slice(scriptStart, scriptEnd);
-const bodyHtml = html.slice(html.indexOf('<body>'));
+
 
 /* ---------- 1. JavaScript 문법 ---------- */
 console.log('\n[1] JavaScript 문법');
@@ -40,8 +57,9 @@ check('<html lang="ko">', /<html lang="ko">/.test(html));
 check('viewport 메타 (viewport-fit=cover)', /name="viewport"[^>]*width=device-width/.test(html) && /viewport-fit=cover/.test(html));
 check('<title> 존재', /<title>[^<]+<\/title>/.test(html));
 check('<h1> 존재 (스크린리더용)', /<h1[^>]*>/.test(bodyHtml));
-check('인라인 <script src> 없음 (외부 JS 의존 0)', !/<script[^>]+src=/.test(html));
-check('외부 스타일시트 없음', !/<link[^>]+rel=["']stylesheet/.test(html));
+check('브라우저 로직 분리: /public/mobile.js (템플릿은 셸 + 데이터 주입만)', /<script src="\/public\/mobile\.js"><\/script>/.test(templateHtml) && /window\.__PLANT_DATA__/.test(templateHtml));
+check('스타일 분리: /public/mobile.css 링크', /<link rel="stylesheet" href="\/public\/mobile\.css">/.test(templateHtml) && !/<style>/.test(templateHtml));
+check('데이터 리터럴이 브라우저 JS에 직접 박혀 있지 않음 (data/plants.json 주입)', !/PLANT_ROWS\s*=\s*\[/.test(script) && /PLANT_ROWS = PD\.rows/.test(script));
 check('onclick 등 인라인 핸들러 없음', !/\son(click|change|input|submit)=/i.test(html));
 const extLinks = [...html.matchAll(/<a\b[^>]*href="(https?:[^"]+)"[^>]*>/g)];
 check('외부 링크는 모두 새 창 + noopener', extLinks.every(m => /target="_blank"/.test(m[0]) && /rel="noopener noreferrer"/.test(m[0])), '외부 링크 ' + extLinks.length + '개');
@@ -167,6 +185,25 @@ check('챗봇 API 경로 /api/chat (상대경로)', /fetch\('\/api\/chat'/.test(
 check('클라이언트에 API 키/외부 API 도메인 없음', !/seiax\.xyz|ax-[a-z0-9]{10,}|Bearer\s/i.test(html));
 check('var 미사용 (const/let 사용)', !/\bvar\s+[A-Za-z_$]/.test(script));
 check('const/let 사용', /\b(let|const)\s+[A-Za-z_$]/.test(script));
+
+/* ---------- 7. Node(Express + EJS) 구조 ---------- */
+console.log('\n[7] Node 구조 (Express + EJS)');
+check('package.json: express·ejs 의존성 + start 스크립트', !!(pkg.dependencies && pkg.dependencies.express && pkg.dependencies.ejs && pkg.scripts && /node server\.js/.test(pkg.scripts.start || '')));
+check('server.js: Express 앱 + EJS 뷰 엔진', /require\('express'\)/.test(serverJs) && /app\.set\('view engine', 'ejs'\)/.test(serverJs));
+check('server.js: 라우트 /mobile·/api/plants·/api/rag/search·/api/chat', /app\.get\('\/mobile'/.test(serverJs) && /app\.get\('\/api\/plants'/.test(serverJs) && /app\.get\('\/api\/rag\/search'/.test(serverJs) && /app\.post\('\/api\/chat'/.test(serverJs));
+check("server.js: /mobile 은 res.render('mobile', …)", /res\.render\('mobile', \{ plants: loadPlants\(\) \}\)/.test(serverJs));
+check('server.js: 고정 무응답 문구(정확히) 포함', serverJs.indexOf(NO_INFO) !== -1);
+check('server.js: 답변 규칙 4 — 실데이터 고지 문구', serverJs.indexOf('한국수자원공사가 운영하는 정수장의 2025년 법정수질검사 결과(정수장 채수)이며 댁 수도꼭지 수질과 다를 수 있다') !== -1);
+check('server.js: API 키는 서버에서만 읽음 (클라이언트 노출 없음)', /process\.env\.SEIAX_API_KEY/.test(serverJs) && !/SEIAX_API_KEY|Bearer\s/i.test(script));
+check('data/plants.json: 정수장 39곳 · 2025-12 · 주 항목 5 · 추가 항목 19', Array.isArray(plantsData.rows) && plantsData.rows.length === 39 && plantsData.month === '2025-12' && plantsData.mainDefs.length === 5 && plantsData.extraDefs.length === 19);
+check('data/plants.json: 정수장 id 중복 없음', new Set(plantsData.rows.map(r => r.id)).size === plantsData.rows.length);
+check('EJS 템플릿 렌더 성공 (include + 데이터 주입)', (() => {
+  try {
+    const out = require('ejs').render(templateHtml, { plants: plantsData }, { filename: FILES.template });
+    return out.indexOf('<div class="bottle-friend"') !== -1 && out.indexOf('window.__PLANT_DATA__ = {') !== -1 &&
+      out.indexOf('<main id="view"></main>') !== -1 && out.indexOf('id="chatPanel"') !== -1 && out.indexOf('<%') === -1;
+  } catch (e) { return false; }
+})());
 
 /* ---------- 결과 ---------- */
 console.log('\n========================================');

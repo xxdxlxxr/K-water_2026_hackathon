@@ -1,33 +1,19 @@
-// 우리집 수질 사이트 로컬 서버 (의존성 없음)
-// 실행: node server.js  →  http://localhost:8000
-const http = require('http');
-const fs = require('fs');
+// 우리집 수질 사이트 — Express 기반 Node.js 서버
+// 실행: npm start (= node server.js)  →  http://localhost:8000
+// 구조: views/(EJS 템플릿) · public/(CSS·브라우저 JS) · data/(정수장 데이터) · rag/(지식베이스)
+'use strict';
 const path = require('path');
+const fs = require('fs');
+const express = require('express');
+const { loadPlants } = require('./lib/plants.js');
 
 const PORT = Number(process.env.PORT || 8000);
 const ROOT = __dirname;
 
-const ALIASES = {
-  '/': 'index.html',
-  '/mobile': '우리집_수질_대시보드_모바일.html',
-  '/plan': '우리집_수질_대시보드_기획안.html'
-};
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.htm': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.svg': 'image/svg+xml; charset=utf-8',
-  '.ico': 'image/x-icon',
-  '.md': 'text/plain; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8'
-};
+const app = express();
+app.disable('x-powered-by');
+app.set('views', path.join(ROOT, 'views'));
+app.set('view engine', 'ejs');
 
 /* ---------------- SEIAX LLM 프록시 (/api/chat) ---------------- */
 const SEIAX_URL = 'https://seiax.xyz/v1/chat/completions';
@@ -42,7 +28,7 @@ try { rag = require('./rag/retriever.js'); } catch (e) { console.warn('RAG 검�
 // 관련 정보가 없을 때의 고정 답변 (문구 그대로 유지)
 const NO_INFO_REPLY = '죄송합니다. 질문하신 내용에 대한 정보가 없어 답해 드릴 수 없습니다.  수질에 더 궁금하신 내용이 있으면 말씀해주세요.';
 
-// 현재 지역(대시보드) 데이터만으로 답할 수 있는 질문인지 판단하는 키워드
+// 현재 정수장(대시보드) 데이터만으로 답할 수 있는 질문인지 판단하는 키워드
 const DISTRICT_WORDS = ['판정', '점수', '별점', '설문', '측정', '정수장', '진단', '대시보드', '기준 초과', '초과 항목', '초과항목', '이 지역', '우리 지역', '현재 지역', '우리 동네', '동네', '측정값', '원인 진단'];
 
 function isDistrictQuery(q) {
@@ -94,31 +80,15 @@ function getSeiaxKey() {
   return cachedKey;
 }
 
-function readBody(req) {
-  return new Promise((resolve, reject) => {
-    let b = '';
-    req.on('data', c => {
-      b += c;
-      if (b.length > 300000) req.destroy();
-    });
-    req.on('end', () => resolve(b));
-    req.on('error', reject);
-  });
-}
-
-async function handleChat(req, res) {
-  const json = (code, obj) => {
-    res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
-    res.end(JSON.stringify(obj));
-  };
+/* ---------------- API: 챗봇 (/api/chat) ---------------- */
+app.post('/api/chat', express.json({ limit: '300kb' }), async (req, res) => {
+  res.set('Cache-Control', 'no-cache');
   try {
     const key = getSeiaxKey();
-    if (!key) return json(500, { error: 'SEIAX API 키를 찾을 수 없습니다.' });
-    const raw = await readBody(req);
-    let body = {};
-    try { body = JSON.parse(raw || '{}'); } catch (e) { return json(400, { error: '잘못된 JSON' }); }
-    let messages = Array.isArray(body.messages) ? body.messages.map(m => Object.assign({}, m)) : [];
-    if (!messages.length) return json(400, { error: 'messages가 필요합니다.' });
+    if (!key) return res.status(500).json({ error: 'SEIAX API 키를 찾을 수 없습니다.' });
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const messages = Array.isArray(body.messages) ? body.messages.map(m => Object.assign({}, m)) : [];
+    if (!messages.length) return res.status(400).json({ error: 'messages가 필요합니다.' });
 
     // 1) 마지막 사용자 질문으로 지식베이스 검색
     let query = typeof body.query === 'string' ? body.query : '';
@@ -129,9 +99,9 @@ async function handleChat(req, res) {
     }
     const hits = rag ? rag.retrieve(query) : [];
 
-    // 2) 관련 근거도 없고 현재 지역 데이터로 답할 질문도 아니면 → LLM 호출 없이 고정 안내
+    // 2) 관련 근거도 없고 현재 정수장 데이터로 답할 질문도 아니면 → LLM 호출 없이 고정 안내
     if (rag && hits.length === 0 && !isDistrictQuery(query)) {
-      return json(200, { reply: NO_INFO_REPLY, sources: [], model: SEIAX_MODEL, usage: null, noInfo: true });
+      return res.json({ reply: NO_INFO_REPLY, sources: [], model: SEIAX_MODEL, usage: null, noInfo: true });
     }
 
     // 3) system 프롬프트에 규칙 + [참고 근거] 블록 추가
@@ -149,74 +119,85 @@ async function handleChat(req, res) {
     });
     const text = await upstream.text();
     if (!upstream.ok) {
-      return json(502, { error: 'upstream ' + upstream.status, detail: text.slice(0, 500) });
+      return res.status(502).json({ error: 'upstream ' + upstream.status, detail: text.slice(0, 500) });
     }
     let data = null;
     try { data = JSON.parse(text); } catch (e) { /* ignore */ }
     let reply = data && data.choices && data.choices[0] && data.choices[0].message
       ? String(data.choices[0].message.content || '').trim() : '';
-    if (!reply) return json(502, { error: '빈 응답' });
+    if (!reply) return res.status(502).json({ error: '빈 응답' });
 
     // 4) 모델이 "정보 없음" 취지로 답했으면 고정 문구로 통일
     const noInfoPattern = /(정보가 없어|정보가 없습니다|답해 드릴 수 없|답변할 수 없|확인되지 않|근거가 없|알 수 없습니다)/;
     const noInfo = noInfoPattern.test(reply) && reply.length < 160;
     if (noInfo) reply = NO_INFO_REPLY;
 
-    return json(200, { reply: reply, sources: noInfo ? [] : publicSources(hits), model: SEIAX_MODEL, usage: data.usage || null, noInfo: noInfo });
+    return res.json({ reply: reply, sources: noInfo ? [] : publicSources(hits), model: SEIAX_MODEL, usage: data.usage || null, noInfo: noInfo });
   } catch (e) {
-    return json(502, { error: e.message });
-  }
-}
-
-function handleRagSearch(res, query) {
-  const hits = rag ? rag.retrieve(query || '') : [];
-  res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
-  res.end(JSON.stringify({
-    query: query || '',
-    hits: hits.map(h => ({ id: h.id, cat: h.cat, title: h.title, score: h.score, sources: h.sources.map(s => s.id) }))
-  }));
-}
-
-const server = http.createServer((req, res) => {
-  try {
-    const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-    if (req.method === 'POST' && urlPath === '/api/chat') {
-      return handleChat(req, res);
-    }
-    if (req.method === 'GET' && urlPath === '/api/rag/search') {
-      let q = '';
-      try { q = new URL(req.url, 'http://localhost').searchParams.get('q') || ''; } catch (e) { /* ignore */ }
-      return handleRagSearch(res, q);
-    }
-    const rel = ALIASES[urlPath] || urlPath.replace(/^\/+/, '');
-    const filePath = path.join(ROOT, rel);
-    // 폴더 밖으로 나가는 경로 차단
-    if (!filePath.startsWith(ROOT)) {
-      res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
-      return res.end('403 Forbidden');
-    }
-    fs.stat(filePath, (err, st) => {
-      if (err || !st.isFile()) {
-        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
-        return res.end('<meta charset="utf-8"><h1>404 — 파일을 찾을 수 없습니다</h1><p><a href="/mobile">모바일 사이트</a> · <a href="/">PC 첫 화면</a></p>');
-      }
-      const ext = path.extname(filePath).toLowerCase();
-      res.writeHead(200, {
-        'Content-Type': MIME[ext] || 'application/octet-stream',
-        'Cache-Control': 'no-cache'
-      });
-      fs.createReadStream(filePath).pipe(res);
-    });
-  } catch (e) {
-    res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('500 ' + e.message);
+    return res.status(502).json({ error: e.message });
   }
 });
 
-server.listen(PORT, () => {
-  console.log('우리집 수질 사이트 실행 중');
+/* ---------------- API: RAG 검색 (/api/rag/search?q=) ---------------- */
+app.get('/api/rag/search', (req, res) => {
+  const query = typeof req.query.q === 'string' ? req.query.q : '';
+  const hits = rag ? rag.retrieve(query) : [];
+  res.set('Cache-Control', 'no-cache');
+  res.json({
+    query,
+    hits: hits.map(h => ({ id: h.id, cat: h.cat, title: h.title, score: h.score, sources: h.sources.map(s => s.id) }))
+  });
+});
+
+/* ---------------- API: 정수장 데이터 (/api/plants) ---------------- */
+app.get('/api/plants', (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.json(loadPlants());
+});
+
+/* ---------------- 페이지 ---------------- */
+// 모바일 대시보드 (EJS 템플릿 + data/plants.json + public/)
+app.get('/mobile', (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.render('mobile', { plants: loadPlants() });
+});
+
+// PC 첫 화면 · 기획안 (기존 정적 HTML 그대로 제공)
+app.get('/', (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.sendFile(path.join(ROOT, 'index.html'));
+});
+app.get('/plan', (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.sendFile(path.join(ROOT, '우리집_수질_대시보드_기획안.html'));
+});
+
+// 정적 파일: /public (CSS·브라우저 JS) + 루트의 나머지 자료(이미지·문서·기존 HTML)
+const staticOpts = {
+  index: false,
+  etag: false,
+  setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache')
+};
+app.use('/public', express.static(path.join(ROOT, 'public'), staticOpts));
+app.use(express.static(ROOT, staticOpts));
+
+/* ---------------- 404 · 오류 처리 ---------------- */
+app.use((req, res) => {
+  res.status(404).type('html').send('<meta charset="utf-8"><h1>404 — 파일을 찾을 수 없습니다</h1><p><a href="/mobile">모바일 사이트</a> · <a href="/">PC 첫 화면</a></p>');
+});
+
+// 잘못된 JSON 본문 등 요청 오류
+app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+  if (err && err.type === 'entity.parse.failed') return res.status(400).json({ error: '잘못된 JSON' });
+  if (err && err.type === 'entity.too.large') return res.status(413).json({ error: '요청 본문이 너무 큽니다.' });
+  return res.status(500).json({ error: '서버 오류' });
+});
+
+app.listen(PORT, () => {
+  console.log('우리집 수질 사이트 실행 중 (Express + EJS)');
   console.log('  모바일(최신): http://localhost:' + PORT + '/mobile');
   console.log('  PC 첫 화면  : http://localhost:' + PORT + '/');
   console.log('  기획안      : http://localhost:' + PORT + '/plan');
+  console.log('  정수장 데이터: http://localhost:' + PORT + '/api/plants (' + loadPlants().rows.length + '곳)');
   console.log('  RAG 검색    : http://localhost:' + PORT + '/api/rag/search?q=녹물 (' + (rag ? '사용' : '비활성') + ')');
 });
