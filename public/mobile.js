@@ -529,7 +529,7 @@
     // 카카오맵 SDK(키)와 정수장 좌표가 모두 있는 경우에만 지도 영역을 그린다. 없으면 목록만 보여준다.
     let hasKmap = kakaoMapsReady() && hasPlantCoords();
     html += '<div class="plant-picker" style="margin-top:10px">' +
-      '<div class="mockmap-top"><span>한국수자원공사 정수장 ' + total + '곳</span><span>' + (hasKmap ? '지도를 눌러 선택' : '눌러서 선택') + '</span></div>' +
+      '<div class="mockmap-top"><span>한국수자원공사 정수장 ' + total + '곳</span>' + (hasKmap ? '<span>지도를 눌러 선택</span>' : '') + '</div>' +
       (hasKmap
         ? '<div id="kakaoMap" class="kmap" role="region" aria-label="한국수자원공사 정수장 위치 지도"></div>' +
           '<div class="kmap-sub">목록에서 고르기</div>'
