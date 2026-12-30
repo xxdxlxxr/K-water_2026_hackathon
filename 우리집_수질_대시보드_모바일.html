@@ -955,6 +955,9 @@
     whoBtn.textContent = state.tab === 'admin' ? '국민 화면으로' : 'K-water 화면';
     var showFab = (state.tab === 'citizen' && state.step === 3);
     chatFab.hidden = !showFab || chatOpen;
+    // 방울이는 문자(0)·지역 선택(1) 화면에서만 표시 — 설문·대시보드 화면에서는 숨김
+    var showBottle = (state.tab === 'citizen' && (state.step === 0 || state.step === 1)) && !chatOpen;
+    if (bottleFriend) bottleFriend.classList.toggle('off', !showBottle);
     if (state.tab === 'admin'){
       view.innerHTML = renderAdmin();
       window.scrollTo(0, 0);
