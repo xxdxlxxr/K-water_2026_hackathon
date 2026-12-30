@@ -261,6 +261,8 @@
   }
   .bottle-friend.off{opacity:0}
   .bottle-friend svg{width:100%; height:100%; display:block}
+  .bottle-friend .bf-pose{display:none}
+  .bottle-friend .bf-pose.on{display:block}
   @media (prefers-reduced-motion: reduce){
     .bottle-friend{opacity:.75}
   }
@@ -316,41 +318,154 @@
         </filter>
       </defs>
 
-      <!-- 리본 꼬리 (뒤쪽) -->
-      <path d="M100 96 C 116 86 128 82 140 80 C 134 92 126 98 116 106 C 110 102 104 99 100 96 Z" fill="url(#bfRibbonO)"/>
-      <path d="M99 104 C 112 106 124 102 135 97 C 128 110 120 120 109 128 C 104 120 100 112 99 104 Z" fill="url(#bfRibbonC)"/>
+      <!-- 포즈 1: 서서 웃기 (기본 · 걸을 때) -->
+      <g class="bf-pose on" id="bfPose-stand">
+        <path d="M100 96 C 116 86 128 82 140 80 C 134 92 126 98 116 106 C 110 102 104 99 100 96 Z" fill="url(#bfRibbonO)"/>
+        <path d="M99 104 C 112 106 124 102 135 97 C 128 110 120 120 109 128 C 104 120 100 112 99 104 Z" fill="url(#bfRibbonC)"/>
+        <ellipse cx="56" cy="158" rx="13" ry="13.5" fill="url(#bfLeg)"/>
+        <ellipse cx="84" cy="158" rx="13" ry="13.5" fill="url(#bfLeg)"/>
+        <path d="M48 104 C 44 120 44 140 54 150 C 62 158 78 158 86 150 C 96 140 96 120 92 104 C 84 98 56 98 48 104 Z" fill="url(#bfTorso)"/>
+        <path d="M50 140 C 60 154 80 154 90 140 C 86 152 76 157 70 157 C 64 157 54 152 50 140 Z" fill="#3f9cc2" opacity=".28" filter="url(#bfSoft)"/>
+        <ellipse cx="40" cy="126" rx="9" ry="16" transform="rotate(16 40 126)" fill="url(#bfArm)"/>
+        <ellipse cx="100" cy="126" rx="9" ry="16" transform="rotate(-16 100 126)" fill="url(#bfArm)"/>
+        <path d="M70 22 C 97 22 120 46 120 75 C 120 98 101 112 70 112 C 39 112 20 98 20 75 C 20 46 43 22 70 22 Z" fill="url(#bfHead)"/>
+        <path d="M67 26 C 60 14 64 4 74 3 C 84 2 89 11 85 17 C 82 22 75 20 75 13" fill="none" stroke="#9fe2f8" stroke-width="11" stroke-linecap="round"/>
+        <path d="M67 24 C 61 14 64 7 72 5 C 78 4 82 8 81 13" fill="none" stroke="#d3f6ff" stroke-width="4.5" stroke-linecap="round" opacity=".9"/>
+        <ellipse cx="50" cy="46" rx="22" ry="10" transform="rotate(-20 50 46)" fill="#ffffff" opacity=".38" filter="url(#bfSoft)"/>
+        <path d="M28 92 C 42 110 98 110 112 92 C 104 108 90 114 70 114 C 50 114 36 108 28 92 Z" fill="#3c98be" opacity=".3" filter="url(#bfSoft)"/>
+        <ellipse cx="55" cy="74" rx="5.6" ry="8.2" fill="#33418f"/>
+        <circle cx="53" cy="70" r="2.1" fill="#fff"/>
+        <ellipse cx="85" cy="74" rx="5.6" ry="8.2" fill="#33418f"/>
+        <circle cx="83" cy="70" r="2.1" fill="#fff"/>
+        <ellipse cx="38" cy="88" rx="9.5" ry="6" fill="#f3c2e6" opacity=".95"/>
+        <ellipse cx="102" cy="88" rx="9.5" ry="6" fill="#f3c2e6" opacity=".95"/>
+        <path d="M62 86 Q70 95 78 86 Q70 90 62 86 Z" fill="#33418f"/>
+        <path d="M62 86 Q70 94 78 86" fill="none" stroke="#33418f" stroke-width="2.4" stroke-linecap="round"/>
+      </g>
 
-      <!-- 다리/발 -->
-      <ellipse cx="56" cy="158" rx="13" ry="13.5" fill="url(#bfLeg)"/>
-      <ellipse cx="84" cy="158" rx="13" ry="13.5" fill="url(#bfLeg)"/>
+      <!-- 포즈 2: 양팔 벌려 반갑게 인사 -->
+      <g class="bf-pose" id="bfPose-greet">
+        <path d="M100 96 C 116 86 128 82 140 80 C 134 92 126 98 116 106 C 110 102 104 99 100 96 Z" fill="url(#bfRibbonO)"/>
+        <path d="M99 104 C 112 106 124 102 135 97 C 128 110 120 120 109 128 C 104 120 100 112 99 104 Z" fill="url(#bfRibbonC)"/>
+        <ellipse cx="56" cy="158" rx="13" ry="13.5" fill="url(#bfLeg)"/>
+        <ellipse cx="84" cy="158" rx="13" ry="13.5" fill="url(#bfLeg)"/>
+        <path d="M48 104 C 44 120 44 140 54 150 C 62 158 78 158 86 150 C 96 140 96 120 92 104 C 84 98 56 98 48 104 Z" fill="url(#bfTorso)"/>
+        <path d="M50 140 C 60 154 80 154 90 140 C 86 152 76 157 70 157 C 64 157 54 152 50 140 Z" fill="#3f9cc2" opacity=".28" filter="url(#bfSoft)"/>
+        <ellipse cx="30" cy="116" rx="17" ry="9" transform="rotate(18 30 116)" fill="url(#bfArm)"/>
+        <ellipse cx="110" cy="116" rx="17" ry="9" transform="rotate(-18 110 116)" fill="url(#bfArm)"/>
+        <path d="M70 22 C 97 22 120 46 120 75 C 120 98 101 112 70 112 C 39 112 20 98 20 75 C 20 46 43 22 70 22 Z" fill="url(#bfHead)"/>
+        <path d="M67 26 C 60 14 64 4 74 3 C 84 2 89 11 85 17 C 82 22 75 20 75 13" fill="none" stroke="#9fe2f8" stroke-width="11" stroke-linecap="round"/>
+        <path d="M67 24 C 61 14 64 7 72 5 C 78 4 82 8 81 13" fill="none" stroke="#d3f6ff" stroke-width="4.5" stroke-linecap="round" opacity=".9"/>
+        <ellipse cx="50" cy="46" rx="22" ry="10" transform="rotate(-20 50 46)" fill="#ffffff" opacity=".38" filter="url(#bfSoft)"/>
+        <path d="M28 92 C 42 110 98 110 112 92 C 104 108 90 114 70 114 C 50 114 36 108 28 92 Z" fill="#3c98be" opacity=".3" filter="url(#bfSoft)"/>
+        <ellipse cx="55" cy="74" rx="5.6" ry="8.2" fill="#33418f"/>
+        <circle cx="53" cy="70" r="2.1" fill="#fff"/>
+        <ellipse cx="85" cy="74" rx="5.6" ry="8.2" fill="#33418f"/>
+        <circle cx="83" cy="70" r="2.1" fill="#fff"/>
+        <ellipse cx="38" cy="88" rx="9.5" ry="6" fill="#f3c2e6" opacity=".95"/>
+        <ellipse cx="102" cy="88" rx="9.5" ry="6" fill="#f3c2e6" opacity=".95"/>
+        <path d="M61 84 Q70 106 79 84 Q70 89 61 84 Z" fill="#33418f"/>
+        <ellipse cx="70" cy="95" rx="5" ry="2.6" fill="#f3a9c9"/>
+      </g>
 
-      <!-- 몸통 -->
-      <path d="M48 104 C 44 120 44 140 54 150 C 62 158 78 158 86 150 C 96 140 96 120 92 104 C 84 98 56 98 48 104 Z" fill="url(#bfTorso)"/>
-      <path d="M50 140 C 60 154 80 154 90 140 C 86 152 76 157 70 157 C 64 157 54 152 50 140 Z" fill="#3f9cc2" opacity=".28" filter="url(#bfSoft)"/>
+      <!-- 포즈 3: 앉아 있기 -->
+      <g class="bf-pose" id="bfPose-sit">
+        <path d="M100 96 C 116 86 128 82 140 80 C 134 92 126 98 116 106 C 110 102 104 99 100 96 Z" fill="url(#bfRibbonO)"/>
+        <path d="M99 104 C 112 106 124 102 135 97 C 128 110 120 120 109 128 C 104 120 100 112 99 104 Z" fill="url(#bfRibbonC)"/>
+        <ellipse cx="50" cy="158" rx="14" ry="11" fill="url(#bfLeg)"/>
+        <ellipse cx="90" cy="158" rx="14" ry="11" fill="url(#bfLeg)"/>
+        <ellipse cx="45" cy="164" rx="6" ry="4" fill="#e8fbff" opacity=".55"/>
+        <ellipse cx="95" cy="164" rx="6" ry="4" fill="#e8fbff" opacity=".55"/>
+        <path d="M44 116 C 42 134 50 148 70 152 C 90 148 98 134 96 116 C 86 108 54 108 44 116 Z" fill="url(#bfTorso)"/>
+        <ellipse cx="46" cy="130" rx="7.5" ry="12" transform="rotate(26 46 130)" fill="url(#bfArm)"/>
+        <ellipse cx="94" cy="130" rx="7.5" ry="12" transform="rotate(-26 94 130)" fill="url(#bfArm)"/>
+        <path d="M70 22 C 97 22 120 46 120 75 C 120 98 101 112 70 112 C 39 112 20 98 20 75 C 20 46 43 22 70 22 Z" fill="url(#bfHead)"/>
+        <path d="M67 26 C 60 14 64 4 74 3 C 84 2 89 11 85 17 C 82 22 75 20 75 13" fill="none" stroke="#9fe2f8" stroke-width="11" stroke-linecap="round"/>
+        <path d="M67 24 C 61 14 64 7 72 5 C 78 4 82 8 81 13" fill="none" stroke="#d3f6ff" stroke-width="4.5" stroke-linecap="round" opacity=".9"/>
+        <ellipse cx="50" cy="46" rx="22" ry="10" transform="rotate(-20 50 46)" fill="#ffffff" opacity=".38" filter="url(#bfSoft)"/>
+        <path d="M28 92 C 42 110 98 110 112 92 C 104 108 90 114 70 114 C 50 114 36 108 28 92 Z" fill="#3c98be" opacity=".3" filter="url(#bfSoft)"/>
+        <ellipse cx="55" cy="74" rx="5.6" ry="8.2" fill="#33418f"/>
+        <circle cx="53" cy="70" r="2.1" fill="#fff"/>
+        <ellipse cx="85" cy="74" rx="5.6" ry="8.2" fill="#33418f"/>
+        <circle cx="83" cy="70" r="2.1" fill="#fff"/>
+        <ellipse cx="38" cy="88" rx="9.5" ry="6" fill="#f3c2e6" opacity=".95"/>
+        <ellipse cx="102" cy="88" rx="9.5" ry="6" fill="#f3c2e6" opacity=".95"/>
+        <path d="M62 86 Q70 95 78 86 Q70 90 62 86 Z" fill="#33418f"/>
+        <path d="M62 86 Q70 94 78 86" fill="none" stroke="#33418f" stroke-width="2.4" stroke-linecap="round"/>
+      </g>
 
-      <!-- 팔 -->
-      <ellipse cx="40" cy="126" rx="9" ry="16" transform="rotate(16 40 126)" fill="url(#bfArm)"/>
-      <ellipse cx="100" cy="126" rx="9" ry="16" transform="rotate(-16 100 126)" fill="url(#bfArm)"/>
+      <!-- 포즈 4: 윙크 + 엄지척 -->
+      <g class="bf-pose" id="bfPose-wink">
+        <path d="M100 96 C 116 86 128 82 140 80 C 134 92 126 98 116 106 C 110 102 104 99 100 96 Z" fill="url(#bfRibbonO)"/>
+        <path d="M99 104 C 112 106 124 102 135 97 C 128 110 120 120 109 128 C 104 120 100 112 99 104 Z" fill="url(#bfRibbonC)"/>
+        <ellipse cx="56" cy="158" rx="13" ry="13.5" fill="url(#bfLeg)"/>
+        <ellipse cx="84" cy="158" rx="13" ry="13.5" fill="url(#bfLeg)"/>
+        <path d="M48 104 C 44 120 44 140 54 150 C 62 158 78 158 86 150 C 96 140 96 120 92 104 C 84 98 56 98 48 104 Z" fill="url(#bfTorso)"/>
+        <path d="M50 140 C 60 154 80 154 90 140 C 86 152 76 157 70 157 C 64 157 54 152 50 140 Z" fill="#3f9cc2" opacity=".28" filter="url(#bfSoft)"/>
+        <ellipse cx="40" cy="126" rx="9" ry="16" transform="rotate(16 40 126)" fill="url(#bfArm)"/>
+        <ellipse cx="101" cy="118" rx="9" ry="14" transform="rotate(-28 101 118)" fill="url(#bfArm)"/>
+        <circle cx="108" cy="98" r="10" fill="url(#bfArm)"/>
+        <ellipse cx="106" cy="84" rx="4.5" ry="9" fill="url(#bfArm)"/>
+        <path d="M70 22 C 97 22 120 46 120 75 C 120 98 101 112 70 112 C 39 112 20 98 20 75 C 20 46 43 22 70 22 Z" fill="url(#bfHead)"/>
+        <path d="M67 26 C 60 14 64 4 74 3 C 84 2 89 11 85 17 C 82 22 75 20 75 13" fill="none" stroke="#9fe2f8" stroke-width="11" stroke-linecap="round"/>
+        <path d="M67 24 C 61 14 64 7 72 5 C 78 4 82 8 81 13" fill="none" stroke="#d3f6ff" stroke-width="4.5" stroke-linecap="round" opacity=".9"/>
+        <ellipse cx="50" cy="46" rx="22" ry="10" transform="rotate(-20 50 46)" fill="#ffffff" opacity=".38" filter="url(#bfSoft)"/>
+        <path d="M28 92 C 42 110 98 110 112 92 C 104 108 90 114 70 114 C 50 114 36 108 28 92 Z" fill="#3c98be" opacity=".3" filter="url(#bfSoft)"/>
+        <ellipse cx="55" cy="74" rx="5.6" ry="8.2" fill="#33418f"/>
+        <circle cx="53" cy="70" r="2.1" fill="#fff"/>
+        <path d="M79 68 L91 64 L84 78" fill="none" stroke="#33418f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <ellipse cx="38" cy="88" rx="9.5" ry="6" fill="#f3c2e6" opacity=".95"/>
+        <ellipse cx="102" cy="88" rx="9.5" ry="6" fill="#f3c2e6" opacity=".95"/>
+        <path d="M60 86 Q70 102 80 86 Q70 90 60 86 Z" fill="#33418f"/>
+        <ellipse cx="70" cy="93" rx="5" ry="2.4" fill="#f3a9c9"/>
+      </g>
 
-      <!-- 머리 -->
-      <path d="M70 22 C 97 22 120 46 120 75 C 120 98 101 112 70 112 C 39 112 20 98 20 75 C 20 46 43 22 70 22 Z" fill="url(#bfHead)"/>
-      <!-- 머리 위 웨이브 -->
-      <path d="M67 26 C 60 14 64 4 74 3 C 84 2 89 11 85 17 C 82 22 75 20 75 13" fill="none" stroke="#9fe2f8" stroke-width="11" stroke-linecap="round"/>
-      <path d="M67 24 C 61 14 64 7 72 5 C 78 4 82 8 81 13" fill="none" stroke="#d3f6ff" stroke-width="4.5" stroke-linecap="round" opacity=".9"/>
+      <!-- 포즈 5: 신나서 점프(환호) -->
+      <g class="bf-pose" id="bfPose-jump">
+        <g transform="rotate(-10 100 100)">
+          <path d="M100 96 C 116 86 128 82 140 80 C 134 92 126 98 116 106 C 110 102 104 99 100 96 Z" fill="url(#bfRibbonO)"/>
+          <path d="M99 104 C 112 106 124 102 135 97 C 128 110 120 120 109 128 C 104 120 100 112 99 104 Z" fill="url(#bfRibbonC)"/>
+        </g>
+        <ellipse cx="50" cy="154" rx="13" ry="12" transform="rotate(-24 50 154)" fill="url(#bfLeg)"/>
+        <ellipse cx="92" cy="150" rx="13" ry="12" transform="rotate(28 92 150)" fill="url(#bfLeg)"/>
+        <path d="M48 104 C 44 120 44 140 54 150 C 62 158 78 158 86 150 C 96 140 96 120 92 104 C 84 98 56 98 48 104 Z" fill="url(#bfTorso)"/>
+        <path d="M50 140 C 60 154 80 154 90 140 C 86 152 76 157 70 157 C 64 157 54 152 50 140 Z" fill="#3f9cc2" opacity=".28" filter="url(#bfSoft)"/>
+        <ellipse cx="28" cy="102" rx="9" ry="16" transform="rotate(-42 28 102)" fill="url(#bfArm)"/>
+        <ellipse cx="112" cy="102" rx="9" ry="16" transform="rotate(42 112 102)" fill="url(#bfArm)"/>
+        <path d="M70 22 C 97 22 120 46 120 75 C 120 98 101 112 70 112 C 39 112 20 98 20 75 C 20 46 43 22 70 22 Z" fill="url(#bfHead)"/>
+        <path d="M67 26 C 60 14 64 4 74 3 C 84 2 89 11 85 17 C 82 22 75 20 75 13" fill="none" stroke="#9fe2f8" stroke-width="11" stroke-linecap="round"/>
+        <path d="M67 24 C 61 14 64 7 72 5 C 78 4 82 8 81 13" fill="none" stroke="#d3f6ff" stroke-width="4.5" stroke-linecap="round" opacity=".9"/>
+        <ellipse cx="50" cy="46" rx="22" ry="10" transform="rotate(-20 50 46)" fill="#ffffff" opacity=".38" filter="url(#bfSoft)"/>
+        <path d="M28 92 C 42 110 98 110 112 92 C 104 108 90 114 70 114 C 50 114 36 108 28 92 Z" fill="#3c98be" opacity=".3" filter="url(#bfSoft)"/>
+        <path d="M58 68 L48 74 L58 80" fill="none" stroke="#33418f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M82 68 L92 74 L82 80" fill="none" stroke="#33418f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <ellipse cx="38" cy="88" rx="9.5" ry="6" fill="#f3c2e6" opacity=".95"/>
+        <ellipse cx="102" cy="88" rx="9.5" ry="6" fill="#f3c2e6" opacity=".95"/>
+        <path d="M60 86 Q70 106 80 86 Q70 91 60 86 Z" fill="#33418f"/>
+        <ellipse cx="70" cy="96" rx="5.5" ry="2.8" fill="#f3a9c9"/>
+      </g>
 
-      <!-- 3D 입체감: 하이라이트와 하부 음영 -->
-      <ellipse cx="50" cy="46" rx="22" ry="10" transform="rotate(-20 50 46)" fill="#ffffff" opacity=".38" filter="url(#bfSoft)"/>
-      <path d="M28 92 C 42 110 98 110 112 92 C 104 108 90 114 70 114 C 50 114 36 108 28 92 Z" fill="#3c98be" opacity=".3" filter="url(#bfSoft)"/>
-
-      <!-- 얼굴 -->
-      <ellipse cx="55" cy="74" rx="5.6" ry="8.2" fill="#33418f"/>
-      <circle cx="53" cy="70" r="2.1" fill="#fff"/>
-      <ellipse cx="85" cy="74" rx="5.6" ry="8.2" fill="#33418f"/>
-      <circle cx="83" cy="70" r="2.1" fill="#fff"/>
-      <ellipse cx="38" cy="88" rx="9.5" ry="6" fill="#f3c2e6" opacity=".95"/>
-      <ellipse cx="102" cy="88" rx="9.5" ry="6" fill="#f3c2e6" opacity=".95"/>
-      <path d="M62 86 Q70 95 78 86 Q70 90 62 86 Z" fill="#33418f"/>
-      <path d="M62 86 Q70 94 78 86" fill="none" stroke="#33418f" stroke-width="2.4" stroke-linecap="round"/>
+      <!-- 포즈 6: 눈 감고 쉬기 -->
+      <g class="bf-pose" id="bfPose-sleep">
+        <path d="M100 96 C 116 86 128 82 140 80 C 134 92 126 98 116 106 C 110 102 104 99 100 96 Z" fill="url(#bfRibbonO)"/>
+        <path d="M99 104 C 112 106 124 102 135 97 C 128 110 120 120 109 128 C 104 120 100 112 99 104 Z" fill="url(#bfRibbonC)"/>
+        <ellipse cx="56" cy="158" rx="13" ry="13.5" fill="url(#bfLeg)"/>
+        <ellipse cx="84" cy="158" rx="13" ry="13.5" fill="url(#bfLeg)"/>
+        <path d="M48 104 C 44 120 44 140 54 150 C 62 158 78 158 86 150 C 96 140 96 120 92 104 C 84 98 56 98 48 104 Z" fill="url(#bfTorso)"/>
+        <path d="M50 140 C 60 154 80 154 90 140 C 86 152 76 157 70 157 C 64 157 54 152 50 140 Z" fill="#3f9cc2" opacity=".28" filter="url(#bfSoft)"/>
+        <ellipse cx="60" cy="130" rx="7" ry="11" transform="rotate(-28 60 130)" fill="url(#bfArm)"/>
+        <ellipse cx="80" cy="130" rx="7" ry="11" transform="rotate(28 80 130)" fill="url(#bfArm)"/>
+        <path d="M70 22 C 97 22 120 46 120 75 C 120 98 101 112 70 112 C 39 112 20 98 20 75 C 20 46 43 22 70 22 Z" fill="url(#bfHead)"/>
+        <path d="M67 26 C 60 14 64 4 74 3 C 84 2 89 11 85 17 C 82 22 75 20 75 13" fill="none" stroke="#9fe2f8" stroke-width="11" stroke-linecap="round"/>
+        <path d="M67 24 C 61 14 64 7 72 5 C 78 4 82 8 81 13" fill="none" stroke="#d3f6ff" stroke-width="4.5" stroke-linecap="round" opacity=".9"/>
+        <ellipse cx="50" cy="46" rx="22" ry="10" transform="rotate(-20 50 46)" fill="#ffffff" opacity=".38" filter="url(#bfSoft)"/>
+        <path d="M28 92 C 42 110 98 110 112 92 C 104 108 90 114 70 114 C 50 114 36 108 28 92 Z" fill="#3c98be" opacity=".3" filter="url(#bfSoft)"/>
+        <path d="M48 74 Q55 81 62 74" fill="none" stroke="#33418f" stroke-width="3.6" stroke-linecap="round"/>
+        <path d="M78 74 Q85 81 92 74" fill="none" stroke="#33418f" stroke-width="3.6" stroke-linecap="round"/>
+        <ellipse cx="38" cy="88" rx="9.5" ry="6" fill="#f3c2e6" opacity=".95"/>
+        <ellipse cx="102" cy="88" rx="9.5" ry="6" fill="#f3c2e6" opacity=".95"/>
+        <path d="M64 88 Q70 94 76 88" fill="none" stroke="#33418f" stroke-width="3" stroke-linecap="round"/>
+      </g>
     </svg>
   </div>
 
@@ -1189,12 +1304,52 @@
     chatSend(b.getAttribute('data-quick'));
   });
 
-  /* ================= 하단 방울이 캐릭터 산책 ================= */
+  /* ================= 하단 방울이 캐릭터 산책 + 행동 변화(포즈) ================= */
   var bottleFriend = document.getElementById('bottleFriend');
   var bottleApp = document.querySelector('.app');
   var bottleX = null, bottleDir = 1, bottleLast = 0, bottlePause = 0;
   var BOTTLE_SPEED = 32; // px/초 — 천천히
   var bottleReduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 포즈: 서기(기본) · 인사 · 앉기 · 윙크+엄지척 · 점프(환호) · 쉬기
+  var POSE_NAMES = ['stand', 'greet', 'sit', 'wink', 'jump', 'sleep'];
+  var poseEls = {};
+  POSE_NAMES.forEach(function(n){
+    poseEls[n] = document.getElementById('bfPose-' + n);
+  });
+  var currentPose = 'stand';
+  function setPose(name){
+    if (!poseEls[name] || currentPose === name) return;
+    poseEls[currentPose].classList.remove('on');
+    poseEls[name].classList.add('on');
+    currentPose = name;
+  }
+
+  // 행동(포즈) 목록과 지속 시간(ms)
+  var ACTIONS = [
+    { name: 'greet', dur: 2200 },
+    { name: 'sit',   dur: 3600 },
+    { name: 'wink',  dur: 2400 },
+    { name: 'jump',  dur: 1700 },
+    { name: 'sleep', dur: 4200 }
+  ];
+  var action = null;
+  var lastAction = '';
+  var nextActionAt = 0;
+
+  function startAction(ts){
+    var pool = ACTIONS.filter(function(a){ return a.name !== lastAction; });
+    var pick = pool[Math.floor(Math.random() * pool.length)];
+    lastAction = pick.name;
+    action = { name: pick.name, start: ts, dur: pick.dur };
+    setPose(pick.name);
+  }
+  function endAction(ts){
+    action = null;
+    setPose('stand');
+    bottlePause = 0.35;
+    nextActionAt = ts + 4200 + Math.random() * 4200; // 다음 행동까지 4~8초 산책
+  }
 
   function bottleBounds(){
     var app = bottleApp.getBoundingClientRect();
@@ -1209,29 +1364,66 @@
     return { left: left, right: right };
   }
 
-  function bottleDraw(ts, moveY){
-    var y = moveY ? Math.sin(ts / 420) * 1.6 : 0;
-    bottleFriend.style.transform = 'translate(' + bottleX.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scaleX(' + bottleDir + ')';
+  function bottleDraw(ts, y, rot){
+    bottleFriend.style.transform =
+      'translate(' + bottleX.toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + rot.toFixed(2) + 'deg) scaleX(' + bottleDir + ')';
   }
 
   function bottleTick(ts){
-    if (!bottleLast) bottleLast = ts;
+    if (!bottleLast){
+      bottleLast = ts;
+      nextActionAt = ts + 3500 + Math.random() * 2000;
+    }
     var dt = Math.min(0.05, (ts - bottleLast) / 1000);
     bottleLast = ts;
-    if (chatOpen || !bottleFriend.classList.contains('off')){
-      var b = bottleBounds();
-      if (bottleX === null) bottleX = b.left;
-      if (chatOpen){
-        bottleX = b.left;
-      } else if (bottlePause > 0){
-        bottlePause -= dt;
-      } else {
-        bottleX += BOTTLE_SPEED * bottleDir * dt;
-        if (bottleX >= b.right){ bottleX = b.right; bottleDir = -1; bottlePause = 1.1; }
-        if (bottleX <= b.left){ bottleX = b.left; bottleDir = 1; bottlePause = 1.1; }
-      }
-      bottleDraw(ts, bottlePause <= 0 && !chatOpen);
+
+    if (chatOpen || bottleFriend.classList.contains('off')){
+      if (action) endAction(ts);
+      nextActionAt = ts + 2000;
+      requestAnimationFrame(bottleTick);
+      return;
     }
+
+    var b = bottleBounds();
+    if (bottleX === null) bottleX = b.left;
+    var y = 0, rot = 0;
+
+    if (action){
+      var p = (ts - action.start) / action.dur;
+      if (action.name === 'jump'){
+        // 두 번 폴짝
+        y = -Math.abs(Math.sin(p * Math.PI * 2)) * 28;
+        rot = Math.sin(p * Math.PI * 4) * 4;
+      } else if (action.name === 'sit'){
+        // 살짝 앉는 느낌으로 아래로
+        y = Math.min(1, p * 6) * 4;
+      } else if (action.name === 'sleep'){
+        // 천천히 숨쉬듯 위아래
+        y = Math.sin(ts / 520) * 1.3;
+      } else if (action.name === 'wink'){
+        y = -Math.abs(Math.sin(ts / 300)) * 1.5;
+      } else if (action.name === 'greet'){
+        rot = Math.sin(ts / 180) * 3.5;
+      }
+      if (p >= 1) endAction(ts);
+    } else if (ts >= nextActionAt){
+      startAction(ts);
+    } else if (bottlePause > 0){
+      bottlePause -= dt;
+    } else {
+      bottleX += BOTTLE_SPEED * bottleDir * dt;
+      if (bottleX >= b.right){ bottleX = b.right; bottleDir = -1; bottlePause = 1.0; }
+      if (bottleX <= b.left){ bottleX = b.left; bottleDir = 1; bottlePause = 1.0; }
+      y = Math.sin(ts / 380) * 1.6;       // 걸을 때 통통
+      rot = Math.sin(ts / 520) * 2.2;     // 좌우로 살짝 기울며 걷기
+    }
+
+    // 벽에 닿아 멈춘 동안에도 살짝 흔들
+    if (!action && bottlePause > 0 && bottlePause < 0.6){
+      rot = Math.sin(ts / 260) * 1.5;
+    }
+
+    bottleDraw(ts, y, rot);
     requestAnimationFrame(bottleTick);
   }
 
@@ -1239,7 +1431,8 @@
     // 움직임 최소화 설정: 움직이지 않고 좌측 하단에 정지
     bottleX = bottleBounds().left;
     bottleDir = 1;
-    bottleDraw(0, false);
+    setPose('stand');
+    bottleDraw(0, 0, 0);
   } else {
     requestAnimationFrame(bottleTick);
   }
