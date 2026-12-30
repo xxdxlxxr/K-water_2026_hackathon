@@ -1327,9 +1327,74 @@
     chatRender();
   }
 
+  /* ---- LLM(SEIAX) 연결: 로컬 서버 /api/chat 프록시 사용, 실패 시 규칙 기반 대체 ---- */
+  var chatBusy = false;
+
+  function buildSystemPrompt(){
+    var d = DISTRICTS[state.district];
+    if (!d) return '너는 “우리집 수질 도우미” 챗봇이다. 지역이 선택되지 않았으면 먼저 지역을 선택하라고 안내해라.';
+    var dg = state.diagnosis || {};
+    var items = d.items.map(function(it){
+      return it.k + ' ' + it.v + (it.u ? ' ' + it.u : '') + ' (' + it.std + ', ' + it.note + ')';
+    }).join('; ');
+    var lines = [
+      '너는 “우리집 수질 도우미” 챗봇이다. 모든 수치는 시연용 가상 자료 기준이며 실제 수질 판정이 아니라는 점을 필요할 때 짧게 안내해라.',
+      '한국어 존댓말로 2~5문장, 간결하게 답해라. 아래 현재 지역 데이터만 근거로 답하고, 데이터에 없는 내용은 추측하지 말고 모른다고 답해라.',
+      '현재 지역: ' + d.name,
+      '종합 판정: ' + d.verdict.text,
+      '기준 초과 항목: ' + (d.bad.length ? d.bad.join(', ') : '없음'),
+      '측정값: ' + items,
+      '관할 정수장: ' + d.plant.name + ' (선택 지역 중심에서 ' + d.plant.dist + ', ' + d.plant.addr + ')'
+    ];
+    if (dg.title) lines.push('설문 기반 원인 진단: ' + dg.title + ' — ' + (dg.lines || []).join(' '));
+    return lines.join('\n');
+  }
+
+  function finishPending(replyText){
+    chatBusy = false;
+    for (var i = chatLog.length - 1; i >= 0; i--){
+      if (chatLog[i].pending){
+        chatLog[i].text = replyText;
+        delete chatLog[i].pending;
+        break;
+      }
+    }
+    chatRender();
+  }
+
+  function askLlm(){
+    var messages = [{ role: 'system', content: buildSystemPrompt() }];
+    chatLog.filter(function(m){ return !m.pending; }).slice(-12).forEach(function(m){
+      messages.push({ role: m.who === 'user' ? 'user' : 'assistant', content: m.text });
+    });
+    chatLog.push({ who: 'bot', text: '답변을 작성하고 있어요…', pending: true });
+    chatBusy = true;
+    chatRender();
+
+    fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: messages })
+    }).then(function(res){
+      return res.json().then(function(j){
+        if (!res.ok || !j || !j.reply) throw new Error((j && j.error) || ('HTTP ' + res.status));
+        return j;
+      });
+    }).then(function(j){
+      finishPending(j.reply);
+    }).catch(function(){
+      // 서버 미연결(file://로 열었거나 서버 꺼짐) → 규칙 기반 기본 답변으로 대체
+      var lastUser = '';
+      for (var i = chatLog.length - 1; i >= 0; i--){
+        if (chatLog[i].who === 'user'){ lastUser = chatLog[i].text; break; }
+      }
+      finishPending(botReply(lastUser) + '\n(서버에 연결되지 않아 기본 답변으로 안내했어요)');
+    });
+  }
+
   function chatSend(text){
     text = (text || '').trim();
-    if (!text) return;
+    if (!text || chatBusy) return;
     chatLog.push({ who: 'user', text: text });
     if (hasWord(text.replace(/\s+/g, ''), ['설문다시', '다시설문', '처음부터', '다시하기'])){
       chatLog.push({ who: 'bot', text: '알겠어요. 처음 화면으로 돌아갈게요. 지역을 다시 골라 설문을 다시 진행해 주세요.' });
@@ -1341,8 +1406,8 @@
       window.scrollTo(0, 0);
       return;
     }
-    chatLog.push({ who: 'bot', text: botReply(text) });
     chatRender();
+    askLlm();
   }
 
   function openChat(){
