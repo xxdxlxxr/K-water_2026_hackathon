@@ -74,7 +74,6 @@
   let DISTRICTS = buildDistricts();
   let PLANT_IDS = Object.keys(DISTRICTS);
   let PLANT_TOTAL = PLANT_IDS.length;
-  let PLANT_DATA_COUNT = PLANT_IDS.filter(function(id){ return DISTRICTS[id].hasData; }).length;
 
   /* ---------------- 주소 → 급수지역(시·군) → 정수장 매칭 ----------------
      data/plants.json 의 rows[].area(급수지역 목록)로 역인덱스를 만든다.
@@ -533,7 +532,7 @@
       (hasKmap
         ? '<div id="kakaoMap" class="kmap" role="region" aria-label="한국수자원공사 정수장 위치 지도"></div>' +
           '<div class="kmap-sub">목록에서 고르기</div>'
-        : '<div class="kmap-sub">수질검사 결과 ' + PLANT_DATA_COUNT + '곳 · 자료 없음 ' + (total - PLANT_DATA_COUNT) + '곳</div>') +
+        : '') +
       '<div class="plant-grid">' +
         PLANT_IDS.map(function(id){
           let dd = DISTRICTS[id];
