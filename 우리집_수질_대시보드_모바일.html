@@ -39,9 +39,6 @@
   }
   .appbar .brand{font-weight:800; font-size:19px; letter-spacing:-.03em; line-height:1.25}
   .appbar .brand small{display:block; font-size:11.5px; font-weight:500; color:var(--muted); letter-spacing:-.01em; margin-top:1px}
-  .appbar .who{border:none; background:var(--soft); color:var(--sub);
-    font:inherit; font-size:12.5px; font-weight:700; padding:8px 12px; border-radius:99px; cursor:pointer; min-height:36px}
-  .appbar .who.on{background:var(--blue-soft); color:var(--blue)}
 
   main{flex:1; padding:16px 18px calc(28px + env(safe-area-inset-bottom))}
 
@@ -200,28 +197,6 @@
   .dash-acts{display:flex; flex-direction:column; gap:10px}
   .footnote{font-size:12px; color:var(--muted); margin-top:12px; line-height:1.6}
 
-  /* ---------- K-water ---------- */
-  .admin-summary{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:12px}
-  .admin-summary .kpi{background:#fff; border:none; border-radius:16px; padding:12px 14px; box-shadow:var(--shadow)}
-  .admin-summary .kpi.primary{background:var(--blue-soft); box-shadow:none}
-  .kpi .k{font-size:11px; color:var(--sub); font-weight:700; line-height:1.35}
-  .kpi .v{font-size:19px; font-weight:800; margin-top:2px; letter-spacing:-.02em}
-  .kpi .d{font-size:11px; color:var(--muted); line-height:1.4; margin-top:2px}
-
-  .adm-card{background:#fff; border:none; border-radius:18px; padding:16px 18px; margin-bottom:10px; box-shadow:var(--shadow)}
-  .adm-card .row1{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px}
-  .adm-card .name{font-weight:700; font-size:17px; letter-spacing:-.02em}
-  .adm-card .row2{display:grid; grid-template-columns:1fr 1fr; gap:6px 10px; font-size:13px; color:var(--sub)}
-  .adm-card .row2 b{color:var(--ink)}
-  .adm-card .row3{font-size:13px; color:var(--sub); margin-top:8px; line-height:1.55}
-  .adm-card.zero{opacity:.75}
-  .tag{display:inline-block; font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:99px; white-space:nowrap}
-  .tag.ok{background:var(--ok-bg); color:var(--ok)}
-  .tag.warn{background:var(--warn-bg); color:var(--warn)}
-  .tag.bad{background:var(--danger-bg); color:var(--danger)}
-  .demo-log{margin-top:10px; border:none; border-radius:16px; padding:12px 14px; background:#fff; font-size:13px; color:var(--sub); box-shadow:var(--shadow)}
-  .demo-log b{color:var(--ink)}
-
   .center{text-align:center}
   .mt8{margin-top:8px}
   .mt12{margin-top:12px}
@@ -344,7 +319,6 @@
 
   <div class="appbar">
     <div class="brand">우리집 수질<small>가상 자료 · 시연용</small></div>
-    <button type="button" class="who" id="whoBtn">K-water 화면</button>
   </div>
 
   <main id="view" aria-live="polite"></main>
@@ -621,16 +595,8 @@
     { v: '해당 없음', f: [] }
   ];
 
-  var ADMIN_BASE = {
-    hanbit: { resp: 128, dissat: 61, top: '쇠맛 34 · 쇠 냄새 22 · 붉은색 18', fac: '철·망간 39' },
-    saebom: { resp: 94, dissat: 33, top: '흙·곰팡이 냄새 21 · 흙맛 9', fac: '지오스민 24' },
-    malgeun: { resp: 76, dissat: 8, top: '염소 냄새 5', fac: '잔류염소 4' },
-    dasom: { resp: 0, dissat: 0, top: '', fac: '' }
-  };
-
   /* ---------------- 상태 ---------------- */
   var state = {
-    tab: 'citizen',      // citizen | admin
     step: 0,             // 0 문자, 1 주소/지역, 2 설문, 3 대시보드
     district: null,      // 현재 대시보드에서 보는 동네
     myDistrict: null,    // 주소 선택·설문을 진행한 '내 동네'
@@ -645,10 +611,8 @@
     locateNote: '',
     ddOpen: false       // 대시보드 동네 선택 드롭다운 열림 상태
   };
-  var demoLog = [];
 
   var view = document.getElementById('view');
-  var whoBtn = document.getElementById('whoBtn');
 
   /* ---------------- 유틸 ---------------- */
   function esc(s){
@@ -1011,97 +975,18 @@
       (isMine ? '<div class="stepnav"><button type="button" class="btn light sm" data-act="prev">← 이전</button></div>' : '') +
       '<div class="dash-acts">' +
         '<button type="button" class="btn ghost" data-act="restart">← 다른 주소로 다시 하기</button>' +
-        '<button type="button" class="btn primary" data-act="go-admin">K-water 담당자 화면 보기 →</button>' +
       '</div>' +
       '<p class="footnote">수치·판정·진단은 시연용 가상 자료이며 실제 수질 안내가 아닙니다. 기준값은 먹는물 수질기준을 참고했습니다.</p>';
     return html;
   }
 
-  /* ---------------- K-water 담당자 화면 ---------------- */
-  function aggregate(){
-    var ids = ['hanbit', 'saebom', 'malgeun', 'dasom'];
-    var rows = {}, totalResp = 0, totalDissat = 0, totalDemo = 0, facCount = {};
-    ids.forEach(function(id){
-      var b = ADMIN_BASE[id], demoResp = 0, demoDissat = 0;
-      demoLog.forEach(function(e){
-        if (e.district !== id) return;
-        demoResp++;
-        if (!e.satisfied) demoDissat++;
-        (e.factors || []).forEach(function(f){ facCount[f] = (facCount[f] || 0) + 1; });
-      });
-      var resp = b.resp + demoResp;
-      var dissat = b.dissat + demoDissat;
-      totalResp += resp; totalDissat += dissat; totalDemo += demoResp;
-      rows[id] = { resp: resp, dissat: dissat, top: b.top, fac: b.fac, demoResp: demoResp };
-    });
-    var topFac = '', best = -1;
-    Object.keys(facCount).forEach(function(f){ if (facCount[f] > best){ best = facCount[f]; topFac = f; } });
-    return { rows: rows, totalResp: totalResp, totalDissat: totalDissat, totalDemo: totalDemo, demoTopFac: topFac };
-  }
-
-  function renderAdmin(){
-    var agg = aggregate();
-    var ids = ['hanbit', 'saebom', 'malgeun', 'dasom'];
-    var html =
-      '<h2>K-water 담당자 화면</h2>' +
-      '<p><small>시/구별 수집 현황 · 가상 누적 + 이번 데모 응답</small></p>' +
-      '<div class="admin-summary">' +
-        '<div class="kpi primary"><div class="k">누적 응답</div><div class="v">' + agg.totalResp + '건</div><div class="d">가상+데모</div></div>' +
-        '<div class="kpi"><div class="k">불만족 응답</div><div class="v">' + agg.totalDissat + '건</div><div class="d">‘아니오’ 응답</div></div>' +
-        '<div class="kpi"><div class="k">이번 데모</div><div class="v">' + agg.totalDemo + '건</div><div class="d">' + (agg.demoTopFac ? '최다 ' + esc(agg.demoTopFac) : '아직 없음') + '</div></div>' +
-      '</div>';
-
-    ids.forEach(function(id){
-      var d = DISTRICTS[id], r = agg.rows[id];
-      if (r.resp === 0){
-        html += '<div class="adm-card zero">' +
-          '<div class="row1"><span class="name">' + esc(d.name) + '</span><span class="tag bad">0건</span></div>' +
-          '<div class="row3">— 아직 응답이 없습니다. 설문 자료가 준비되지 않았습니다.</div>' +
-        '</div>';
-        return;
-      }
-      html += '<div class="adm-card">' +
-        '<div class="row1"><span class="name">' + esc(d.name) + '</span>' +
-          (r.demoResp ? '<span class="tag ok">데모 +' + r.demoResp + '건</span>' : '<span class="tag warn">가상 누적</span>') +
-        '</div>' +
-        '<div class="row2">' +
-          '<div>응답 <b>' + r.resp + '건</b></div>' +
-          '<div>불만족 <b>' + r.dissat + '건</b> (' + Math.round(r.dissat / r.resp * 100) + '%)</div>' +
-        '</div>' +
-        '<div class="row3">많이 나온 불만: ' + esc(r.top || '—') + '<br>판단된 영향 인자: ' + esc(r.fac || '—') + '</div>' +
-      '</div>';
-    });
-
-    html += '<p class="footnote">데이터 흐름: <b>시/구 + 설문 응답 + 판단된 영향 인자</b>만 집계합니다. 주소·전화번호 같은 개인 식별 정보는 넘기지 않습니다.</p>';
-
-    if (demoLog.length){
-      html += '<div class="demo-log"><b>이번 데모에서 제출된 응답</b><ul style="margin:4px 0 0; padding-left:18px">' +
-        demoLog.map(function(e, i){
-          return '<li>' + (i + 1) + '. ' + esc(DISTRICTS[e.district].name) + ' · ' +
-            (e.satisfied ? '만족(예)' : '불만족(아니오) — ' + esc(e.summary)) +
-            (e.other ? ' · 기타 의견: ' + esc(e.other) : '') + '</li>';
-        }).join('') + '</ul></div>';
-    } else {
-      html += '<div class="empty-box plain mt8"><b>아직 데모 응답이 없습니다</b>‘K-water 화면’ 버튼을 다시 눌러 국민 화면으로 돌아가 설문을 끝까지 제출하면 여기에 응답이 더해집니다.</div>';
-    }
-    return html;
-  }
-
   /* ---------------- 렌더 ---------------- */
   function render(){
-    whoBtn.classList.toggle('on', state.tab === 'admin');
-    whoBtn.textContent = state.tab === 'admin' ? '국민 화면으로' : 'K-water 화면';
-    // 챗봇(수질 도우미)은 첫 화면(문자)부터 대시보드까지 국민 화면 어디서나 사용 가능
-    var showFab = (state.tab === 'citizen');
-    chatFab.hidden = !showFab || chatOpen;
+    // 챗봇(수질 도우미)은 첫 화면(문자)부터 대시보드까지 어디서나 사용 가능
+    chatFab.hidden = chatOpen;
     // 방울이는 문자(0)·지역 선택(1) 화면에서만 표시 — 설문·대시보드 화면에서는 숨김
-    var showBottle = (state.tab === 'citizen' && (state.step === 0 || state.step === 1)) && !chatOpen;
+    var showBottle = (state.step === 0 || state.step === 1) && !chatOpen;
     if (bottleFriend) bottleFriend.classList.toggle('off', !showBottle);
-    if (state.tab === 'admin'){
-      view.innerHTML = renderAdmin();
-      window.scrollTo(0, 0);
-      return;
-    }
     if (state.step === 0) view.innerHTML = renderStep0();
     else if (state.step === 1) view.innerHTML = renderStep1();
     else if (state.step === 2) view.innerHTML = renderStep2();
@@ -1111,7 +996,6 @@
   /* ---------------- 동작 ---------------- */
   function resetToStart(){
     chatLog = [];
-    state.tab = 'citizen';
     state.step = 0;
     state.district = null;
     state.myDistrict = null;
@@ -1192,18 +1076,6 @@
     var ans = state.answers;
     var dg = diagnose(d, satisfied ? '예' : '아니오', ans);
     state.diagnosis = dg;
-    var picked = [];
-    [ans.taste, ans.smell, ans.color].forEach(function(arr){
-      (arr || []).forEach(function(v){ if (v !== '해당 없음') picked.push(v); });
-    });
-    demoLog.push({
-      district: d.id,
-      satisfied: satisfied,
-      taste: (ans.taste || []).slice(), smell: (ans.smell || []).slice(), color: (ans.color || []).slice(),
-      other: (ans.other || '').trim(),
-      factors: dg.factors || [],
-      summary: satisfied ? '만족' : (picked.join(' / ') || '불만 항목 해당 없음')
-    });
     state.step = 3;
     render();
     window.scrollTo(0, 0);
@@ -1242,8 +1114,6 @@
       return;
     }
     if (state.step === 3){
-      // 대시보드에서 이전(설문)으로 돌아가면 직전 데모 집계 1건을 되돌립니다 (다시 제출 시 재집계)
-      if (demoLog.length) demoLog.pop();
       state.step = 2;
       state.diagnosis = null;
       render();
@@ -1305,7 +1175,6 @@
       render(); window.scrollTo(0, 0); return;
     }
     if (act === 'restart'){ resetToStart(); window.scrollTo(0, 0); return; }
-    if (act === 'go-admin'){ state.tab = 'admin'; render(); return; }
   });
 
   view.addEventListener('input', function(ev){
@@ -1330,18 +1199,13 @@
     var t = ev.target;
     if (t && t.closest && t.closest('.dselect')) return;
     state.ddOpen = false;
-    if (state.tab === 'citizen' && state.step === 3) render();
+    if (state.step === 3) render();
   });
   document.addEventListener('keydown', function(ev){
     if (ev.key === 'Escape' && state.ddOpen){
       state.ddOpen = false;
-      if (state.tab === 'citizen' && state.step === 3) render();
+      if (state.step === 3) render();
     }
-  });
-
-  whoBtn.addEventListener('click', function(){
-    state.tab = state.tab === 'admin' ? 'citizen' : 'admin';
-    render();
   });
 
   /* ================= 대시보드 챗봇 (규칙 기반 · 가상 자료) ================= */
