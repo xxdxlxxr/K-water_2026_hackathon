@@ -104,6 +104,7 @@
   };
 
   let view = document.getElementById('view');
+  let kwmLogo = document.getElementById('kwmLogo');   // 오른쪽 상단 K-water 로고 워터마크 (1·2·3쪽에만 표시)
 
   /* ---------------- 유틸 ---------------- */
   function esc(s){
@@ -320,7 +321,7 @@
     let total = Object.keys(DISTRICTS).length;
     let ex = PLANT_ROWS.slice(0, 2).map(function(p){ return p.name; }).join(', ');
     let html = stepsHtml() +
-      '<h2>정수장 이름이나 주소로<br>우리 동네 정수장을 찾아보세요</h2>' +
+      '<h2>주소로<br>우리 동네 정수장을 찾아보세요</h2>' +
       '<p><small>한국수자원공사가 운영하는 정수장 ' + total + '곳의 2025년 법정수질검사 결과입니다. 예: ' + esc(ex) + '</small></p>' +
       '<div class="addr-row">' +
         '<input id="addrInput" type="search" placeholder="예: 공주, 금산, 충청남도 부여군" value="' + esc(q) + '" autocomplete="off" enterkeyhint="search" aria-label="정수장 이름·주소 검색">' +
@@ -609,6 +610,8 @@
     // 방울이는 문자(0)·지역 선택(1) 화면에서만 표시 — 설문·대시보드 화면에서는 숨김
     let showBottle = (state.step === 0 || state.step === 1) && !chatOpen;
     if (bottleFriend) bottleFriend.classList.toggle('off', !showBottle);
+    // K-water 로고 워터마크는 1·2·3쪽(정수장 선택·설문·대시보드) 오른쪽 상단에 표시 — 문자 예시 화면(0)에서는 숨김
+    if (kwmLogo) kwmLogo.hidden = (state.step === 0);
     if (state.step === 0) view.innerHTML = renderStep0();
     else if (state.step === 1) view.innerHTML = renderStep1();
     else if (state.step === 2) view.innerHTML = renderStep2();

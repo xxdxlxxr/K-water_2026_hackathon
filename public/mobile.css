@@ -35,6 +35,9 @@
   }
   .appbar .brand{font-weight:800; font-size:19px; letter-spacing:-.03em; line-height:1.25}
   .appbar .brand small{display:block; font-size:12px; font-weight:500; color:var(--muted); letter-spacing:-.01em; margin-top:1px}
+  /* K-water 로고 워터마크 — 1·2·3쪽(정수장 선택·설문·대시보드) 오른쪽 상단. 로고 이미지(public/kwater-logo.png)를 수정 없이 그대로 사용 */
+  .appbar .kwm{display:block; flex:0 0 auto; width:80px; height:auto; margin-left:auto; pointer-events:none; user-select:none; -webkit-user-drag:none}
+  .appbar .kwm[hidden]{display:none}
 
   main{flex:1; padding:12px 18px calc(20px + env(safe-area-inset-bottom))}
 

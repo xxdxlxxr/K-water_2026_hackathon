@@ -15,6 +15,7 @@ const FILES = {
   bottle: path.join(ROOT, 'views', 'partials', 'bottle.ejs'),
   css: path.join(ROOT, 'public', 'mobile.css'),
   js: path.join(ROOT, 'public', 'mobile.js'),
+  logo: path.join(ROOT, 'public', 'kwater-logo.png'),
   data: path.join(ROOT, 'data', 'plants.json'),
   server: path.join(ROOT, 'server.js'),
   pkg: path.join(ROOT, 'package.json')
@@ -87,6 +88,11 @@ check('가상 지도(pinmap·가상 지역) 제거', !/pinMapSvg|class="pinmap"|
 check('정수장 지도(Leaflet) 제거 — 아래 목록에서 선택', !/L\.map\(|plantMap|initPlantMap|leaflet/i.test(html) && /class="plant-picker"/.test(script) && /class="plant-grid"/.test(script) && /class="district-btn" data-pick=/.test(script) && !!(pkg.dependencies && !pkg.dependencies.leaflet));
 check("GPS '현 위치로 찾기' 버튼 (지역 찾기 아래) + 위치 권한 오류 안내", /data-act="locate"/.test(script) && /navigator\.geolocation\.getCurrentPosition/.test(script) && /현 위치로 찾기/.test(script) && /위치 권한이 거부됐어요/.test(script) && /function locateMe\(/.test(script));
 check('가장 가까운 정수장 계산 (하버사인 distanceKm + nearestPlant)', /function distanceKm\(/.test(script) && /function nearestPlant\(/.test(script) && /state\.geo\.plantId/.test(script));
+check('정수장 선택 제목: "주소로 우리 동네 정수장을 찾아보세요"', /<h2>주소로<br>우리 동네 정수장을 찾아보세요<\/h2>/.test(script) && !/<h2>정수장 이름이나 주소로/.test(script));
+check('K-water 로고 원본 PNG 그대로 사용 (public/kwater-logo.png · 281×127 · 리사이즈/가공 없음)', fs.existsSync(FILES.logo) && (() => { const b = fs.readFileSync(FILES.logo); return b.length > 1000 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47 && b.readUInt32BE(16) === 281 && b.readUInt32BE(20) === 127; })());
+check('워터마크 <img>: appbar 안 · src=/public/kwater-logo.png · alt="" aria-hidden · 기본 hidden', /<div class="appbar">[\s\S]*?<img class="kwm" id="kwmLogo" src="\/public\/kwater-logo\.png" alt="" aria-hidden="true" width="80" height="36" hidden>[\s\S]*?<\/div>/.test(bodyPartial));
+check('워터마크 CSS: 오른쪽 정렬(space-between + margin-left:auto) · 80px · 클릭 통과 · hidden 시 숨김', /\.appbar\{[^}]*justify-content:space-between/.test(style) && /\.appbar \.kwm\{[^}]*width:80px[^}]*margin-left:auto[^}]*pointer-events:none/.test(style) && /\.appbar \.kwm\[hidden\]\{display:none\}/.test(style));
+check('워터마크 표시 범위: 1·2·3쪽(정수장 선택·설문·대시보드)에만 표시, 문자 예시(0)에서는 숨김', /kwmLogo\.hidden = \(state\.step === 0\)/.test(script) && /let kwmLogo = document\.getElementById\('kwmLogo'\)/.test(script));
 check(':focus-visible 스타일 정의', /button:focus-visible/.test(style) && /\.dopt:focus-visible/.test(style));
 check('prefers-reduced-motion 대응', /prefers-reduced-motion/.test(style));
 
