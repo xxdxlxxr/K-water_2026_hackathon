@@ -3,13 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0b5c8a">
+<meta name="theme-color" content="#1e5aa8">
 <title>우리집 수질 — 모바일</title>
 <style>
   :root{
+    /* K-water 로고 3색: 딥블루 · 오렌지 · 스카이블루 */
+    --blue:#1e5aa8; --blue-dark:#164480; --orange:#f58220; --cyan:#38b7e8;
     --ink:#1f2933; --sub:#52606d; --line:#d9e2ec; --soft:#f5f7fa;
-    --accent:#0b5c8a; --accent-soft:#e8f2f8; --ok:#0b6b3a; --ok-bg:#e8f5ee;
-    --warn:#8a5a00; --warn-bg:#fff7e6; --danger:#b42318; --danger-bg:#fde8e6;
+    --accent:var(--blue); --accent-soft:#e7eff9;
+    --ok:var(--blue); --ok-bg:#e7eff9;
+    --warn:#c96a12; --warn-bg:#fef1e6;
+    --danger:#d96a0c; --danger-bg:#fef1e6;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html{font-size:16px}
@@ -53,7 +57,7 @@
   b{font-weight:700}
 
   .card{background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:10px}
-  .banner{background:var(--warn-bg); color:var(--warn); border:1px solid #ecd28a; border-radius:12px; padding:10px 12px; font-size:12.5px; margin-bottom:12px}
+  .banner{background:var(--warn-bg); color:var(--warn); border:1px solid #f6c79c; border-radius:12px; padding:10px 12px; font-size:12.5px; margin-bottom:12px}
 
   .btn{
     display:inline-flex; align-items:center; justify-content:center; gap:6px;
@@ -61,8 +65,8 @@
     cursor:pointer; text-align:center; min-height:48px;
   }
   .btn.primary{background:var(--accent); color:#fff; width:100%}
-  .btn.primary:active{background:#094a70}
-  .btn.ghost{background:#fff; color:var(--accent); border:1px solid #b9d7ea; width:100%}
+  .btn.primary:active{background:var(--blue-dark)}
+  .btn.ghost{background:#fff; color:var(--accent); border:1px solid #a9c6e6; width:100%}
   .btn.ghost:active{background:var(--accent-soft)}
   .btn.light{background:#fff; color:var(--ink); border:1px solid #cbd5df; width:100%}
   .btn.sm{padding:9px 12px; font-size:13px; min-height:38px; border-radius:10px}
@@ -76,12 +80,12 @@
   .sms-msg{margin:0 0 14px; font-size:14.5px; line-height:1.65}
   .sms .link-btn{width:100%; border:none; border-radius:12px; background:var(--accent); color:#fff;
     font:inherit; font-size:15px; font-weight:700; padding:14px; min-height:50px; cursor:pointer}
-  .sms .link-btn:active{background:#094a70}
+  .sms .link-btn:active{background:var(--blue-dark)}
 
   /* ---------- 주소/지역 ---------- */
   .addr-row{display:flex; gap:8px; margin:6px 0 10px}
   .addr-row input{flex:1; min-width:0; padding:13px 12px; border:1px solid #bcccdc; border-radius:12px; font:inherit; font-size:15px; min-height:48px}
-  .addr-row input:focus{outline:2px solid #9fc4dc; border-color:var(--accent)}
+  .addr-row input:focus{outline:2px solid #9ed6ee; border-color:var(--accent)}
   .addr-row .btn{flex:0 0 auto}
 
   .result-list{display:flex; flex-direction:column; gap:8px; margin-bottom:10px}
@@ -91,7 +95,7 @@
   .mockmap{border:1px solid var(--line); border-radius:14px; overflow:hidden; background:#e9f1f6}
   .mockmap-top{display:flex; justify-content:space-between; padding:7px 12px; font-size:11px; color:var(--sub); background:#f0f6fa; border-bottom:1px solid var(--line)}
   .map-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:10px}
-  .district-btn{min-height:92px; border:1px solid #a9c6d8; border-radius:12px; background:#fff; font:inherit; cursor:pointer; text-align:left;
+  .district-btn{min-height:92px; border:1px solid #a9cfe4; border-radius:12px; background:#fff; font:inherit; cursor:pointer; text-align:left;
     padding:12px; display:flex; flex-direction:column; justify-content:space-between}
   .district-btn:active{border-color:var(--accent); background:var(--accent-soft)}
   .district-btn .dn{font-weight:700; font-size:16px; color:var(--ink)}
@@ -99,7 +103,7 @@
   .district-btn.empty{border-style:dashed; background:#f5f7fa}
   .district-btn.empty .dn{color:var(--sub)}
 
-  .empty-box{border:1px dashed #c4b08a; background:var(--warn-bg); border-radius:12px; padding:12px 14px; margin:10px 0; font-size:13px; color:var(--warn); line-height:1.6}
+  .empty-box{border:1px dashed #f3c08f; background:var(--warn-bg); border-radius:12px; padding:12px 14px; margin:10px 0; font-size:13px; color:var(--warn); line-height:1.6}
   .empty-box b{display:block; font-size:14px; margin-bottom:2px}
   .empty-box.plain{border-color:var(--line); background:var(--soft); color:var(--sub)}
   .empty-box .acts{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px}
@@ -129,9 +133,9 @@
   .dash-head .where{font-size:12px; color:var(--sub)}
   .dash-head h2{margin:2px 0 0}
   .verdict{border-radius:14px; padding:13px 14px; font-weight:700; font-size:14.5px; margin-bottom:12px; border:1px solid; line-height:1.5}
-  .verdict.ok{background:var(--ok-bg); border-color:#b9dfc9; color:var(--ok)}
-  .verdict.warn{background:var(--warn-bg); border-color:#ecd28a; color:var(--warn)}
-  .verdict.bad{background:var(--danger-bg); border-color:#f0b4ae; color:var(--danger)}
+  .verdict.ok{background:var(--ok-bg); border-color:#a9c6e6; color:var(--ok)}
+  .verdict.warn{background:var(--warn-bg); border-color:#f6c79c; color:var(--warn)}
+  .verdict.bad{background:var(--danger-bg); border-color:#f3b88c; color:var(--danger)}
 
   .cards{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px}
   .mcard{border:1px solid var(--line); border-radius:12px; padding:11px 12px; background:#fff}
@@ -140,13 +144,13 @@
   .mcard .mv small{font-size:11.5px; font-weight:400; color:var(--sub); margin-left:2px}
   .mcard .ms{font-size:11px; color:var(--sub); margin-top:1px}
   .mcard .bar{height:5px; background:#e5ecf2; border-radius:99px; margin:7px 0 5px; overflow:hidden}
-  .mcard .bar i{display:block; height:100%; background:var(--accent); border-radius:99px}
-  .mcard.bad{border-color:#f0b4ae; background:#fffafa}
+  .mcard .bar i{display:block; height:100%; background:var(--cyan); border-radius:99px}
+  .mcard.bad{border-color:#f3b88c; background:#fffafa}
   .mcard.bad .bar i{background:var(--danger)}
   .mcard.bad .ms{color:var(--danger); font-weight:700}
   .mcard.wide{grid-column:1 / -1}
 
-  .diag{border:1px solid #b9d7ea; border-left:4px solid var(--accent); background:var(--accent-soft); border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:13.5px; line-height:1.65}
+  .diag{border:1px solid #a9c6e6; border-left:4px solid var(--accent); background:var(--accent-soft); border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:13.5px; line-height:1.65}
   .diag b.t{display:block; font-size:13.5px; margin-bottom:2px; color:var(--accent)}
   .diag.muted{border-color:var(--line); border-left-color:#9fb3c8; background:#f7f9fb}
   .diag.muted b.t{color:var(--sub)}
@@ -163,7 +167,7 @@
   /* ---------- K-water ---------- */
   .admin-summary{display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:10px}
   .admin-summary .kpi{background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px}
-  .admin-summary .kpi.primary{background:var(--accent-soft); border-color:#b9d7ea}
+  .admin-summary .kpi.primary{background:var(--accent-soft); border-color:#a9c6e6}
   .kpi .k{font-size:10.5px; color:var(--sub); font-weight:700; line-height:1.35}
   .kpi .v{font-size:17px; font-weight:700; margin-top:2px}
   .kpi .d{font-size:10.5px; color:var(--sub); line-height:1.4; margin-top:2px}
@@ -191,11 +195,11 @@
   .other-label{font-size:14px; font-weight:700; margin:2px 0 6px}
   .other-label small{font-weight:400; margin-left:4px}
   .other-input{width:100%; min-height:84px; border:1px solid #bcccdc; border-radius:12px; padding:11px 12px; font:inherit; font-size:14.5px; resize:vertical; line-height:1.5}
-  .other-input:focus{outline:2px solid #9fc4dc; border-color:var(--accent)}
+  .other-input:focus{outline:2px solid #9ed6ee; border-color:var(--accent)}
 
   .score-box{display:flex; align-items:center; justify-content:space-between; gap:10px; background:#fff; border:1px solid var(--line); border-radius:14px; padding:13px 15px; margin-bottom:10px}
   .score-box .sl{font-size:12px; color:var(--sub); font-weight:700}
-  .score-box .stars{font-size:26px; letter-spacing:3px; color:#d59b1c; line-height:1.1}
+  .score-box .stars{font-size:26px; letter-spacing:3px; color:var(--orange); line-height:1.1}
   .score-box .stars .off{color:#d3dce5}
   .score-box .sv{font-size:19px; font-weight:700; text-align:right; line-height:1.25}
   .score-box .sv small{display:block; font-weight:400; font-size:11px}
@@ -209,7 +213,7 @@
     font:inherit; font-size:14px; font-weight:700; padding:13px 18px; min-height:48px;
     box-shadow:0 6px 18px rgba(11,92,138,.35); cursor:pointer;
   }
-  .chat-fab:active{background:#094a70}
+  .chat-fab:active{background:var(--blue-dark)}
   .chat-fab[hidden]{display:none}
 
   .chat-panel{
@@ -236,15 +240,30 @@
   .msg .note{display:block; margin-top:4px; font-size:11px; opacity:.72}
   .chat-quick{display:flex; gap:6px; overflow-x:auto; padding:8px 12px; border-top:1px solid var(--line); background:#f7fafc}
   .chat-quick button{
-    flex:0 0 auto; border:1px solid #b9d7ea; background:#fff; color:var(--accent);
+    flex:0 0 auto; border:1px solid #a9c6e6; background:#fff; color:var(--accent);
     border-radius:99px; padding:8px 12px; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap;
   }
   .chat-quick button:active{background:var(--accent-soft)}
   .chat-form{display:flex; gap:6px; padding:8px 10px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:#fff}
   .chat-form input{flex:1; min-width:0; border:1px solid #bcccdc; border-radius:12px; padding:11px 12px; font:inherit; font-size:15px; min-height:46px}
-  .chat-form input:focus{outline:2px solid #9fc4dc; border-color:var(--accent)}
+  .chat-form input:focus{outline:2px solid #9ed6ee; border-color:var(--accent)}
   .chat-form button{border:none; border-radius:12px; background:var(--accent); color:#fff; font:inherit; font-size:14px; font-weight:700; padding:0 16px; min-height:46px; cursor:pointer}
-  .chat-form button:active{background:#094a70}
+  .chat-form button:active{background:var(--blue-dark)}
+
+  /* ---------- 하단 방울이 캐릭터 ---------- */
+  .bottle-friend{
+    position:fixed; z-index:15; left:0;
+    bottom:calc(4px + env(safe-area-inset-bottom));
+    width:62px; height:58px; pointer-events:none;
+    opacity:.9; transition:opacity .25s;
+    will-change:transform;
+    filter:drop-shadow(0 3px 4px rgba(22,68,128,.18));
+  }
+  .bottle-friend.off{opacity:0}
+  .bottle-friend svg{width:100%; height:100%; display:block}
+  @media (prefers-reduced-motion: reduce){
+    .bottle-friend{opacity:.75}
+  }
 
   @media (min-width:431px){
     body{padding:0}
@@ -260,6 +279,30 @@
   </div>
 
   <main id="view" aria-live="polite"></main>
+
+  <div class="bottle-friend" id="bottleFriend" aria-hidden="true">
+    <svg viewBox="0 0 130 120" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="bfBody" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#c4f1fd"/>
+          <stop offset="0.55" stop-color="#96dff6"/>
+          <stop offset="1" stop-color="#72cfee"/>
+        </linearGradient>
+      </defs>
+      <polygon points="96,68 126,60 128,82 102,88" fill="#f58220"/>
+      <polygon points="96,92 124,98 120,112 94,104" fill="#38b7e8"/>
+      <path d="M64 22 C 90 22 108 44 108 68 C 108 92 90 110 64 110 C 38 110 20 92 20 68 C 20 44 38 22 64 22 Z" fill="url(#bfBody)"/>
+      <path d="M62 24 C 56 12 66 4 74 8 C 80 11 79 19 73 18" fill="none" stroke="#96dff6" stroke-width="9" stroke-linecap="round"/>
+      <ellipse cx="50" cy="62" rx="6.5" ry="8" fill="#2c3d8f"/>
+      <circle cx="52" cy="58" r="2.2" fill="#fff"/>
+      <path d="M74 58 L84 54 L78 66" fill="none" stroke="#2c3d8f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse cx="38" cy="76" rx="8.5" ry="5.5" fill="#f6c3e2"/>
+      <ellipse cx="92" cy="72" rx="9" ry="5.5" fill="#f6c3e2"/>
+      <path d="M57 76 Q68 94 82 78 Q70 81 57 76 Z" fill="#2c3d8f"/>
+      <circle cx="101" cy="84" r="11" fill="#a9e6f8" stroke="#7fd4ef" stroke-width="1.5"/>
+      <ellipse cx="103" cy="72" rx="5" ry="6" fill="#a9e6f8" stroke="#7fd4ef" stroke-width="1.5"/>
+    </svg>
+  </div>
 
   <button type="button" class="chat-fab" id="chatFab" hidden>💬 수질 도우미</button>
 
@@ -586,10 +629,10 @@
       '<rect x="0" y="0" width="360" height="170" rx="10" fill="#eef4f8"/>' +
       '<path d="M20 132 C 90 100, 150 140, 220 100 S 320 70, 345 88" stroke="#c7dbe8" stroke-width="10" fill="none" stroke-linecap="round"/>' +
       '<path d="M-5 50 L 365 30" stroke="#d7e6ef" stroke-width="8" fill="none"/>' +
-      '<line x1="110" y1="112" x2="252" y2="62" stroke="#0b5c8a" stroke-width="1.5" stroke-dasharray="5 5"/>' +
-      '<circle cx="110" cy="112" r="9" fill="#a33a00"/><circle cx="110" cy="112" r="3.5" fill="#fff"/>' +
+      '<line x1="110" y1="112" x2="252" y2="62" stroke="#1e5aa8" stroke-width="1.5" stroke-dasharray="5 5"/>' +
+      '<circle cx="110" cy="112" r="9" fill="#f58220"/><circle cx="110" cy="112" r="3.5" fill="#fff"/>' +
       '<text x="110" y="138" text-anchor="middle" font-size="11" fill="#1f2933">내 집</text>' +
-      '<rect x="242" y="48" width="20" height="20" rx="4" fill="#0b5c8a"/>' +
+      '<rect x="242" y="48" width="20" height="20" rx="4" fill="#1e5aa8"/>' +
       '<text x="252" y="62" text-anchor="middle" font-size="10" fill="#fff">정</text>' +
       '<text x="252" y="84" text-anchor="middle" font-size="10.5" fill="#1f2933">' + esc(d.plant.name) + '</text>' +
       '<text x="252" y="98" text-anchor="middle" font-size="10" fill="#52606d">' + esc(d.plant.dist) + '</text>' +
@@ -1069,6 +1112,7 @@
     chatOpen = true;
     chatPanel.hidden = false;
     chatFab.hidden = true;
+    bottleFriend.classList.add('off');
     if (!chatLog.length || !chatLog.some(function(m){ return m.who === 'bot'; })) chatSeed();
     chatRender();
     chatMsgs.scrollTop = chatMsgs.scrollHeight;
@@ -1076,6 +1120,7 @@
   function closeChat(){
     chatOpen = false;
     chatPanel.hidden = true;
+    bottleFriend.classList.remove('off');
     render();
   }
 
@@ -1093,6 +1138,61 @@
     if (!b) return;
     chatSend(b.getAttribute('data-quick'));
   });
+
+  /* ================= 하단 방울이 캐릭터 산책 ================= */
+  var bottleFriend = document.getElementById('bottleFriend');
+  var bottleApp = document.querySelector('.app');
+  var bottleX = null, bottleDir = 1, bottleLast = 0, bottlePause = 0;
+  var BOTTLE_SPEED = 32; // px/초 — 천천히
+  var bottleReduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function bottleBounds(){
+    var app = bottleApp.getBoundingClientRect();
+    var w = bottleFriend.offsetWidth || 62;
+    var left = app.left + 6;
+    var right = app.right - w - 6;
+    if (chatFab && !chatFab.hidden){
+      var fr = chatFab.getBoundingClientRect();
+      right = Math.min(right, fr.left - w - 8);
+    }
+    if (right < left) right = left;
+    return { left: left, right: right };
+  }
+
+  function bottleDraw(ts, moveY){
+    var y = moveY ? Math.sin(ts / 420) * 1.6 : 0;
+    bottleFriend.style.transform = 'translate(' + bottleX.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scaleX(' + bottleDir + ')';
+  }
+
+  function bottleTick(ts){
+    if (!bottleLast) bottleLast = ts;
+    var dt = Math.min(0.05, (ts - bottleLast) / 1000);
+    bottleLast = ts;
+    if (chatOpen || !bottleFriend.classList.contains('off')){
+      var b = bottleBounds();
+      if (bottleX === null) bottleX = b.left;
+      if (chatOpen){
+        bottleX = b.left;
+      } else if (bottlePause > 0){
+        bottlePause -= dt;
+      } else {
+        bottleX += BOTTLE_SPEED * bottleDir * dt;
+        if (bottleX >= b.right){ bottleX = b.right; bottleDir = -1; bottlePause = 1.1; }
+        if (bottleX <= b.left){ bottleX = b.left; bottleDir = 1; bottlePause = 1.1; }
+      }
+      bottleDraw(ts, bottlePause <= 0 && !chatOpen);
+    }
+    requestAnimationFrame(bottleTick);
+  }
+
+  if (bottleReduceMotion){
+    // 움직임 최소화 설정: 움직이지 않고 좌측 하단에 정지
+    bottleX = bottleBounds().left;
+    bottleDir = 1;
+    bottleDraw(0, false);
+  } else {
+    requestAnimationFrame(bottleTick);
+  }
 
   render();
 })();
