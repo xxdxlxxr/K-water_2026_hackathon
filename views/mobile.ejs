@@ -10,9 +10,6 @@
 <body>
 <%- include('partials/body') %>
 <script>window.__PLANT_DATA__ = <%- JSON.stringify(plants).replace(/</g, '\\u003c') %>;</script>
-<% if (locals.kakaoJsKey) { %>
-<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=<%= encodeURIComponent(kakaoJsKey) %>&autoload=false"></script>
-<% } %>
 <script src="/public/mobile.js"></script>
 </body>
 </html>

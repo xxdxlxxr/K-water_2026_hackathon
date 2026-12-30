@@ -10,20 +10,10 @@ const { loadPlants } = require('./lib/plants.js');
 const PORT = Number(process.env.PORT || 8000);
 const ROOT = __dirname;
 
-/* 카카오맵 JavaScript 키 (developers.kakao.com → 내 애플리케이션 → JavaScript 키)
-   우선순위: 환경변수 KAKAO_JS_KEY → 프로젝트 루트의 kakao.key 파일(한 줄에 키만).
-   비어 있으면 지도 대신 정수장 목록만 표시된다. */
-function readKakaoKey() {
-  if (process.env.KAKAO_JS_KEY) return String(process.env.KAKAO_JS_KEY).trim();
-  try { return fs.readFileSync(path.join(ROOT, 'kakao.key'), 'utf8').trim(); } catch (e) { return ''; }
-}
-const KAKAO_JS_KEY = readKakaoKey();
-
 const app = express();
 app.disable('x-powered-by');
 app.set('views', path.join(ROOT, 'views'));
 app.set('view engine', 'ejs');
-app.use((req, res, next) => { res.locals.kakaoJsKey = KAKAO_JS_KEY; next(); });
 
 /* ---------------- SEIAX LLM 프록시 (/api/chat) ---------------- */
 const SEIAX_URL = 'https://seiax.xyz/v1/chat/completions';
@@ -262,5 +252,5 @@ app.listen(PORT, () => {
   console.log('  기획안      : http://localhost:' + PORT + '/plan');
   console.log('  정수장 데이터: http://localhost:' + PORT + '/api/plants (' + loadPlants().rows.length + '곳)');
   console.log('  RAG 검색    : http://localhost:' + PORT + '/api/rag/search?q=녹물 (' + (rag ? '사용' : '비활성') + ')');
-  console.log('  카카오 지도 : ' + (KAKAO_JS_KEY ? '사용' : '미설정 — KAKAO_JS_KEY 환경변수를 넣으면 지도가 표시됩니다'));
+  console.log('  역지오코딩  : http://localhost:' + PORT + '/api/reverse-geocode?lat=36.45&lng=127.12');
 });

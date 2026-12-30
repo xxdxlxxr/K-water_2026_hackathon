@@ -132,16 +132,7 @@
     if (region) return { region: region, ids: AREA_INDEX[region].slice() };
     return { region: '', ids: textMatches(s) };
   }
-  function regionShortOf(addr){
-    let parts = String(addr || '').split(' ').filter(Boolean);
-    return parts.length >= 2 ? parts[1] : (parts[0] || '');
-  }
-  /* 목록 버튼 보조 문구: 급수지역 첫 지역 + (외 N) · 취수원 */
-  function areaShort(area){
-    let list = splitRegions(area);
-    if (!list.length) return '';
-    return list[0] + (list.length > 1 ? ' 외 ' + (list.length - 1) : '');
-  }
+
 
   let TASTE = [
     { v: '쇠맛', f: ['철', '망간'] },
@@ -356,7 +347,7 @@
         .then(function(r){
           let j = r.j || {};
           if (!r.ok || !j.ok){
-            state.geo = { ok: false, msg: (j && j.error) || '현재 위치의 주소를 확인하지 못했어요. 검색하거나 아래 목록에서 정수장을 골라 주세요.' };
+            state.geo = { ok: false, msg: (j && j.error) || '현재 위치의 주소를 확인하지 못했어요. 주소나 지역 이름으로 검색해 주세요.' };
             render();
             return;
           }
@@ -364,7 +355,7 @@
           let found = findPlants(addr);
           if (!found.ids.length && j.display) found = findPlants(j.display);
           if (!found.ids.length){
-            state.geo = { ok: false, addr: addr || j.display || '', msg: '현재 위치 주소(' + (addr || j.display || '알 수 없음') + ')에 물을 공급하는 정수장을 찾지 못했어요. 주소로 검색하거나 아래 목록에서 골라 주세요.' };
+            state.geo = { ok: false, addr: addr || j.display || '', msg: '현재 위치 주소(' + (addr || j.display || '알 수 없음') + ')에 물을 공급하는 정수장을 찾지 못했어요. 주소나 지역 이름으로 검색해 주세요.' };
           } else {
             state.geo = { ok: true, lat: lat, lng: lng, acc: acc, region: found.region, ids: found.ids, addr: addr || j.display || '', display: j.display || '' };
           }
@@ -382,72 +373,6 @@
       state.geo = { ok: false, msg: msg };
       render();
     }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
-  }
-
-  /* ---------------- 카카오맵: 정수장 위치 ----------------
-     views/mobile.ejs 에서 카카오맵 JS SDK를 먼저 불러온다(키가 설정된 경우에만).
-     키가 없거나 SDK를 못 불러오면 지도 영역 자체를 그리지 않고 목록(.plant-grid)만 보여준다. */
-  let kmap = null;        // 현재 지도 인스턴스
-  let kmapOverlay = null; // 선택한 정수장 말풍선(커스텀 오버레이)
-
-  function kakaoMapsReady(){
-    return !!(window.kakao && window.kakao.maps && window.kakao.maps.Map && window.kakao.maps.LatLng);
-  }
-  /* 새 자료(CSV·XLSX)에는 정수장 위경도가 없어 지도에 찍을 좌표가 없다 → 좌표가 있을 때만 지도를 그린다 */
-  function hasPlantCoords(){
-    return PLANT_ROWS.some(function(p){ return typeof p.lat === 'number' && typeof p.lng === 'number'; });
-  }
-  function closeKmapOverlay(){
-    if (kmapOverlay){ kmapOverlay.setMap(null); kmapOverlay = null; }
-  }
-  function openKmapOverlay(id, pos){
-    if (!kmap || !kakaoMapsReady()) return;
-    let d = DISTRICTS[id];
-    if (!d) return;
-    closeKmapOverlay();
-    let content = '<div class="kmap-card">' +
-      '<b>' + esc(d.name) + '</b>' +
-      '<span>' + esc(d.plant.addr || '소재지 정보 없음') + '</span>' +
-      '<button type="button" class="btn primary sm" data-pick="' + esc(d.id) + '">이 정수장으로 진행 →</button>' +
-    '</div>';
-    kmapOverlay = new window.kakao.maps.CustomOverlay({
-      position: pos, content: content, yAnchor: 1.35, zIndex: 5
-    });
-    kmapOverlay.setMap(kmap);
-  }
-  function mountKakaoMap(){
-    let el = document.getElementById('kakaoMap');
-    if (!el || !kakaoMapsReady()) return;
-    kmap = null;
-    kmapOverlay = null;
-    window.kakao.maps.load(function(){
-      // load 콜백이 오기 전에 화면이 바뀌었으면(다른 단계로 이동) 그리지 않는다
-      let el2 = document.getElementById('kakaoMap');
-      if (!el2 || el2 !== el) return;
-      let K = window.kakao.maps;
-      let map = new K.Map(el2, { center: new K.LatLng(36.3, 127.3), level: 9 });
-      let bounds = new K.LatLngBounds();
-      Object.keys(DISTRICTS).forEach(function(id){
-        let p = DISTRICTS[id].plant;
-        if (typeof p.lat !== 'number' || typeof p.lng !== 'number') return;
-        let pos = new K.LatLng(p.lat, p.lng);
-        bounds.extend(pos);
-        let marker = new K.Marker({ position: pos, map: map, title: DISTRICTS[id].name, clickable: true });
-        K.event.addListener(marker, 'click', function(){ openKmapOverlay(id, pos); });
-      });
-      if (state.geo && state.geo.ok){
-        let myPos = new K.LatLng(state.geo.lat, state.geo.lng);
-        bounds.extend(myPos);
-        let me = new K.CustomOverlay({
-          position: myPos, yAnchor: 0.5, zIndex: 4,
-          content: '<div class="kmap-me"><span>현재 위치</span></div>'
-        });
-        me.setMap(map);
-      }
-      if (!bounds.isEmpty()) map.setBounds(bounds, 24, 24, 24, 24);
-      K.event.addListener(map, 'click', closeKmapOverlay);
-      kmap = map;
-    });
   }
 
   /* 검색 결과·GPS 결과에 보여 줄 정수장 후보 카드 목록 (급수지역 후보 1~2곳) */
@@ -507,7 +432,7 @@
       } else {
         html += '<div class="locate-result err" role="alert"><b>현 위치로 찾지 못했어요</b>' +
           '<span>' + esc(state.geo.msg) + '</span>' +
-          '<span class="lm">검색하거나 아래 목록에서 정수장을 골라 주세요.</span></div>';
+          '<span class="lm">주소나 지역 이름으로 검색해 주세요.</span></div>';
       }
     }
 
@@ -516,7 +441,7 @@
       if (found.ids.length === 0){
         html += '<div class="empty-box" role="status"><b>검색 결과가 없습니다</b>' +
           '입력한 검색어: “' + esc(q) + '”<br>' +
-          '주소(예: 충청남도 공주시 월송동)나 지역 이름(예: 공주, 수원, 청양), 정수장 이름(예: 석성, 평림)으로 다시 검색하거나 아래 목록에서 골라 주세요. ' +
+          '주소(예: 충청남도 공주시 월송동)나 지역 이름(예: 공주, 수원, 청양), 정수장 이름(예: 석성, 평림)으로 다시 검색해 주세요. ' +
           '(한국수자원공사 정수장 ' + total + '곳의 급수지역만 안내해요)' +
           '<div class="acts"><button type="button" class="btn light sm" data-act="clear-search">검색어 지우기</button></div>' +
         '</div>';
@@ -524,25 +449,6 @@
         html += candidateListHtml(found.ids, found.region);
       }
     }
-
-    // 카카오맵 SDK(키)와 정수장 좌표가 모두 있는 경우에만 지도 영역을 그린다. 없으면 목록만 보여준다.
-    let hasKmap = kakaoMapsReady() && hasPlantCoords();
-    html += '<div class="plant-picker" style="margin-top:10px">' +
-      '<div class="mockmap-top"><span>한국수자원공사 정수장 ' + total + '곳</span>' + (hasKmap ? '<span>지도를 눌러 선택</span>' : '') + '</div>' +
-      (hasKmap
-        ? '<div id="kakaoMap" class="kmap" role="region" aria-label="한국수자원공사 정수장 위치 지도"></div>' +
-          '<div class="kmap-sub">목록에서 고르기</div>'
-        : '') +
-      '<div class="plant-grid">' +
-        PLANT_IDS.map(function(id){
-          let dd = DISTRICTS[id];
-          let ar = areaShort(dd.plant.area);
-          return '<button type="button" class="district-btn' + (dd.hasData ? '' : ' nodata') + '" data-pick="' + esc(id) + '">' +
-            '<span class="dn">' + esc(dd.rawName) + (dd.hasData ? '' : ' <span class="dna">자료 없음</span>') + '</span>' +
-            '<span class="dt">' + (ar ? esc(ar) : (regionShortOf(dd.plant.addr) || '급수지역 미기재')) + (dd.plant.src ? ' · ' + esc(dd.plant.src) : '') + '</span></button>';
-        }).join('') +
-      '</div>' +
-    '</div>';
 
     html += '<div class="stepnav"><button type="button" class="btn light sm" data-act="prev">← 이전</button></div>';
     return html;
@@ -803,7 +709,7 @@
   }
   function stepAnnouncement(){
     if (state.step === 0) return '첫 화면입니다. 물길 확인하기 버튼을 누르면 시작합니다.';
-    if (state.step === 1) return '정수장 선택 단계입니다. 주소·지역이나 정수장 이름으로 검색하거나, 아래 목록에서 고르거나, 현 위치로 찾기를 눌러 주세요.';
+    if (state.step === 1) return '정수장 선택 단계입니다. 주소·지역이나 정수장 이름으로 검색하거나, 현 위치로 찾기를 눌러 주세요.';
     if (state.step === 2){
       return state.q1 === '아니오'
         ? '설문 2단계입니다. 맛·냄새·색깔에서 해당하는 항목을 골라 주세요.'
@@ -825,7 +731,6 @@
     else if (state.step === 1) view.innerHTML = renderStep1();
     else if (state.step === 2) view.innerHTML = renderStep2();
     else view.innerHTML = renderStep3();
-    if (state.step === 1) mountKakaoMap();
     if (state.step !== lastA11y.step || state.district !== lastA11y.district){
       lastA11y.step = state.step;
       lastA11y.district = state.district;
