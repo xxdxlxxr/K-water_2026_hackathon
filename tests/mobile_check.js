@@ -61,7 +61,11 @@ check('챗봇 Esc 닫기 + Tab 포커스 트랩 구현', /'Escape'/.test(script)
 check('챗봇 열기/닫기 포커스 이동 (chatInput / chatFab)', /chatInput\.focus\(/.test(script) && /chatFab\.focus\(/.test(script));
 check('설문 카드 제목 <h3> 사용', /<h3 class="rc-title">/.test(script));
 check('장식용 방울이 캐릭터 aria-hidden', /id="bottleFriend"[^>]*aria-hidden="true"/.test(bodyHtml));
-check('SVG 지도 role="img" + aria-label', /<svg[^>]*class="pinmap"[^>]*role="img"[^>]*aria-label=/.test(script));
+check('실데이터 내장: 한국수자원공사 정수장 · 2025년 법정수질검사', /PLANT_ROWS/.test(script) && script.indexOf('한국수자원공사가 운영하는 정수장') !== -1 && script.indexOf('2025년 12월 법정수질검사') !== -1);
+check('정수장 이름·소재지 검색 + 정수장 목록(.plant-grid)', /getSearchMatches/.test(script) && /class="plant-grid"/.test(script) && /class="plant-picker"/.test(script));
+check('정수장 정보 카드 + 다른 검사 항목 보기(<details class="more-items">)', /class="plantcard"/.test(script) && /<details class="more-items">/.test(script) && /extraItemsHtml\(/.test(script));
+check('가상 지역·가상 자료 문구 제거', !/가상|한빛구|새봄구|맑은구|다솜구/.test(html));
+check('가상 지도·현재 위치 찾기 기능 제거', !/geolocation|pinMapSvg|class="pinmap"|locateMe/.test(html));
 check(':focus-visible 스타일 정의', /button:focus-visible/.test(style) && /\.dopt:focus-visible/.test(style));
 check('prefers-reduced-motion 대응', /prefers-reduced-motion/.test(style));
 
@@ -151,7 +155,8 @@ console.log('\n[6] 기능·콘텐츠 마커');
 const NO_INFO = '죄송합니다. 질문하신 내용에 대한 정보가 없어 답해 드릴 수 없습니다.  수질에 더 궁금하신 내용이 있으면 말씀해주세요.';
 check('고정 무응답 문구(정확히) 포함', script.indexOf(NO_INFO) !== -1);
 check('문자 첫 화면 문구 유지', html.indexOf('우리 동네 수돗물 수질을 확인해 보세요.<br>1분 설문 후 우리 동네 수질을 보여드립니다.') !== -1);
-check('대시보드 동네 선택 드롭다운 (한빛·새봄·맑은·다솜)', /data-view="' \+ id/.test(script) && /자료 없음/.test(script));
+check('대시보드 정수장 선택 드롭다운 (한국수자원공사 정수장 목록)', /data-view="' \+ id/.test(script) && /다른 정수장도 확인해 보세요/.test(script) && /한국수자원공사 ' \+ Object\.keys\(DISTRICTS\)\.length/.test(script));
+check('정수장 소재지 미기재 안내', script.indexOf('소재지 정보 없음') !== -1 && script.indexOf('소재지 미기재') !== -1);
 check('수질 측정 결과 카드 (수질 측정 결과 / 항목 및 측정값 / 기준 대비 상태)', script.indexOf('수질 측정 결과') !== -1 && script.indexOf('항목 및 측정값') !== -1 && script.indexOf('기준 대비 상태') !== -1);
 check('기준이란? 도움말(<details>)', /<details class="rc-guide">/.test(script));
 check('민원 연계 외부 링크 유지', html.indexOf('https://www.kwater.or.kr/cust/sub02/sub01/infoPage.do?s_mid=699') !== -1);

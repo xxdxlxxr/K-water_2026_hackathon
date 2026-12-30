@@ -20,8 +20,6 @@
     /* 수질 측정 결과 막대·배지 */
     --bar-ok:#4f7df7; --bar-bad:#c2493f; --bar-track:#e9ebee;
     --val-bad:#b6453b; --pill-ok-bg:#e9f6ee; --pill-ok:#1f7a4a; --pill-bad-bg:#fdeceb; --pill-bad:#b6453b;
-    /* 정수장 위치 그림 */
-    --map-bg:#f2f4f6; --map-water:#d3e0f2; --map-road:#e5eaf1; --map-line:var(--blue); --map-home:#ff8a00; --map-plant:var(--blue); --map-label:#191f28; --map-sub:#5a6675;
     --shadow:0 1px 2px rgba(0,0,0,.03), 0 4px 14px rgba(25,31,40,.04);
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
@@ -46,9 +44,9 @@
   .appbar .brand{font-weight:800; font-size:19px; letter-spacing:-.03em; line-height:1.25}
   .appbar .brand small{display:block; font-size:12px; font-weight:500; color:var(--muted); letter-spacing:-.01em; margin-top:1px}
 
-  main{flex:1; padding:16px 18px calc(28px + env(safe-area-inset-bottom))}
+  main{flex:1; padding:12px 18px calc(20px + env(safe-area-inset-bottom))}
 
-  .steps{display:flex; gap:5px; margin-bottom:18px}
+  .steps{display:flex; gap:5px; margin-bottom:12px}
   .steps .st{flex:1; display:flex; flex-direction:column; align-items:center; gap:5px; font-size:12px; color:var(--muted); font-weight:500}
   .steps .st .bar{width:100%; height:3px; border-radius:99px; background:#dde1e6}
   .steps .st.on .bar{background:var(--blue)}
@@ -102,16 +100,15 @@
   .result-item{border:none; border-radius:16px; padding:14px 16px; background:#fff; box-shadow:var(--shadow); display:flex; justify-content:space-between; align-items:center; gap:8px}
   .result-item b{font-size:16px; font-weight:700}
 
-  .mockmap{border:none; border-radius:20px; overflow:hidden; background:#fff; box-shadow:var(--shadow)}
+  /* 한국수자원공사 정수장 39곳 목록 (스크롤 박스) */
+  .plant-picker{border:none; border-radius:20px; overflow:hidden; background:#fff; box-shadow:var(--shadow)}
   .mockmap-top{display:flex; justify-content:space-between; padding:12px 16px 6px; font-size:12px; font-weight:600; color:var(--muted); background:#fff; border-bottom:none}
-  .map-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:10px 14px 16px}
-  .district-btn{min-height:92px; border:none; border-radius:16px; background:var(--soft); font:inherit; cursor:pointer; text-align:left;
-    padding:14px; display:flex; flex-direction:column; justify-content:space-between; transition:background .15s}
+  .plant-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:8px 12px 14px; max-height:264px; overflow-y:auto}
+  .district-btn{min-height:56px; border:none; border-radius:12px; background:var(--soft); font:inherit; cursor:pointer; text-align:left;
+    padding:9px 12px; display:flex; flex-direction:column; justify-content:center; gap:1px; transition:background .15s}
   .district-btn:active{background:var(--blue-soft)}
-  .district-btn .dn{font-weight:700; font-size:16.5px; color:var(--ink); letter-spacing:-.02em}
-  .district-btn .dt{font-size:12px; color:var(--sub)}
-  .district-btn.empty{background:#fafbfc; box-shadow:inset 0 0 0 1px var(--line)}
-  .district-btn.empty .dn{color:var(--muted); font-weight:600}
+  .district-btn .dn{font-weight:700; font-size:15px; color:var(--ink); letter-spacing:-.02em; line-height:1.3}
+  .district-btn .dt{font-size:12px; color:var(--sub); line-height:1.3}
 
   .empty-box{border:none; background:#fff; border-radius:20px; padding:16px 18px; margin:10px 0; font-size:13.5px; color:var(--sub); line-height:1.6; box-shadow:var(--shadow)}
   .empty-box b{display:block; font-size:15px; font-weight:700; color:var(--ink); margin-bottom:4px}
@@ -138,13 +135,14 @@
   .hint-err{color:var(--danger); font-size:13px; font-weight:600; margin-top:6px; line-height:1.55}
   .q-submit{margin-top:6px; display:flex; flex-direction:column; gap:8px}
 
-  /* ---------- 대시보드 ---------- */
-  .dash-head{margin-bottom:12px}
-  .dash-head .where{font-size:13px; color:var(--sub); font-weight:500}
-  .dash-head h2{margin:2px 0; font-size:24px; letter-spacing:-.035em}
+  /* ---------- 대시보드 (세로 길이를 줄인 컴팩트 레이아웃) ---------- */
+  .dash-head{position:relative; margin-bottom:8px; padding-right:122px; min-height:44px}
+  .dash-head .where{font-size:12.5px; color:var(--sub); font-weight:500; line-height:1.45}
+  .dash-head h2{margin:0; font-size:22px; letter-spacing:-.035em; line-height:1.3}
 
-  /* 다른 동네 대시보드 선택 — 드롭다운(목록형) */
-  .dselect{position:relative; margin:0 0 12px; display:flex; justify-content:flex-end}
+  /* 다른 동네 대시보드 선택 — 드롭다운(목록형). 대시보드 제목 줄 오른쪽에 붙습니다 */
+  .dselect{position:relative; margin:0 0 8px; display:flex; justify-content:flex-end}
+  .dash-head .dselect{position:absolute; top:0; right:0; margin:0}
   .dselect-btn{display:inline-flex; align-items:center; gap:6px; border:none; background:#fff; border-radius:12px; padding:10px 14px; font:inherit; font-size:13.5px; font-weight:700; color:var(--ink); cursor:pointer; min-height:44px; line-height:1.2; box-shadow:var(--shadow)}
   .dselect-btn .ic{font-size:14px; line-height:1}
   .dselect-btn .chev{font-size:11px; color:var(--sub); margin-left:2px; transition:transform .15s}
@@ -161,61 +159,77 @@
   .dopt[disabled]{color:var(--muted); font-weight:500; cursor:default}
   .dopt[disabled] .dt{color:var(--muted); background:var(--soft)}
 
-  .verdict{border-radius:18px; padding:16px 18px; font-weight:700; font-size:15.5px; margin-bottom:12px; border:none; line-height:1.5; letter-spacing:-.01em}
+  .verdict{border-radius:14px; padding:10px 14px; font-weight:700; font-size:14px; margin-bottom:8px; border:none; line-height:1.45; letter-spacing:-.01em}
   .verdict.ok{background:var(--ok-bg); color:var(--ok)}
   .verdict.warn{background:var(--warn-bg); color:var(--warn)}
   .verdict.bad{background:var(--danger-bg); color:var(--danger)}
 
   /* 수질 측정 결과 — 항목별 목록 카드 (항목 및 측정값 / 기준 대비 상태) */
-  .result-card{background:#fff; border:none; border-radius:20px; padding:18px 18px 4px; margin-bottom:12px; box-shadow:var(--shadow)}
-  .result-card .rc-title{margin:0; font-size:16px; font-weight:800; letter-spacing:-.02em; color:var(--ink)}
-  .result-card .rc-cols{display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:500; color:var(--muted); padding:10px 0 9px; border-bottom:1px solid var(--line)}
+  .result-card{background:#fff; border:none; border-radius:18px; padding:14px 16px 2px; margin-bottom:8px; box-shadow:var(--shadow)}
+  .result-card .rc-title{margin:0; font-size:15px; font-weight:800; letter-spacing:-.02em; color:var(--ink)}
+  .result-card .rc-cols{display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:500; color:var(--muted); padding:6px 0; border-bottom:1px solid var(--line)}
   /* 기준이란? 도움말 (접었다 펼치는 안내) */
-  .rc-guide{margin:0 0 2px; border-bottom:1px solid var(--line)}
-  .rc-guide summary{display:inline-flex; align-items:center; gap:4px; list-style:none; cursor:pointer; margin:8px 0; font-size:12.5px; font-weight:700; color:var(--blue-dark); background:var(--blue-soft); border-radius:99px; padding:8px 14px; min-height:40px; line-height:1.3}
+  .rc-guide{margin:0; border-bottom:1px solid var(--line)}
+  .rc-guide summary{display:inline-flex; align-items:center; gap:4px; list-style:none; cursor:pointer; margin:6px 0; font-size:12.5px; font-weight:700; color:var(--blue-dark); background:var(--blue-soft); border-radius:99px; padding:6px 12px; min-height:36px; line-height:1.3}
   .rc-guide summary::-webkit-details-marker{display:none}
   .rc-guide summary::after{content:'▾'; font-size:10px; transition:transform .15s}
   .rc-guide[open] summary::after{transform:rotate(180deg)}
-  .rc-guide .rc-guide-body{margin:0 0 12px; padding:12px 14px; background:var(--soft); border-radius:12px; font-size:12.5px; line-height:1.6; color:var(--sub)}
-  .rrow{padding:14px 0 15px; border-bottom:1px solid var(--line)}
+  .rc-guide .rc-guide-body{margin:0 0 10px; padding:10px 12px; background:var(--soft); border-radius:12px; font-size:12.5px; line-height:1.6; color:var(--sub)}
+  /* 항목 행: 왼쪽(항목명+기준, 막대) / 오른쪽(측정값, 상태 배지) 2줄 컴팩트 구성 */
+  .rrow{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 0 10px; border-bottom:1px solid var(--line)}
   .rrow:last-child{border-bottom:none}
-  .rrow-top{display:flex; align-items:baseline; justify-content:space-between; gap:10px}
-  .rrow .rk-name{font-size:16px; font-weight:700; color:var(--ink); letter-spacing:-.02em}
-  .rrow .rk-val{font-size:22px; font-weight:800; color:var(--ink); letter-spacing:-.02em; line-height:1.15; white-space:nowrap}
-  .rrow .rk-val small{font-size:12.5px; font-weight:500; color:var(--sub); margin-left:4px; letter-spacing:0}
-  .rrow.bad .rk-val{color:var(--val-bad)}
-  .rrow .rbar{height:11px; border-radius:99px; background:var(--bar-track); margin:9px 0 8px; overflow:hidden}
+  .rrow .rmain{flex:1; min-width:0}
+  .rrow-top{display:flex; align-items:baseline; gap:6px; flex-wrap:wrap}
+  .rrow .rk-name{font-size:15.5px; font-weight:700; color:var(--ink); letter-spacing:-.02em; white-space:nowrap}
+  .rrow .rk-std{font-size:12px; color:var(--sub); line-height:1.35}
+  .rrow .rbar{height:8px; border-radius:99px; background:var(--bar-track); margin:6px 0 0; overflow:hidden}
   .rrow .rbar i{display:block; height:100%; border-radius:99px; background:var(--bar-ok)}
   .rrow.bad .rbar i{background:var(--bar-bad)}
-  .rrow-bot{display:flex; align-items:center; justify-content:space-between; gap:10px}
-  .rrow .rk-std{font-size:12.5px; color:var(--sub); line-height:1.4}
-  .rpill{display:inline-flex; align-items:center; font-size:12px; font-weight:700; padding:4px 10px; border-radius:99px; white-space:nowrap; line-height:1.3; flex:0 0 auto}
+  .rrow .rside{display:flex; flex-direction:column; align-items:flex-end; gap:3px; flex:0 0 auto}
+  .rrow .rk-val{font-size:19px; font-weight:800; color:var(--ink); letter-spacing:-.02em; line-height:1.15; white-space:nowrap}
+  .rrow .rk-val small{font-size:12px; font-weight:500; color:var(--sub); margin-left:3px; letter-spacing:0}
+  .rrow.bad .rk-val{color:var(--val-bad)}
+  .rpill{display:inline-flex; align-items:center; font-size:12px; font-weight:700; padding:2px 9px; border-radius:99px; white-space:nowrap; line-height:1.35; flex:0 0 auto}
   .rpill.ok{background:var(--pill-ok-bg); color:var(--pill-ok)}
   .rpill.bad{background:var(--pill-bad-bg); color:var(--pill-bad)}
 
-  .diag{border:none; background:#fff; border-radius:18px; padding:16px 18px; margin-bottom:12px; font-size:14px; line-height:1.65; box-shadow:var(--shadow)}
-  .diag b.t{display:block; font-size:14.5px; font-weight:700; margin-bottom:4px; color:var(--blue-dark)}
+  .diag{border:none; background:#fff; border-radius:16px; padding:12px 16px; margin-bottom:8px; font-size:13.5px; line-height:1.6; box-shadow:var(--shadow)}
+  .diag b.t{display:block; font-size:14px; font-weight:700; margin-bottom:2px; color:var(--blue-dark)}
   .diag.muted{background:#fff}
   .diag.muted b.t{color:var(--sub)}
 
   /* 민원 연계 카드 (원인 진단 아래) */
-  .report-card{border:none; background:#fff; border-radius:18px; padding:16px 18px; margin-bottom:12px; font-size:14px; line-height:1.6; box-shadow:var(--shadow)}
-  .report-card .rk{display:inline-block; font-size:12px; font-weight:700; color:var(--warn); background:var(--warn-bg); border:none; border-radius:99px; padding:3px 10px; margin-bottom:8px}
-  .report-card .rt{display:block; font-size:15.5px; font-weight:700; color:var(--ink); letter-spacing:-.02em}
-  .report-card .rd{display:block; color:var(--sub); font-size:13px; margin-top:4px}
-  .report-card .rbtn{display:flex; align-items:center; justify-content:center; gap:6px; margin-top:12px; background:var(--blue); color:#fff; text-decoration:none; font-weight:700; font-size:15px; border-radius:14px; padding:12px 14px; min-height:48px}
+  .report-card{border:none; background:#fff; border-radius:16px; padding:12px 16px; margin-bottom:8px; font-size:13px; line-height:1.55; box-shadow:var(--shadow)}
+  .report-card .rhead{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .report-card .rk{display:inline-block; font-size:12px; font-weight:700; color:var(--warn); background:var(--warn-bg); border:none; border-radius:99px; padding:2px 9px; margin:0; line-height:1.4}
+  .report-card .rt{display:inline; font-size:14.5px; font-weight:700; color:var(--ink); letter-spacing:-.02em; line-height:1.4}
+  .report-card .rd{display:block; color:var(--sub); font-size:12.5px; margin-top:6px; line-height:1.55}
+  .report-card .rbtn{display:flex; align-items:center; justify-content:center; gap:6px; margin-top:8px; background:var(--blue); color:#fff; text-decoration:none; font-weight:700; font-size:14.5px; border-radius:12px; padding:10px 14px; min-height:44px}
   .report-card .rbtn:active{background:var(--blue-dark)}
   .report-card .rbtn small{font-weight:500; font-size:12px; opacity:.85}
-  .report-card .rnote{display:block; text-align:center; font-size:12px; color:var(--muted); margin-top:8px}
+  .report-card .rnote{display:block; text-align:center; font-size:12px; color:var(--muted); margin-top:5px}
 
-  .pinmap{width:100%; height:170px; border:none; border-radius:20px; background:var(--soft); display:block; margin-bottom:12px}
-  .plantcard{border:none; border-radius:18px; padding:16px 18px; background:#fff; font-size:13.5px; margin-bottom:12px; box-shadow:var(--shadow)}
-  .plantcard .pk{font-size:12px; color:var(--muted); font-weight:700}
-  .plantcard .pv{font-size:18px; font-weight:800; margin:3px 0 5px; letter-spacing:-.02em}
-  .plantcard .pd{color:var(--sub); font-size:13px; line-height:1.65}
+  /* 정수장 정보 카드 (실제 법정검사 결과) */
+  .plantcard{border:none; border-radius:16px; padding:12px 16px; background:#fff; font-size:13px; margin-bottom:8px; box-shadow:var(--shadow)}
+  .plantcard .pk{font-size:12px; color:var(--muted); font-weight:700; line-height:1.4}
+  .plantcard .pv{font-size:17px; font-weight:800; margin:1px 0 3px; letter-spacing:-.02em; line-height:1.3}
+  .plantcard .pd{color:var(--sub); font-size:12.5px; line-height:1.55}
+  .more-items{margin-top:6px; border-top:1px solid var(--line)}
+  .more-items summary{display:inline-flex; align-items:center; gap:4px; list-style:none; cursor:pointer; margin:8px 0 0; font-size:12.5px; font-weight:700; color:var(--blue-dark); background:var(--blue-soft); border-radius:99px; padding:6px 12px; min-height:36px; line-height:1.3}
+  .more-items summary::-webkit-details-marker{display:none}
+  .more-items summary::after{content:'▾'; font-size:10px; transition:transform .15s}
+  .more-items[open] summary::after{transform:rotate(180deg)}
+  .more-list{margin:4px 0 2px}
+  .mrow{display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid var(--line); font-size:12.5px; line-height:1.4}
+  .mrow:last-child{border-bottom:none}
+  .mrow .mk{flex:1; min-width:0; font-weight:700; color:var(--ink)}
+  .mrow .mk small{font-weight:400; color:var(--sub); margin-left:4px; font-size:12px}
+  .mrow .mv{color:var(--ink); white-space:nowrap}
 
-  .dash-acts{display:flex; flex-direction:column; gap:10px}
-  .footnote{font-size:12px; color:var(--muted); margin-top:12px; line-height:1.6}
+  .dash-acts{display:flex; align-items:stretch; gap:8px}
+  .dash-acts .btn.ghost{flex:1; width:auto; min-width:0; font-size:15px}
+  .dash-acts .btn.sm{flex:0 0 auto; width:auto}
+  .footnote{font-size:12px; color:var(--muted); margin:8px 0 0; line-height:1.55}
 
   .center{text-align:center}
   .mt8{margin-top:8px}
@@ -223,9 +237,7 @@
   .stepnav{display:flex; justify-content:flex-start; margin:16px 0 4px}
   .stepnav .btn{width:auto}
 
-  /* 현재 위치 버튼 · 설문 문항 수 배지 */
-  .locate-row{margin:0 0 10px}
-  .locate-note{font-size:13px; font-weight:600; color:var(--blue-dark); background:var(--blue-soft); border:none; border-radius:14px; padding:11px 14px; margin-bottom:10px}
+  /* 설문 문항 수 배지 */
   .qcard{position:relative}
   .qcount{
     position:absolute; top:18px; right:18px;
@@ -240,12 +252,12 @@
   .other-input::placeholder{color:var(--muted)}
   .other-input:focus{outline:none; box-shadow:0 0 0 2px var(--blue)}
 
-  .score-box{display:flex; align-items:center; justify-content:space-between; gap:10px; background:#fff; border:none; border-radius:20px; padding:16px 18px; margin-bottom:12px; box-shadow:var(--shadow)}
-  .score-box .sl{font-size:13px; color:var(--sub); font-weight:600}
-  .score-box .stars{font-size:28px; letter-spacing:3px; color:var(--yellow); line-height:1.1}
+  .score-box{display:flex; align-items:center; justify-content:space-between; gap:10px; background:#fff; border:none; border-radius:18px; padding:10px 16px; margin-bottom:8px; box-shadow:var(--shadow)}
+  .score-box .sleft{display:flex; align-items:center; gap:10px}
+  .score-box .sl{font-size:12.5px; color:var(--sub); font-weight:600}
+  .score-box .stars{font-size:22px; letter-spacing:2px; color:var(--yellow); line-height:1.05}
   .score-box .stars .off{color:#e1e5ea}
-  .score-box .sv{font-size:22px; font-weight:800; text-align:right; line-height:1.25; letter-spacing:-.02em}
-  .score-box .sv small{display:block; font-weight:400; font-size:12px}
+  .score-box .sv{font-size:20px; font-weight:800; text-align:right; line-height:1.25; letter-spacing:-.02em}
 
   /* ---------- 챗봇(수질 도우미) : 평소 원형 버튼, 호버 시 확장 ---------- */
   .chat-fab{
@@ -355,7 +367,7 @@
   <h1 class="sr-only">우리집 수질 — 우리 동네 수돗물 수질 확인</h1>
 
   <div class="appbar">
-    <div class="brand">우리집 수질<small>가상 자료 · 시연용</small></div>
+    <div class="brand">우리집 수질<small>2025년 법정수질검사 결과</small></div>
   </div>
 
   <main id="view"></main>
@@ -552,7 +564,7 @@
 
   <section class="chat-panel" id="chatPanel" role="dialog" aria-modal="true" aria-labelledby="chatTitle" aria-describedby="chatWho" hidden>
     <div class="chat-head">
-      <div><b id="chatTitle">우리집 수질 도우미</b><small id="chatWho">가상 자료 기준 · 시연용</small></div>
+      <div><b id="chatTitle">우리집 수질 도우미</b><small id="chatWho">수질 지식 기준</small></div>
       <button type="button" class="chat-close" id="chatClose" aria-label="챗봇 닫기">✕</button>
     </div>
     <div class="chat-msgs" id="chatMsgs" aria-live="polite"></div>
@@ -569,49 +581,214 @@
 (function(){
   'use strict';
 
-  /* ---------------- 가상 자료 ---------------- */
-  let DISTRICTS = {
-    hanbit: {
-      id: 'hanbit', name: '한빛구',
-      plant: { name: '한빛정수장', dist: '4.2 km', addr: '한빛구 한빛로 12 (가상)' },
-      verdict: { level: 'warn', text: '주의 — 음용 전 끓여 마시기 권장 (가상 판정)' },
-      items: [
-        { k: '철', v: '0.42', u: 'mg/L', std: '기준 0.3 이하', pct: 88, st: 'bad', note: '기준 초과' },
-        { k: '망간', v: '0.061', u: 'mg/L', std: '기준 0.05 이하', pct: 80, st: 'bad', note: '기준 초과' },
-        { k: '탁도', v: '0.9', u: 'NTU', std: '기준 1 이하', pct: 45, st: 'ok', note: '적합' },
-        { k: '잔류염소', v: '0.60', u: 'mg/L', std: '기준 0.2~4.0', pct: 55, st: 'ok', note: '적합' },
-        { k: 'pH', v: '7.2', u: '', std: '기준 5.8~8.5', pct: 50, st: 'ok', note: '적합' }
-      ],
-      bad: ['철', '망간']
-    },
-    saebom: {
-      id: 'saebom', name: '새봄구',
-      plant: { name: '새봄정수장', dist: '3.1 km', addr: '새봄구 새봄로 8 (가상)' },
-      verdict: { level: 'warn', text: '주의 — 흙·곰팡이 냄새 가능 (가상 판정)' },
-      items: [
-        { k: '지오스민', v: '0.032', u: 'μg/L', std: '참고 역치 0.01 이하', pct: 84, st: 'bad', note: '역치 초과' },
-        { k: '잔류염소', v: '0.45', u: 'mg/L', std: '기준 0.2~4.0', pct: 50, st: 'ok', note: '적합' },
-        { k: '탁도', v: '0.4', u: 'NTU', std: '기준 1 이하', pct: 25, st: 'ok', note: '적합' },
-        { k: '철', v: '0.06', u: 'mg/L', std: '기준 0.3 이하', pct: 15, st: 'ok', note: '적합' },
-        { k: 'pH', v: '7.4', u: '', std: '기준 5.8~8.5', pct: 52, st: 'ok', note: '적합' }
-      ],
-      bad: ['지오스민']
-    },
-    malgeun: {
-      id: 'malgeun', name: '맑은구',
-      plant: { name: '맑은정수장', dist: '5.6 km', addr: '맑은구 맑은로 3 (가상)' },
-      verdict: { level: 'ok', text: '음용 가능 — 모든 항목 기준 내 (가상 판정)' },
-      items: [
-        { k: '잔류염소', v: '0.50', u: 'mg/L', std: '기준 0.2~4.0', pct: 53, st: 'ok', note: '적합' },
-        { k: '탁도', v: '0.2', u: 'NTU', std: '기준 1 이하', pct: 12, st: 'ok', note: '적합' },
-        { k: '철', v: '0.03', u: 'mg/L', std: '기준 0.3 이하', pct: 8, st: 'ok', note: '적합' },
-        { k: '망간', v: '0.005', u: 'mg/L', std: '기준 0.05 이하', pct: 6, st: 'ok', note: '적합' },
-        { k: 'pH', v: '7.1', u: '', std: '기준 5.8~8.5', pct: 46, st: 'ok', note: '적합' }
-      ],
-      bad: []
-    },
-    dasom: { id: 'dasom', name: '다솜구', empty: true }
-  };
+  /* ---------------- 정수장 법정수질검사 결과 (실제 자료) ----------------
+     출처: 한국수자원공사 「법정수질검사 결과(먹는물 정수장)」 2025년 1~12월 (공공데이터포털, 2025-12-31 기준 파일)
+     - 한국수자원공사가 운영하는 정수장 39곳, 2025년 12월 검사값(정수장에서 채수한 수돗물)
+     - 기준: 환경부 「먹는물 수질기준」. 기준을 벗어난 항목이 없으면 '적합'입니다. */
+  let PLANT_MONTH = '2025-12';   // 최신 검사 연월 (파일 기준일 2025-12-31)
+  // 한국수자원공사(K-water)가 운영하는 정수장 39곳 · 2025년 12월 법정수질검사 결과
+  let PLANT_ROWS = [
+    { id: "goryeong", name: "고령", addr: "경상북도 고령군 다산면 노곡리", src: "하천수", cap: 26200, date: "2025-12-01",
+      v: { "탁도": "0.06", "잔류염소": "0.81", "pH": "6.7", "철": "0", "망간": "0", "경도": "97", "질산성질소": "3.0", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "0.6", "총트리할로메탄": "0.025", "클로로포름": "0.018", "색도": "0", "증발잔류물": "204", "염소이온": "35.2", "황산이온": "31", "불소": "0", "붕소": "0.04", "세제": "0", "아연": "0.006", "동": "0" },
+      y: { "탁도": [0.05, 0.09], "잔류염소": [0.66, 1.17], "pH": [6.7, 7.3] } },
+    { id: "gosan", name: "고산", addr: "", src: "호소수", cap: 700000, date: "2025-12-01",
+      v: { "탁도": "0.03", "잔류염소": "0.79", "pH": "7.2", "철": "0", "망간": "0", "경도": "29", "질산성질소": "1.1", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "2.4", "총트리할로메탄": "0.036", "클로로포름": "0.030", "색도": "0", "증발잔류물": "61", "염소이온": "12.9", "황산이온": "5", "불소": "0", "붕소": "0.01", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.03, 0.12], "잔류염소": [0.58, 0.94], "pH": [6.7, 7.5] } },
+    { id: "goyang", name: "고양", addr: "경기도 고양시 일산동구 산황동", src: "호소수", cap: 210000, date: "2025-12-01",
+      v: { "탁도": "0.08", "잔류염소": "0.93", "pH": "7.4", "철": "0", "망간": "0", "경도": "55", "질산성질소": "2.4", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "0", "총트리할로메탄": "0.013", "클로로포름": "0.009", "색도": "0", "증발잔류물": "126", "염소이온": "20.5", "황산이온": "13", "불소": "0", "붕소": "0.02", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.06, 0.09], "잔류염소": [0.87, 1.01], "pH": [6.9, 8] } },
+    { id: "gongju", name: "공주", addr: "충청남도 공주시 월송동", src: "하천수", cap: 30000, date: "2025-12-02",
+      v: { "탁도": "0.05", "잔류염소": "0.74", "pH": "7.2", "철": "0", "망간": "0", "경도": "53", "질산성질소": "1.2", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0.04", "과망간산칼륨소비량": "3.7", "총트리할로메탄": "0.031", "클로로포름": "0.026", "색도": "0", "증발잔류물": "81", "염소이온": "17.6", "황산이온": "10", "불소": "0", "붕소": "0.01", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.04, 0.07], "잔류염소": [0.6, 0.74], "pH": [7.1, 7.6] } },
+    { id: "gumi", name: "구미(생활)", addr: "경상북도 구미시 고아읍 괴평리", src: "하천수", cap: 243000, date: "2025-12-03",
+      v: { "탁도": "0.07", "잔류염소": "0.82", "pH": "7.9", "철": "0", "망간": "0", "경도": "93", "질산성질소": "2.6", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0.03", "과망간산칼륨소비량": "1.5", "총트리할로메탄": "0.015", "클로로포름": "0.010", "색도": "0", "증발잔류물": "161", "염소이온": "24.6", "황산이온": "24", "불소": "0", "붕소": "0.02", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.05, 0.09], "잔류염소": [0.66, 1.06], "pH": [6.9, 7.9] } },
+    { id: "gucheon", name: "구천", addr: "경상남도 거제시 삼거동", src: "호소수", cap: 20000, date: "2025-12-02",
+      v: { "탁도": "0.04", "잔류염소": "0.83", "pH": "7.4", "철": "0", "망간": "0", "경도": "25", "질산성질소": "0.3", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0.03", "과망간산칼륨소비량": "1.0", "총트리할로메탄": "0.013", "클로로포름": "0.009", "색도": "0", "증발잔류물": "57", "염소이온": "9.3", "황산이온": "5", "불소": "0", "붕소": "0", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.04, 0.09], "잔류염소": [0.71, 0.95], "pH": [6.7, 7.6] } },
+    { id: "geumsan", name: "금산", addr: "충청남도 금산군 남일면 신정리", src: "호소수", cap: 27000, date: "2025-12-02",
+      v: { "탁도": "0.04", "잔류염소": "1.03", "pH": "7.4", "철": "0", "망간": "0", "경도": "33", "질산성질소": "1.1", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0.04", "과망간산칼륨소비량": "3.1", "총트리할로메탄": "0.018", "클로로포름": "0.015", "색도": "0", "증발잔류물": "82", "염소이온": "14.4", "황산이온": "6", "불소": "0", "붕소": "0", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.03, 0.09], "잔류염소": [0.79, 1.03], "pH": [7.1, 7.5] } },
+    { id: "deokso", name: "덕소", addr: "경기도 남양주시 와부읍 도곡리", src: "하천수", cap: 450000, date: "2025-12-02",
+      v: { "탁도": "0.04", "잔류염소": "0.93", "pH": "7.4", "철": "0", "망간": "0", "경도": "69", "질산성질소": "2.7", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "0.6", "총트리할로메탄": "0", "클로로포름": "0", "색도": "0", "증발잔류물": "86", "염소이온": "26.8", "황산이온": "18", "불소": "0", "붕소": "0.01", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.04, 0.05], "잔류염소": [0.83, 1.27], "pH": [6.8, 7.4] } },
+    { id: "deokjeong", name: "덕정", addr: "전남광주통합특별시 장흥군 부산면 부춘리", src: "호소수", cap: 200000, date: "2025-12-03",
+      v: { "탁도": "0.06", "잔류염소": "1.03", "pH": "7.4", "철": "0", "망간": "0", "경도": "22", "질산성질소": "0.4", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0.02", "과망간산칼륨소비량": "2.4", "총트리할로메탄": "0.021", "클로로포름": "0.017", "색도": "0", "증발잔류물": "52", "염소이온": "8.4", "황산이온": "4", "불소": "0", "붕소": "0", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.05, 0.09], "잔류염소": [0.78, 1.03], "pH": [6.8, 7.6] } },
+    { id: "donghwa", name: "동화", addr: "", src: "호소수", cap: 52000, date: "2025-12-02",
+      v: { "탁도": "0.10", "잔류염소": "0.86", "pH": "7.3", "철": "0", "망간": "0", "경도": "20", "질산성질소": "0.8", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "1.7", "총트리할로메탄": "0.020", "클로로포름": "0.016", "색도": "0", "증발잔류물": "56", "염소이온": "7.1", "황산이온": "4", "불소": "0", "붕소": "0", "세제": "0", "아연": "0.002", "동": "0" },
+      y: { "탁도": [0.06, 0.12], "잔류염소": [0.75, 0.98], "pH": [7, 7.5] } },
+    { id: "miryang", name: "밀양", addr: "경상남도 밀양시 산외면 다죽리", src: "호소수", cap: 70000, date: "2025-12-02",
+      v: { "탁도": "0.08", "잔류염소": "0.69", "pH": "7.0", "철": "0", "망간": "0", "경도": "16", "질산성질소": "0.6", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0.02", "과망간산칼륨소비량": "1.4", "총트리할로메탄": "0.009", "클로로포름": "0.009", "색도": "0", "증발잔류물": "32", "염소이온": "9.0", "황산이온": "3", "불소": "0", "붕소": "0", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.04, 0.1], "잔류염소": [0.5, 0.69], "pH": [6.9, 7.2] } },
+    { id: "bansong", name: "반송", addr: "경상남도 창원시 성산구 반림동", src: "하천수", cap: 120000, date: "2025-12-01",
+      v: { "탁도": "0.06", "잔류염소": "0.77", "pH": "7.5", "철": "0", "망간": "0", "경도": "82", "질산성질소": "2.6", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0.05", "과망간산칼륨소비량": "1.3", "총트리할로메탄": "0.026", "클로로포름": "0.018", "색도": "0", "증발잔류물": "170", "염소이온": "34.9", "황산이온": "32", "불소": "0", "붕소": "0.04", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.04, 0.08], "잔류염소": [0.65, 1], "pH": [6.9, 7.5] } },
+    { id: "banwol", name: "반월", addr: "경기도 안산시 상록구 부곡동", src: "호소수", cap: 190000, date: "2025-12-03",
+      v: { "탁도": "0.04", "잔류염소": "0.85", "pH": "7.3", "철": "0", "망간": "0", "경도": "73", "질산성질소": "2.5", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "1.3", "총트리할로메탄": "0.004", "클로로포름": "0.004", "색도": "0", "증발잔류물": "157", "염소이온": "24.7", "황산이온": "17", "불소": "0", "붕소": "0.02", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.04, 0.07], "잔류염소": [0.81, 0.86], "pH": [7, 7.5] } },
+    { id: "byeollyang", name: "별량", addr: "전남광주통합특별시 순천시 별량면 봉림리", src: "하천수", cap: 45000, date: "2025-12-01",
+      v: { "탁도": "0.05", "잔류염소": "1.05", "pH": "7.3", "철": "0", "망간": "0", "경도": "24", "질산성질소": "0.7", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "2.2", "총트리할로메탄": "0.025", "클로로포름": "0.020", "색도": "0", "증발잔류물": "65", "염소이온": "10.1", "황산이온": "4", "불소": "0", "붕소": "0", "세제": "0", "아연": "0.004", "동": "0" },
+      y: { "탁도": [0.05, 0.29], "잔류염소": [0.85, 1.05], "pH": [7, 7.7] } },
+    { id: "boryeong", name: "보령", addr: "", src: "호소수", cap: 285200, date: "2025-12-02",
+      v: { "탁도": "0.05", "잔류염소": "1.02", "pH": "7.7", "철": "0", "망간": "0", "경도": "35", "질산성질소": "1.3", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "1.4", "총트리할로메탄": "0.022", "클로로포름": "0.016", "색도": "0", "증발잔류물": "82", "염소이온": "12.7", "황산이온": "9", "불소": "0", "붕소": "0.01", "세제": "0", "아연": "0.008", "동": "0" },
+      y: { "탁도": [0.04, 0.07], "잔류염소": [0.86, 1.11], "pH": [7, 7.7] } },
+    { id: "buan", name: "부안", addr: "", src: "호소수", cap: 87000, date: "2025-12-01",
+      v: { "탁도": "0.04", "잔류염소": "0.93", "pH": "6.9", "철": "0", "망간": "0", "경도": "15", "질산성질소": "1.0", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "2.5", "총트리할로메탄": "0.029", "클로로포름": "0.024", "색도": "0", "증발잔류물": "45", "염소이온": "11.2", "황산이온": "5", "불소": "0", "붕소": "0.01", "세제": "0", "아연": "0.007", "동": "0" },
+      y: { "탁도": [0.04, 0.12], "잔류염소": [0.48, 0.93], "pH": [6.6, 7.3] } },
+    { id: "bluevalley", name: "블루밸리정수장", addr: "경상북도 포항시 남구 동해면 상정리", src: "호소수", cap: 28500, date: "2025-12-02",
+      v: { "탁도": "0.06", "잔류염소": "0.77", "pH": "7.6", "철": "0", "망간": "0", "경도": "68", "질산성질소": "1.2", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0.02", "과망간산칼륨소비량": "2.1", "총트리할로메탄": "0.032", "클로로포름": "0.018", "색도": "1", "증발잔류물": "138", "염소이온": "17.8", "황산이온": "25", "불소": "0", "붕소": "0.03", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.06, 0.08], "잔류염소": [0.55, 0.83], "pH": [7, 7.7] } },
+    { id: "sacheon", name: "사천", addr: "경상남도 사천시 축동면 배춘리", src: "호소수", cap: 325000, date: "2025-12-01",
+      v: { "탁도": "0.05", "잔류염소": "0.90", "pH": "7.2", "철": "0", "망간": "0", "경도": "35", "질산성질소": "0.8", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0.03", "과망간산칼륨소비량": "0.9", "총트리할로메탄": "0.026", "클로로포름": "0.022", "색도": "0", "증발잔류물": "71", "염소이온": "9.6", "황산이온": "5", "불소": "0", "붕소": "0", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.05, 0.08], "잔류염소": [0.8, 1.14], "pH": [7, 7.5] } },
+    { id: "sanseong", name: "산성", addr: "전북특별자치도 정읍시 옹동면 산성리", src: "호소수", cap: 90000, date: "2025-12-01",
+      v: { "탁도": "0.04", "잔류염소": "0.94", "pH": "7.2", "철": "0", "망간": "0", "경도": "37", "질산성질소": "1.3", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "1.6", "총트리할로메탄": "0.012", "클로로포름": "0.009", "색도": "0", "증발잔류물": "89", "염소이온": "14.0", "황산이온": "8", "불소": "0", "붕소": "0.01", "세제": "0", "아연": "0.003", "동": "0" },
+      y: { "탁도": [0.04, 0.08], "잔류염소": [0.68, 1.04], "pH": [6.8, 7.4] } },
+    { id: "seokseong", name: "석성", addr: "충청남도 부여군 석성면 정각리", src: "하천수", cap: 103600, date: "2025-12-02",
+      v: { "탁도": "0.12", "잔류염소": "1.02", "pH": "7.5", "철": "0", "망간": "0", "경도": "53", "질산성질소": "1.5", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0.04", "과망간산칼륨소비량": "2.1", "총트리할로메탄": "0.026", "클로로포름": "0.022", "색도": "0", "증발잔류물": "83", "염소이온": "18.8", "황산이온": "11", "불소": "0", "붕소": "0.01", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.04, 0.12], "잔류염소": [0.8, 1.02], "pH": [7, 7.5] } },
+    { id: "seongnam", name: "성남", addr: "경기도 성남시 수정구 사송동", src: "호소수", cap: 786000, date: "2025-12-03",
+      v: { "탁도": "0.08", "잔류염소": "0.88", "pH": "7.1", "철": "0", "망간": "0", "경도": "60", "질산성질소": "2.6", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "1.2", "총트리할로메탄": "0.018", "클로로포름": "0.012", "색도": "0", "증발잔류물": "145", "염소이온": "27.8", "황산이온": "16", "불소": "0", "붕소": "0.02", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.04, 0.08], "잔류염소": [0.7, 0.98], "pH": [6.6, 7.7] } },
+    { id: "songjeon", name: "송전", addr: "강원특별자치도 횡성군 횡성읍 송전리", src: "호소수", cap: 120000, date: "2025-12-01",
+      v: { "탁도": "0.04", "잔류염소": "0.82", "pH": "7.2", "철": "0", "망간": "0", "경도": "41", "질산성질소": "2.5", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "1.0", "총트리할로메탄": "0.013", "클로로포름": "0.013", "색도": "0", "증발잔류물": "131", "염소이온": "14.1", "황산이온": "6", "불소": "0", "붕소": "0.01", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.03, 0.05], "잔류염소": [0.71, 0.9], "pH": [6.8, 7.5] } },
+    { id: "suji", name: "수지", addr: "경기도 용인시 수지구 상현동", src: "호소수", cap: 916000, date: "2025-12-03",
+      v: { "탁도": "0.06", "잔류염소": "0.78", "pH": "7.1", "철": "0", "망간": "0", "경도": "64", "질산성질소": "2.5", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "1.4", "총트리할로메탄": "0.010", "클로로포름": "0.006", "색도": "0", "증발잔류물": "147", "염소이온": "25.7", "황산이온": "16", "불소": "0", "붕소": "0.02", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.04, 0.08], "잔류염소": [0.72, 0.9], "pH": [6.8, 7.3] } },
+    { id: "siheung", name: "시흥(생활)", addr: "경기도 안산시 단원구 선부동", src: "호소수", cap: 129000, date: "2025-12-03",
+      v: { "탁도": "0.05", "잔류염소": "0.81", "pH": "7.1", "철": "0", "망간": "0", "경도": "65", "질산성질소": "2.5", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "1.6", "총트리할로메탄": "0.022", "클로로포름": "0.016", "색도": "0", "증발잔류물": "149", "염소이온": "25.0", "황산이온": "15", "불소": "0", "붕소": "0.02", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.05, 0.06], "잔류염소": [0.74, 0.95], "pH": [6.8, 7.4] } },
+    { id: "asan", name: "아산(생활)", addr: "충청남도 아산시 영인면 신현리", src: "호소수", cap: 130000, date: "2025-12-02",
+      v: { "탁도": "0.07", "잔류염소": "0.78", "pH": "7.4", "철": "0", "망간": "0", "경도": "54", "질산성질소": "1.3", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0.04", "과망간산칼륨소비량": "3.0", "총트리할로메탄": "0.027", "클로로포름": "0.022", "색도": "0", "증발잔류물": "80", "염소이온": "17.5", "황산이온": "10", "불소": "0", "붕소": "0.01", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.05, 0.08], "잔류염소": [0.67, 0.87], "pH": [7.1, 7.7] } },
+    { id: "yangsan", name: "양산", addr: "경상남도 양산시 상북면 상삼리", src: "호소수", cap: 80000, date: "2025-12-02",
+      v: { "탁도": "0.07", "잔류염소": "0.56", "pH": "7.1", "철": "0", "망간": "0", "경도": "17", "질산성질소": "0.6", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0.02", "과망간산칼륨소비량": "1.4", "총트리할로메탄": "0.013", "클로로포름": "0.010", "색도": "0", "증발잔류물": "34", "염소이온": "8.9", "황산이온": "4", "불소": "0", "붕소": "0", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.05, 0.07], "잔류염소": [0.47, 0.73], "pH": [7, 7.1] } },
+    { id: "yeoncho", name: "연초", addr: "경상남도 거제시 연초면 덕치리", src: "호소수", cap: 16000, date: "2025-12-02",
+      v: { "탁도": "0.08", "잔류염소": "0.91", "pH": "7.3", "철": "0", "망간": "0", "경도": "34", "질산성질소": "0.3", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "1.4", "총트리할로메탄": "0.006", "클로로포름": "0.006", "색도": "0", "증발잔류물": "78", "염소이온": "11.0", "황산이온": "6", "불소": "0", "붕소": "0", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.05, 0.13], "잔류염소": [0.37, 0.96], "pH": [6.8, 7.4] } },
+    { id: "wabu", name: "와부", addr: "경기도 남양주시", src: "호소수", cap: 130000, date: "2025-12-02",
+      v: { "탁도": "0.06", "잔류염소": "0.98", "pH": "7.4", "철": "0", "망간": "0", "경도": "61", "질산성질소": "2.6", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "1.3", "총트리할로메탄": "0.021", "클로로포름": "0.015", "색도": "0", "증발잔류물": "87", "염소이온": "25.8", "황산이온": "16", "불소": "0", "붕소": "0.01", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.04, 0.06], "잔류염소": [0.85, 1.27], "pH": [6.9, 7.4] } },
+    { id: "unmun", name: "운문", addr: "경상북도 청도군 운문면 대천리", src: "호소수", cap: 16000, date: "2025-12-01",
+      v: { "탁도": "0.05", "잔류염소": "1.01", "pH": "6.8", "철": "0", "망간": "0", "경도": "28", "질산성질소": "0.7", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "0.7", "총트리할로메탄": "0.026", "클로로포름": "0.020", "색도": "1", "증발잔류물": "70", "염소이온": "13.5", "황산이온": "8", "불소": "0", "붕소": "0.01", "세제": "0", "아연": "0.006", "동": "0" },
+      y: { "탁도": [0.04, 0.21], "잔류염소": [0.85, 1.09], "pH": [6.7, 7.4] } },
+    { id: "ilsan", name: "일산", addr: "경기도 고양시 덕양구 대장동", src: "호소수", cap: 250000, date: "2025-12-01",
+      v: { "탁도": "0.08", "잔류염소": "0.96", "pH": "7.4", "철": "0", "망간": "0", "경도": "56", "질산성질소": "2.4", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "0", "총트리할로메탄": "0.019", "클로로포름": "0.014", "색도": "0", "증발잔류물": "93", "염소이온": "21.9", "황산이온": "13", "불소": "0", "붕소": "0.02", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.05, 0.08], "잔류염소": [0.86, 1.04], "pH": [6.9, 7.6] } },
+    { id: "jain", name: "자인", addr: "경상북도 경산시 자인면 옥천리", src: "호소수", cap: 40000, date: "2025-12-01",
+      v: { "탁도": "0.06", "잔류염소": "0.98", "pH": "7.0", "철": "0", "망간": "0", "경도": "28", "질산성질소": "0.7", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "0.7", "총트리할로메탄": "0.020", "클로로포름": "0.015", "색도": "1", "증발잔류물": "75", "염소이온": "11.9", "황산이온": "8", "불소": "0", "붕소": "0.01", "세제": "0", "아연": "0.005", "동": "0" },
+      y: { "탁도": [0.04, 0.1], "잔류염소": [0.81, 1.27], "pH": [6.7, 7.5] } },
+    { id: "cheonan", name: "천안", addr: "충청남도 천안시 동남구 풍세면 미죽리", src: "호소수", cap: 435000, date: "2025-12-02",
+      v: { "탁도": "0.06", "잔류염소": "0.83", "pH": "7.5", "철": "0", "망간": "0", "경도": "54", "질산성질소": "1.3", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0.02", "과망간산칼륨소비량": "1.4", "총트리할로메탄": "0.014", "클로로포름": "0.014", "색도": "0", "증발잔류물": "82", "염소이온": "18.2", "황산이온": "10", "불소": "0", "붕소": "0.01", "세제": "0", "아연": "0.004", "동": "0" },
+      y: { "탁도": [0.04, 0.08], "잔류염소": [0.83, 0.99], "pH": [7.2, 7.8] } },
+    { id: "cheongju", name: "청주(생활)", addr: "충청북도 청주시 서원구 성화동", src: "호소수", cap: 297000, date: "2025-12-02",
+      v: { "탁도": "0.09", "잔류염소": "0.88", "pH": "7.7", "철": "0", "망간": "0", "경도": "53", "질산성질소": "1.3", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0.04", "과망간산칼륨소비량": "3.2", "총트리할로메탄": "0.029", "클로로포름": "0.024", "색도": "0", "증발잔류물": "84", "염소이온": "18.0", "황산이온": "10", "불소": "0", "붕소": "0", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.05, 0.09], "잔류염소": [0.78, 1], "pH": [7.1, 7.7] } },
+    { id: "chungju", name: "충주", addr: "", src: "하천수", cap: 230000, date: "2025-12-02",
+      v: { "탁도": "0.06", "잔류염소": "0.97", "pH": "7.0", "철": "0", "망간": "0", "경도": "91", "질산성질소": "2.6", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "1.1", "총트리할로메탄": "0.015", "클로로포름": "0.009", "색도": "0", "증발잔류물": "153", "염소이온": "18.4", "황산이온": "13", "불소": "0", "붕소": "0.01", "세제": "0", "아연": "0.002", "동": "0" },
+      y: { "탁도": [0.02, 0.06], "잔류염소": [0.88, 1.09], "pH": [6.8, 7] } },
+    { id: "pyeongnim", name: "평림", addr: "", src: "호소수", cap: 30000, date: "2025-12-02",
+      v: { "탁도": "0.10", "잔류염소": "0.77", "pH": "7.2", "철": "0", "망간": "0", "경도": "34", "질산성질소": "0.7", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "3.1", "총트리할로메탄": "0.024", "클로로포름": "0.017", "색도": "0", "증발잔류물": "75", "염소이온": "13.1", "황산이온": "4", "불소": "0", "붕소": "0", "세제": "0", "아연": "0.003", "동": "0" },
+      y: { "탁도": [0.06, 0.13], "잔류염소": [0.7, 0.94], "pH": [6.8, 7.6] } },
+    { id: "hagya", name: "학야", addr: "", src: "호소수", cap: 61900, date: "2025-12-02",
+      v: { "탁도": "0.06", "잔류염소": "0.69", "pH": "7.1", "철": "0", "망간": "0", "경도": "79", "질산성질소": "1.5", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0.03", "과망간산칼륨소비량": "2.6", "총트리할로메탄": "0.038", "클로로포름": "0.033", "색도": "1", "증발잔류물": "128", "염소이온": "14.1", "황산이온": "16", "불소": "0", "붕소": "0.03", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.06, 0.09], "잔류염소": [0.56, 0.83], "pH": [6.7, 7.4] } },
+    { id: "hwaseong", name: "화성", addr: "경기도 화성시 효행구 매송면 천천리", src: "호소수", cap: 260000, date: "2025-12-03",
+      v: { "탁도": "0.05", "잔류염소": "0.80", "pH": "7.5", "철": "0", "망간": "0", "경도": "62", "질산성질소": "2.5", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "1.0", "총트리할로메탄": "0.011", "클로로포름": "0.007", "색도": "0", "증발잔류물": "139", "염소이온": "22.8", "황산이온": "15", "불소": "0", "붕소": "0.01", "세제": "0", "아연": "0.002", "동": "0" },
+      y: { "탁도": [0.04, 0.05], "잔류염소": [0.75, 0.9], "pH": [6.9, 7.5] } },
+    { id: "hwasun", name: "화순", addr: "", src: "호소수", cap: 100000, date: "2025-12-03",
+      v: { "탁도": "0.04", "잔류염소": "0.84", "pH": "7.3", "철": "0", "망간": "0", "경도": "26", "질산성질소": "0.4", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "2.3", "총트리할로메탄": "0.015", "클로로포름": "0.012", "색도": "0", "증발잔류물": "63", "염소이온": "9.0", "황산이온": "4", "불소": "0", "붕소": "0", "세제": "0", "아연": "0.004", "동": "0" },
+      y: { "탁도": [0.03, 0.08], "잔류염소": [0.52, 0.84], "pH": [6.8, 7.5] } },
+    { id: "hwangji", name: "황지", addr: "강원특별자치도 태백시 황지동", src: "호소수", cap: 70000, date: "2025-12-01",
+      v: { "탁도": "0.05", "잔류염소": "0.80", "pH": "7.4", "철": "0", "망간": "0", "경도": "75", "질산성질소": "3.2", "일반세균": "0", "총대장균군": "불검출", "냄새": "적합", "맛": "적합", "알루미늄": "0", "과망간산칼륨소비량": "0.8", "총트리할로메탄": "0.020", "클로로포름": "0.016", "색도": "0", "증발잔류물": "124", "염소이온": "17.0", "황산이온": "9", "불소": "0", "붕소": "0.02", "세제": "0", "아연": "0", "동": "0" },
+      y: { "탁도": [0.05, 0.06], "잔류염소": [0.73, 0.95], "pH": [6.8, 7.4] } },
+  ];
+
+  // 대시보드에 표시하는 5개 항목 (lo=하한, hi=상한)
+  let MAIN_DEFS = [
+    { k: '철', u: 'mg/L', std: '기준 0.3 이하', lo: null, hi: 0.3 },
+    { k: '망간', u: 'mg/L', std: '기준 0.05 이하', lo: null, hi: 0.05 },
+    { k: '탁도', u: 'NTU', std: '기준 1 이하', lo: null, hi: 1 },
+    { k: '잔류염소', u: 'mg/L', std: '기준 0.2~4.0', lo: 0.2, hi: 4.0 },
+    { k: 'pH', u: '', std: '기준 5.8~8.5', lo: 5.8, hi: 8.5 }
+  ];
+  // '다른 검사 항목 보기'에 표시하는 항목
+  let EXTRA_DEFS = [
+    { k: '경도', u: 'mg/L', std: '기준 300 이하', lo: null, hi: 300 },
+    { k: '질산성질소', u: 'mg/L', std: '기준 10 이하', lo: null, hi: 10 },
+    { k: '일반세균', u: 'CFU/mL', std: '기준 100 이하', lo: null, hi: 100 },
+    { k: '총대장균군', u: '', std: '기준 불검출', text: true },
+    { k: '냄새', u: '', std: '기준 적합', text: true },
+    { k: '맛', u: '', std: '기준 적합', text: true },
+    { k: '알루미늄', u: 'mg/L', std: '기준 0.2 이하', lo: null, hi: 0.2 },
+    { k: '과망간산칼륨소비량', u: 'mg/L', std: '기준 10 이하', lo: null, hi: 10 },
+    { k: '총트리할로메탄', u: 'mg/L', std: '기준 0.1 이하', lo: null, hi: 0.1 },
+    { k: '클로로포름', u: 'mg/L', std: '기준 0.08 이하', lo: null, hi: 0.08 },
+    { k: '색도', u: '도', std: '기준 5 이하', lo: null, hi: 5 },
+    { k: '증발잔류물', u: 'mg/L', std: '기준 500 이하', lo: null, hi: 500 },
+    { k: '염소이온', u: 'mg/L', std: '기준 250 이하', lo: null, hi: 250 },
+    { k: '황산이온', u: 'mg/L', std: '기준 250 이하', lo: null, hi: 250 },
+    { k: '불소', u: 'mg/L', std: '기준 1.5 이하', lo: null, hi: 1.5 },
+    { k: '붕소', u: 'mg/L', std: '기준 1.0 이하', lo: null, hi: 1.0 },
+    { k: '세제', u: 'mg/L', std: '기준 0.5 이하', lo: null, hi: 0.5 },
+    { k: '아연', u: 'mg/L', std: '기준 3 이하', lo: null, hi: 3 },
+    { k: '동', u: 'mg/L', std: '기준 1 이하', lo: null, hi: 1 }
+  ];
+
+  function plantTitle(raw){
+    return /정수장$/.test(raw) ? raw.replace(/정수장$/, ' 정수장') : raw + ' 정수장';
+  }
+  function statOf(v, def){
+    if (def.text) return (v === '적합' || v === '불검출') ? 'ok' : 'bad';
+    let x = Number(v);
+    if (def.lo !== null && def.lo !== undefined && x < def.lo) return 'bad';
+    if (x > def.hi) return 'bad';
+    return 'ok';
+  }
+  // 막대 채움 비율(%) — 상한만 있으면 0~기준, 범위 기준이면 하한~상한 구간에서의 위치
+  function barPct(x, lo, hi){
+    let p = (lo === null) ? (x / hi) * 100 : ((x - lo) / (hi - lo)) * 100;
+    return Math.max(0, Math.min(100, Math.round(p)));
+  }
+  function fmtCap(n){
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function regionShort(addr){
+    let parts = String(addr || '').split(' ').filter(Boolean);
+    return parts.length >= 2 ? parts[1] : (parts[0] || '');
+  }
+  function buildDistricts(){
+    let out = {};
+    PLANT_ROWS.forEach(function(p){
+      let make = function(def, withPct){
+        let v = p.v[def.k];
+        let st = statOf(v, def);
+        let o = { k: def.k, v: v, u: def.u, std: def.std, st: st };
+        if (withPct){
+          o.pct = def.text ? (st === 'bad' ? 100 : 0) : barPct(Number(v), def.lo, def.hi);
+          o.note = st === 'bad' ? ((def.lo !== null && Number(v) < def.lo) ? '기준 미달' : '기준 초과') : '적합';
+        }
+        return o;
+      };
+      let items = MAIN_DEFS.map(function(def){ return make(def, true); });
+      let more = EXTRA_DEFS.map(function(def){ return make(def, false); });
+      let bad = items.concat(more).filter(function(it){ return it.st === 'bad'; }).map(function(it){ return it.k; });
+      let title = plantTitle(p.name);
+      out[p.id] = {
+        id: p.id, name: title, rawName: p.name,
+        plant: { name: title, addr: p.addr, src: p.src, cap: p.cap, date: p.date, month: PLANT_MONTH },
+        verdict: bad.length
+          ? { level: 'warn', text: '주의 — 기준을 벗어난 항목 있음 (' + bad.join('·') + ')' }
+          : { level: 'ok', text: '음용 가능 — 모든 항목 기준 내' },
+        items: items, more: more, bad: bad, year: p.y
+      };
+    });
+    return out;
+  }
+  let DISTRICTS = buildDistricts();
 
   let TASTE = [
     { v: '쇠맛', f: ['철', '망간'] },
@@ -640,13 +817,10 @@
     myDistrict: null,    // 주소 선택·설문을 진행한 '내 동네'
     search: '',
     searchChecked: false,
-    emptyDistrict: null,
     q1: null,
     answers: { taste: [], smell: [], color: [], other: '' },
     surveyError: null,
     diagnosis: null,
-    locateError: '',
-    locateNote: '',
     ddOpen: false       // 대시보드 동네 선택 드롭다운 열림 상태
   };
 
@@ -669,7 +843,7 @@
       let raw = window.localStorage && window.localStorage.getItem(SURVEY_KEY);
       if (!raw) return null;
       let s = JSON.parse(raw);
-      if (!s || !s.districtId || !DISTRICTS[s.districtId] || DISTRICTS[s.districtId].empty) return null;
+      if (!s || !s.districtId || !DISTRICTS[s.districtId]) return null;
       if (!s.answers || typeof s.answers !== 'object' || !s.savedAt) return null;
       return s;
     } catch (e) { return null; }
@@ -705,7 +879,6 @@
     };
     state.diagnosis = diagnose(d, state.q1 === '예' ? '예' : '아니오', state.answers);
     state.surveyError = null;
-    state.emptyDistrict = null;
     state.ddOpen = false;
     state.step = 3;
     chatLog = [];
@@ -757,25 +930,25 @@
     let title = matched.length ? ('유력 영향 인자: ' + matched.join('·')) : '측정값에서 일치하는 초과 항목 없음';
 
     if (matched.length){
-      lines.push('설문 응답(' + labels.join(', ') + ')과 이 지역 측정값의 기준 초과 항목(' + matched.join('·') + ')이 일치합니다.');
+      lines.push('설문 응답(' + labels.join(', ') + ')과 이 정수장 측정값의 기준 초과 항목(' + matched.join('·') + ')이 일치합니다.');
     }
     if (unmatched.length){
       if (matched.length){
-        lines.push(unmatched.join('·') + '은(는) 이 지역 측정값에서 기준 초과로 나타나지 않았습니다. 댁 내부 배관(노후 수도관)이나 일시적 요인일 수 있습니다.');
+        lines.push(unmatched.join('·') + '은(는) 이 정수장 측정값에서 기준 초과로 나타나지 않았습니다. 댁 내부 배관(노후 수도관)이나 일시적 요인일 수 있습니다.');
       } else {
-        lines.push('설문에서 고르신 항목(' + labels.join(', ') + ')의 영향 인자(' + factors.join('·') + ')는 이 지역 측정값에서 기준 초과로 나타나지 않았습니다. 댁 내부 배관(노후 수도관)이나 일시적 요인일 수 있습니다.');
+        lines.push('설문에서 고르신 항목(' + labels.join(', ') + ')의 영향 인자(' + factors.join('·') + ')는 이 정수장 법정검사 결과에서 기준을 넘지 않았습니다. 댁 내부 배관(노후 수도관)이나 일시적 요인일 수 있어요.');
       }
     }
     if (!matched.length && d.bad.length === 0){
-      lines.push('이 지역 측정값은 모든 항목이 기준 내입니다.');
+      lines.push('이 정수장 측정값은 모든 항목이 기준 내입니다.');
     }
-    lines.push('(가상 자료 기준 진단)');
+    lines.push('(2025년 12월 법정수질검사 결과 기준 진단)');
     return { cls: cls, title: title, lines: lines, factors: factors, matched: matched, labels: labels };
   }
 
   /* ---------------- 단계 표시 ---------------- */
   function stepsHtml(){
-    let names = ['문자', '지역 선택', '설문', '대시보드'];
+    let names = ['문자', '정수장 선택', '설문', '대시보드'];
     return '<div class="steps" aria-label="진행 단계">' + names.map(function(n, i){
       let cls = i < state.step ? 'done' : (i === state.step ? 'on' : '');
       return '<div class="st ' + cls + '"><span class="bar"></span><span>' + n + '</span></div>';
@@ -788,7 +961,7 @@
     let savedD = saved ? DISTRICTS[saved.districtId] : null;
     return stepsHtml() +
       '<div class="phone">' +
-        '<div class="phone-top">문자 메시지 · 가상</div>' +
+        '<div class="phone-top">문자 메시지 예시</div>' +
         '<div class="sms">' +
           '<div class="sms-from">한국수자원공사</div>' +
           '<p class="sms-msg"><b>“우리집 수질은 어느 정도일까?”</b><br>우리 동네 수돗물 수질을 확인해 보세요.<br>1분 설문 후 우리 동네 수질을 보여드립니다.</p>' +
@@ -799,9 +972,10 @@
           '<div class="rc-txt"><b>이어서 볼 수 있어요</b><span>' + esc(savedD.name) + ' 설문 결과가 저장되어 있어요.</span></div>' +
           '<button type="button" class="btn ghost sm" data-act="resume-survey">이어보기</button>' +
         '</div>' : '') +
-      '<p class="center mt12"><small>가상 문자입니다. 링크를 누르면 지역 선택으로 이동합니다.</small></p>';
+      '<p class="center mt12"><small>문자 메시지 예시입니다. 링크를 누르면 정수장 선택으로 이동합니다.</small></p>';
   }
 
+  /* 정수장 이름·소재지로 검색 (예: 고양, 성남, 수지, 경기도 남양주시) */
   function getSearchMatches(q){
     q = (q || '').trim();
     if (!q) return [];
@@ -809,7 +983,8 @@
     let res = [];
     Object.keys(DISTRICTS).forEach(function(id){
       let d = DISTRICTS[id];
-      if (d.name.indexOf(key) !== -1 || key.indexOf(d.name) !== -1 || d.name.replace('구', '') === key) res.push(d);
+      let hay = (d.rawName + ' ' + d.name + ' ' + d.plant.addr).replace(/\s+/g, '');
+      if (hay.indexOf(key) !== -1) res.push(d);
     });
     return res;
   }
@@ -817,67 +992,49 @@
   function renderStep1(){
     let q = state.search;
     let matches = state.searchChecked ? getSearchMatches(q) : null;
+    let total = Object.keys(DISTRICTS).length;
     let html = stepsHtml() +
-      '<h2>집 주소를 입력하거나<br>지도에서 지역을 고르세요</h2>' +
-      '<p><small>시/구 단위로 연결됩니다. 가상 지역 4곳: 한빛구 · 새봄구 · 맑은구 · 다솜구</small></p>' +
+      '<h2>정수장 이름이나 주소로<br>우리 동네 정수장을 찾아보세요</h2>' +
+      '<p><small>한국수자원공사가 운영하는 정수장 ' + total + '곳의 2025년 법정수질검사 결과입니다. 예: 고양, 성남, 수지</small></p>' +
       '<div class="addr-row">' +
-        '<input id="addrInput" type="search" placeholder="예: 한빛구 한빛로" value="' + esc(q) + '" autocomplete="off" enterkeyhint="search" aria-label="주소 검색">' +
+        '<input id="addrInput" type="search" placeholder="예: 고양, 성남, 경기도 남양주시" value="' + esc(q) + '" autocomplete="off" enterkeyhint="search" aria-label="정수장 이름·주소 검색">' +
         '<button type="button" class="btn primary sm" style="width:auto" data-act="search">찾기</button>' +
-      '</div>' +
-      '<div class="locate-row"><button type="button" class="btn ghost" data-act="locate">현재 위치로 찾기</button></div>';
+      '</div>';
 
     if (state.searchChecked){
       if (matches.length === 0){
         html += '<div class="empty-box" role="status"><b>검색 결과가 없습니다</b>' +
           '입력한 검색어: “' + esc(q) + '”<br>' +
-          '가상 지역은 한빛구·새봄구·맑은구·다솜구 4곳입니다. 구 이름을 넣어 다시 검색하거나 지도에서 골라 주세요.' +
+          '한국수자원공사가 운영하는 정수장 ' + total + '곳만 안내해요. 정수장 이름(예: 고양, 성남, 수지)이나 소재지(예: 경기도 남양주시)로 다시 검색하거나 아래 목록에서 골라 주세요.' +
           '<div class="acts"><button type="button" class="btn light sm" data-act="clear-search">검색어 지우기</button></div>' +
         '</div>';
       } else {
+        let shown = matches.slice(0, 6);
         html += '<div class="result-list">';
-        matches.forEach(function(d){
-          if (d.empty){
-            html += '<div class="result-item"><span><b>' + esc(d.name) + '</b> · <small>자료 없음</small></span>' +
-              '<button type="button" class="btn light sm" data-pick="' + d.id + '">보기</button></div>';
-          } else {
-            html += '<div class="result-item"><span><b>' + esc(d.name) + '</b><br><small>' + esc(d.plant.name) + ' · 가상 자료 있음</small></span>' +
-              '<button type="button" class="btn primary sm" style="width:auto" data-pick="' + d.id + '">진행</button></div>';
-          }
+        shown.forEach(function(d){
+          html += '<div class="result-item"><span><b>' + esc(d.name) + '</b><br><small>' + esc(d.plant.addr || '소재지 정보 없음') + ' · ' + esc(d.plant.src) + '</small></span>' +
+            '<button type="button" class="btn primary sm" style="width:auto" data-pick="' + d.id + '">진행</button></div>';
         });
         html += '</div>';
+        if (matches.length > shown.length){
+          html += '<p><small>검색 결과가 ' + matches.length + '곳이라 앞의 ' + shown.length + '곳만 보여드려요. 검색어를 더 구체적으로 입력하거나 아래 목록에서 골라 주세요.</small></p>';
+        }
       }
     }
 
-    html += '<div class="mockmap" style="margin-top:10px">' +
-      '<div class="mockmap-top"><span>가상 지도 (시연용)</span><span>눌러서 선택</span></div>' +
-      '<div class="map-grid">' +
-        '<button type="button" class="district-btn" data-pick="hanbit"><span class="dn">한빛구</span><span class="dt">가상 자료 있음</span></button>' +
-        '<button type="button" class="district-btn" data-pick="saebom"><span class="dn">새봄구</span><span class="dt">가상 자료 있음</span></button>' +
-        '<button type="button" class="district-btn" data-pick="malgeun"><span class="dn">맑은구</span><span class="dt">가상 자료 있음</span></button>' +
-        '<button type="button" class="district-btn empty" data-pick="dasom"><span class="dn">다솜구</span><span class="dt">자료 없음</span></button>' +
+    html += '<div class="plant-picker" style="margin-top:10px">' +
+      '<div class="mockmap-top"><span>한국수자원공사 정수장 ' + total + '곳</span><span>눌러서 선택</span></div>' +
+      '<div class="plant-grid">' +
+        Object.keys(DISTRICTS).map(function(id){
+          let dd = DISTRICTS[id];
+          let rg = regionShort(dd.plant.addr);
+          return '<button type="button" class="district-btn" data-pick="' + id + '">' +
+            '<span class="dn">' + esc(dd.rawName) + '</span>' +
+            '<span class="dt">' + (rg ? esc(rg) : '소재지 미기재') + ' · ' + esc(dd.plant.src) + '</span></button>';
+        }).join('') +
       '</div>' +
     '</div>';
 
-    if (state.locateError){
-      html += '<div class="empty-box" role="status"><b>현재 위치를 확인할 수 없습니다</b>' +
-        esc(state.locateError) +
-        ' 브라우저 위치 권한을 허용했는지 확인하거나, 주소 검색·지도에서 지역을 골라 주세요. (시연용 가상 지역 매칭)' +
-        '<div class="acts">' +
-          '<button type="button" class="btn ghost sm" style="width:auto" data-pick="hanbit">한빛구</button>' +
-          '<button type="button" class="btn ghost sm" style="width:auto" data-pick="saebom">새봄구</button>' +
-          '<button type="button" class="btn ghost sm" style="width:auto" data-pick="malgeun">맑은구</button>' +
-        '</div></div>';
-    }
-    if (state.emptyDistrict){
-      let ed = DISTRICTS[state.emptyDistrict];
-      html += '<div class="empty-box" role="status"><b>' + esc(ed.name) + '는 아직 시연 자료가 없습니다.</b>' +
-        '이 지역의 수질 측정값·정수장·설문 집계가 준비되지 않았습니다. 다른 구를 골라 주세요.' +
-        '<div class="acts">' +
-          '<button type="button" class="btn ghost sm" style="width:auto" data-pick="hanbit">한빛구</button>' +
-          '<button type="button" class="btn ghost sm" style="width:auto" data-pick="saebom">새봄구</button>' +
-          '<button type="button" class="btn ghost sm" style="width:auto" data-pick="malgeun">맑은구</button>' +
-        '</div></div>';
-    }
     html += '<div class="stepnav"><button type="button" class="btn light sm" data-act="prev">← 이전</button></div>';
     return html;
   }
@@ -897,8 +1054,7 @@
     let d = DISTRICTS[state.district];
     let qNum = state.q1 === '아니오' ? 2 : 1;
     let html = stepsHtml() +
-      (state.locateNote ? '<div class="locate-note">' + esc(state.locateNote) + '</div>' : '') +
-      '<p class="center" style="margin-top:0"><small>선택한 지역: <b>' + esc(d.name) + '</b> · 관할 ' + esc(d.plant.name) + '</small></p>' +
+      '<p class="center" style="margin-top:0"><small>선택한 정수장: <b>' + esc(d.name) + '</b>' + (d.plant.addr ? ' · ' + esc(d.plant.addr) : '') + '</small></p>' +
       '<div class="qcard">' +
         '<div class="qcount">문항 ' + qNum + ' / 2</div>' +
         '<div class="qno">설문 1 / 2</div>' +
@@ -933,21 +1089,6 @@
     return html;
   }
 
-  function pinMapSvg(d){
-    return '<svg class="pinmap" viewBox="0 0 360 170" role="img" aria-label="내 집과 관할 정수장 위치 (가상)">' +
-      '<rect x="0" y="0" width="360" height="170" rx="10" style="fill:var(--map-bg)"/>' +
-      '<path d="M20 132 C 90 100, 150 140, 220 100 S 320 70, 345 88" style="stroke:var(--map-water)" stroke-width="10" fill="none" stroke-linecap="round"/>' +
-      '<path d="M-5 50 L 365 30" style="stroke:var(--map-road)" stroke-width="8" fill="none"/>' +
-      '<line x1="110" y1="112" x2="252" y2="62" style="stroke:var(--map-line)" stroke-width="1.5" stroke-dasharray="5 5"/>' +
-      '<circle cx="110" cy="112" r="9" style="fill:var(--map-home)"/><circle cx="110" cy="112" r="3.5" fill="#fff"/>' +
-      '<text x="110" y="138" text-anchor="middle" font-size="11" style="fill:var(--map-label)">내 집</text>' +
-      '<rect x="242" y="48" width="20" height="20" rx="4" style="fill:var(--map-plant)"/>' +
-      '<text x="252" y="62" text-anchor="middle" font-size="10" fill="#fff">정</text>' +
-      '<text x="252" y="84" text-anchor="middle" font-size="10.5" style="fill:var(--map-label)">' + esc(d.plant.name) + '</text>' +
-      '<text x="252" y="98" text-anchor="middle" font-size="10" style="fill:var(--map-sub)">' + esc(d.plant.dist) + '</text>' +
-    '</svg>';
-  }
-
   /* 다른 동네 보기: 설문하지 않은 동네는 측정값 기준 요약 진단을 보여 줍니다 */
   function measureDiagnosis(d, myName){
     if (d.bad.length){
@@ -966,7 +1107,7 @@
     return {
       cls: 'muted',
       title: '측정값 기준 — 기준 초과 없음',
-      lines: ['모든 항목이 기준 내예요(가상 판정).',
+      lines: ['모든 항목이 기준 내예요.',
         '설문은 ' + (myName || '내 동네') + ' 기준으로 진행되어 이 동네에는 설문 기반 원인 진단이 적용되지 않습니다.']
     };
   }
@@ -986,15 +1127,10 @@
         '<span class="ic" aria-hidden="true">🌐</span> 동네 선택 <span class="chev" aria-hidden="true">▾</span>' +
       '</button>';
     if (open){
-      html += '<div class="dselect-menu" id="districtMenu" role="listbox" aria-label="다른 동네 대시보드 보기" tabindex="-1">' +
-        '<div class="dselect-note">다른 동네도 확인해 보세요 (가상 자료)</div>';
+      html += '<div class="dselect-menu" id="districtMenu" role="listbox" aria-label="다른 정수장 대시보드 보기" tabindex="-1">' +
+        '<div class="dselect-note">다른 정수장도 확인해 보세요 (한국수자원공사 ' + Object.keys(DISTRICTS).length + '곳)</div>';
       Object.keys(DISTRICTS).forEach(function(id){
         let dd = DISTRICTS[id];
-        if (dd.empty){
-          html += '<button type="button" role="option" aria-selected="false" aria-disabled="true" class="dopt" disabled>' +
-            esc(dd.name) + '<span class="dt">자료 없음</span></button>';
-          return;
-        }
         let on = (id === d.id);
         html += '<button type="button" role="option" aria-selected="' + on + '" class="dopt' + (on ? ' on' : '') + '" data-view="' + id + '">' +
           esc(dd.name) + (id === state.myDistrict ? '<span class="dt">내 동네</span>' : '') + '</button>';
@@ -1007,7 +1143,7 @@
 
   function switchDistrict(id){
     let dd = DISTRICTS[id];
-    if (!dd || dd.empty || id === state.district) { state.ddOpen = false; render(); return; }
+    if (!dd || id === state.district) { state.ddOpen = false; render(); return; }
     state.district = id;
     state.ddOpen = false;
     chatLog = [];
@@ -1029,13 +1165,13 @@
     for (let si = 1; si <= 5; si++) starsHtml += (si <= score ? '★' : '<span class="off">★</span>');
     let html = stepsHtml() +
       '<div class="dash-head">' +
-        '<div class="where">' + (isMine ? '내 동네' : '다른 동네') + ' · 가상 주소 "' + esc(d.name) + '"</div>' +
+        '<div class="where">' + (isMine ? '내 동네' : '다른 동네') + ' · 한국수자원공사 정수장</div>' +
         '<h2>' + esc(d.name) + '</h2>' +
-        '<div class="where">관할 ' + esc(d.plant.name) + ' · ' + esc(d.plant.dist) + '</div>' +
+        '<div class="where">취수원 ' + esc(d.plant.src) + ' · 2025년 12월 법정수질검사</div>' +
+        districtSelectHtml(d) +
       '</div>' +
-      districtSelectHtml(d) +
       '<div class="score-box" role="group" aria-label="종합점수 별 다섯 개 만점 중 ' + score + '개">' +
-        '<div><div class="sl">종합점수</div><div class="stars" aria-hidden="true">' + starsHtml + '</div></div>' +
+        '<div class="sleft"><div class="sl">종합점수</div><div class="stars" aria-hidden="true">' + starsHtml + '</div></div>' +
         '<div class="sv">' + score + ' / 5</div>' +
       '</div>' +
       '<div class="verdict ' + d.verdict.level + '">' + esc(d.verdict.text) + '</div>' +
@@ -1043,19 +1179,21 @@
         '<h3 class="rc-title">수질 측정 결과</h3>' +
         '<div class="rc-cols"><span>항목 및 측정값</span><span>기준 대비 상태</span></div>' +
         '<details class="rc-guide"><summary>기준이란?</summary><div class="rc-guide-body">' +
-          '기준은 환경부 「먹는물 수질기준」을 참고한 가상 안내예요. 기준 이하이면 적합, 기준을 넘으면 주의가 필요해요. ' +
-          '지오스민처럼 냄새로 느낄 수 있는 항목의 ‘참고 역치’는 법적 기준이 아닌 냄새 감지 참고값이에요. ' +
-          '실제 수돗물 수치는 관할 지자체 수도사업소에 문의해 주세요.' +
+          '기준은 환경부 「먹는물 수질기준」이에요. 기준 이하이면 적합, 기준을 넘으면 주의가 필요해요. ' +
+          '잔류염소·pH처럼 범위 기준이 있는 항목은 위아래 한도를 벗어나면 주의가 필요해요. ' +
+          '수치는 한국수자원공사 정수장에서 채수한 2025년 12월 법정수질검사 결과예요. 댁 수도꼭지의 실제 수치는 관할 지자체 수도사업소에 문의해 주세요.' +
         '</div></details>' +
         d.items.map(function(it){
           return '<div class="rrow ' + (it.st === 'bad' ? 'bad' : 'ok') + '">' +
-            '<div class="rrow-top">' +
-              '<span class="rk-name">' + esc(it.k) + '</span>' +
-              '<span class="rk-val">' + esc(it.v) + (it.u ? '<small>' + esc(it.u) + '</small>' : '') + '</span>' +
+            '<div class="rmain">' +
+              '<div class="rrow-top">' +
+                '<span class="rk-name">' + esc(it.k) + '</span>' +
+                '<span class="rk-std">' + esc(it.std) + '</span>' +
+              '</div>' +
+              '<div class="rbar" aria-hidden="true"><i style="width:' + it.pct + '%"></i></div>' +
             '</div>' +
-            '<div class="rbar" aria-hidden="true"><i style="width:' + it.pct + '%"></i></div>' +
-            '<div class="rrow-bot">' +
-              '<span class="rk-std">' + esc(it.std) + '</span>' +
+            '<div class="rside">' +
+              '<span class="rk-val">' + esc(it.v) + (it.u ? '<small>' + esc(it.u) + '</small>' : '') + '</span>' +
               '<span class="rpill ' + (it.st === 'bad' ? 'bad' : 'ok') + '">' + esc(it.note) + '</span>' +
             '</div>' +
           '</div>';
@@ -1065,27 +1203,39 @@
         dg.lines.map(function(l){ return '<div>' + esc(l) + '</div>'; }).join('') +
       '</div>' +
       '<div class="report-card">' +
-        '<span class="rk">민원 연계</span>' +
-        '<b class="rt">불편이 계속되면 민원을 바로 신청해 보세요</b>' +
+        '<div class="rhead"><span class="rk">민원 연계</span><b class="rt">불편이 계속되면 민원을 바로 신청해 보세요</b></div>' +
         '<span class="rd">' + (d.bad.length
-          ? '기준 초과 항목(' + esc(d.bad.join('·')) + ')이 표시된 가상 결과예요. 실제 수돗물에서 냄새·맛·색·녹물 등 불편이 계속되면 민원을 신청해 보세요.'
-          : '모든 항목이 기준 내인 가상 결과예요. 실제 수돗물에서 냄새·녹물 등 불편이 있으면 민원을 신청해 보세요.') +
-          ' K-water 온라인 민원 신청 페이지로 이동합니다.</span>' +
+          ? '이 정수장은 기준을 벗어난 항목(' + esc(d.bad.join('·')) + ')이 있는 결과예요.'
+          : '이 정수장은 모든 항목이 기준 내인 결과예요.') +
+          ' 실제 수돗물에서 냄새·맛·색·녹물 등 불편이 계속되면 민원을 신청해 보세요.</span>' +
         '<a class="rbtn" href="https://www.kwater.or.kr/cust/sub02/sub01/infoPage.do?s_mid=699" target="_blank" rel="noopener noreferrer">K-water 민원 신청 바로가기 → <small>(새 창)</small></a>' +
         '<span class="rnote">K-water 고객센터 1577-0600 · 외부 사이트로 연결됩니다</span>' +
       '</div>' +
-      pinMapSvg(d) +
       '<div class="plantcard">' +
-        '<div class="pk">관할 정수장</div>' +
+        '<div class="pk">정수장 정보</div>' +
         '<div class="pv">' + esc(d.plant.name) + '</div>' +
-        '<div class="pd">' + esc(d.plant.addr) + '<br>선택 지역 중심에서 ' + esc(d.plant.dist) + '<br><small>가상 위치 · 실제 지도 아님</small></div>' +
+        '<div class="pd">' + (d.plant.addr ? esc(d.plant.addr) : '소재지 정보 없음') +
+          '<br>취수원 ' + esc(d.plant.src) + ' · 시설용량 ' + fmtCap(d.plant.cap) + '㎥/일' +
+          '<br><small>2025년 12월 검사 · 채수일 ' + esc(d.plant.date) + ' · 2025년 12회 법정검사</small></div>' +
+        extraItemsHtml(d) +
       '</div>' +
-      (isMine ? '<div class="stepnav"><button type="button" class="btn light sm" data-act="prev">← 이전</button></div>' : '') +
       '<div class="dash-acts">' +
+        (isMine ? '<button type="button" class="btn light sm" data-act="prev">← 이전</button>' : '') +
         '<button type="button" class="btn ghost" data-act="restart">← 다른 주소로 다시 하기</button>' +
       '</div>' +
-      '<p class="footnote">수치·판정·진단은 시연용 가상 자료이며 실제 수질 안내가 아닙니다. 기준값은 먹는물 수질기준을 참고했습니다.</p>';
+      '<p class="footnote">수치는 한국수자원공사 「법정수질검사 결과(먹는물 정수장)」 2025년 자료(공공데이터포털)이며, 댁 수도꼭지 수질과 다를 수 있습니다. 기준은 환경부 먹는물 수질기준입니다.</p>';
     return html;
+  }
+
+  /* 정수장 정보 카드 안 '다른 검사 항목 보기' (접었다 펼침) */
+  function extraItemsHtml(d){
+    return '<details class="more-items"><summary>다른 검사 항목 보기 (' + d.more.length + '개)</summary><div class="more-list">' +
+      d.more.map(function(it){
+        return '<div class="mrow"><span class="mk">' + esc(it.k) + '<small>' + esc(it.std) + '</small></span>' +
+          '<span class="mv">' + esc(it.v) + (it.u ? ' ' + esc(it.u) : '') + '</span>' +
+          '<span class="rpill ' + (it.st === 'bad' ? 'bad' : 'ok') + '">' + (it.st === 'bad' ? '주의' : '적합') + '</span></div>';
+      }).join('') +
+    '</div></details>';
   }
 
   /* ---------------- 렌더 ---------------- */
@@ -1099,7 +1249,7 @@
   }
   function stepAnnouncement(){
     if (state.step === 0) return '첫 화면입니다. 우리집 수질 확인하기 버튼을 누르면 시작합니다.';
-    if (state.step === 1) return '지역 선택 단계입니다. 집 주소를 입력하거나 지도에서 지역을 고르세요.';
+    if (state.step === 1) return '정수장 선택 단계입니다. 정수장 이름이나 주소로 검색하거나 목록에서 골라 주세요.';
     if (state.step === 2){
       return state.q1 === '아니오'
         ? '설문 2단계입니다. 맛·냄새·색깔에서 해당하는 항목을 골라 주세요.'
@@ -1107,7 +1257,7 @@
     }
     let dd = DISTRICTS[state.district];
     if (!dd) return '수질 대시보드입니다.';
-    return dd.name + ' 수질 대시보드입니다. ' + dd.verdict.text.replace(/ \(가상 판정\)/, '') +
+    return dd.name + ' 대시보드입니다. ' + dd.verdict.text +
       '. 기준 초과 항목: ' + (dd.bad.length ? dd.bad.join(', ') : '없음');
   }
   function render(){
@@ -1138,11 +1288,8 @@
     state.answers = { taste: [], smell: [], color: [], other: '' };
     state.surveyError = null;
     state.diagnosis = null;
-    state.emptyDistrict = null;
     state.search = '';
     state.searchChecked = false;
-    state.locateError = '';
-    state.locateNote = '';
     state.ddOpen = false;
     render();
   }
@@ -1150,60 +1297,16 @@
   function pickDistrict(id){
     let d = DISTRICTS[id];
     if (!d) return;
-    if (d.empty){
-      state.emptyDistrict = id;
-      state.locateError = '';
-      render();
-      return;
-    }
     chatLog = [];
     state.district = id;
     state.myDistrict = id;
-    state.emptyDistrict = null;
     state.q1 = null;
     state.answers = { taste: [], smell: [], color: [], other: '' };
     state.surveyError = null;
     state.diagnosis = null;
-    state.locateError = '';
-    state.locateNote = '';
     state.step = 2;
     render();
     window.scrollTo(0, 0);
-  }
-
-  function locateMe(btn){
-    state.locateError = '';
-    if (!navigator.geolocation){
-      state.locateError = '이 브라우저에서는 위치 기능을 사용할 수 없습니다.';
-      render();
-      return;
-    }
-    if (btn){
-      btn.disabled = true;
-      btn.textContent = '현재 위치 확인 중…';
-    }
-    navigator.geolocation.getCurrentPosition(function(pos){
-      let lat = pos.coords.latitude, lng = pos.coords.longitude;
-      // 시연용 가상 지역 중심 좌표
-      let centers = [
-        { id: 'hanbit', lat: 37.5665, lng: 126.9780 },
-        { id: 'saebom', lat: 37.4979, lng: 127.0276 },
-        { id: 'malgeun', lat: 37.6420, lng: 126.9180 }
-      ];
-      let best = centers[0], bestDist = Infinity;
-      centers.forEach(function(c){
-        let dLat = lat - c.lat, dLng = lng - c.lng;
-        let dist = dLat * dLat + dLng * dLng;
-        if (dist < bestDist){ bestDist = dist; best = c; }
-      });
-      pickDistrict(best.id);
-      state.locateNote = '현재 위치 기준으로 가장 가까운 가상 지역(' + DISTRICTS[best.id].name + ')에 연결했습니다.';
-      render();
-    }, function(err){
-      let msg = (err && err.code === 1) ? '위치 권한이 거부되었습니다.' : '위치 정보를 가져오지 못했습니다.';
-      state.locateError = msg;
-      render();
-    }, { timeout: 8000, maximumAge: 60000 });
   }
 
   function finishSurvey(satisfied){
@@ -1234,8 +1337,6 @@
   function goPrev(){
     if (state.step === 1){
       state.step = 0;
-      state.emptyDistrict = null;
-      state.locateError = '';
       state.searchChecked = false;
       render();
       window.scrollTo(0, 0);
@@ -1261,12 +1362,11 @@
     let t = ev.target.closest ? ev.target.closest('button') : null;
     if (!t) return;
     let act = t.getAttribute('data-act');
-    if (act === 'open-link'){ state.step = 1; state.locateError = ''; render(); return; }
+    if (act === 'open-link'){ state.step = 1; render(); return; }
     if (act === 'search'){
       let input = document.getElementById('addrInput');
       state.search = input ? input.value : '';
       state.searchChecked = true;
-      state.locateError = '';
       render();
       let i2 = document.getElementById('addrInput');
       if (i2) i2.focus();
@@ -1316,12 +1416,7 @@
       return;
     }
     if (act === 'prev'){ goPrev(); return; }
-    if (act === 'locate'){ locateMe(t); return; }
     if (act === 'submit-survey'){ submitDetail(); return; }
-    if (act === 'back-to-district'){
-      state.step = 1; state.q1 = null; state.surveyError = null; state.diagnosis = null;
-      render(); window.scrollTo(0, 0); return;
-    }
     if (act === 'resume-survey'){ resumeSurvey(); return; }
     if (act === 'restart'){ resetToStart(); window.scrollTo(0, 0); return; }
   });
@@ -1394,7 +1489,7 @@
     }
   });
 
-  /* ================= 대시보드 챗봇 (규칙 기반 · 가상 자료) ================= */
+  /* ================= 대시보드 챗봇 (규칙 기반 · 법정수질검사 결과) ================= */
   let chatFab = document.getElementById('chatFab');
   let chatPanel = document.getElementById('chatPanel');
   let chatMsgs = document.getElementById('chatMsgs');
@@ -1422,7 +1517,7 @@
   }
   function itemText(d, k){
     let it = itemOf(d, k);
-    if (!it) return k + ' 항목은 이 지역 자료에 없어요';
+    if (!it) return k + ' 항목은 이 정수장 법정검사 항목에 없어요';
     return it.k + ' ' + it.v + (it.u ? ' ' + it.u : '') + ' (' + it.std + ', ' + it.note + ')';
   }
   function hasWord(t, words){
@@ -1439,15 +1534,15 @@
         return '알겠어요. 처음 화면(문자)으로 돌아갈게요. 「우리집 수질 확인하기」를 눌러 지역을 고르고 설문을 다시 진행해 주세요.';
       }
       if (hasWord(t0, ['안녕', '하이', 'hello', '반가'])){
-        return '안녕하세요! 우리집 수질 도우미예요. 수돗물 수질에 대해 궁금한 걸 물어보세요.\n주소로 지역을 고르고 설문을 마치면 우리 동네 수치도 함께 안내해 드려요.';
+        return '안녕하세요! 우리집 수질 도우미예요. 수돗물 수질에 대해 궁금한 걸 물어보세요.\n정수장을 고르고 설문을 마치면 우리 동네 수치도 함께 안내해 드려요.';
       }
       if (hasWord(t0, ['고마', '감사', 'thanks', 'thank'])){
         return '도움이 되었다니 다행이에요. 궁금한 게 더 있으면 언제든 물어보세요.';
       }
       if (hasWord(t0, ['정수장', '어디', '위치', '우리동네', '우리지역'])){
-        return '아직 지역을 선택하지 않아서 우리 동네 정수장은 안내할 수 없어요.\n첫 화면의 「우리집 수질 확인하기」를 눌러 주소나 지도로 지역을 골라 주세요.';
+        return '아직 정수장을 선택하지 않아서 우리 동네 정수장은 안내할 수 없어요.\n첫 화면의 「우리집 수질 확인하기」를 눌러 정수장 이름이나 주소로 정수장을 골라 주세요.';
       }
-      return '아직 지역을 선택하지 않아서 우리 동네 수치에 대한 안내는 어려워요.\n첫 화면의 「우리집 수질 확인하기」를 눌러 지역을 고르면 우리 동네 수질을 확인할 수 있어요.';
+      return '아직 정수장을 선택하지 않아서 우리 동네 수치에 대한 안내는 어려워요.\n첫 화면의 「우리집 수질 확인하기」를 눌러 정수장을 고르면 우리 동네 수질을 확인할 수 있어요.';
     }
     let dg = currentDiagnosis() || { title: '진단 없음', lines: [] };
     let t = q.replace(/\s+/g, '');
@@ -1468,11 +1563,11 @@
     // 음용 가능 여부
     if (hasWord(t, ['마셔', '먹어', '음용', '안전', '괜찮', '마실수'])){
       if (d.verdict.level === 'ok'){
-        return d.name + ' 측정값 기준으로는 ' + d.verdict.text.replace(/ \(가상 판정\)/, '') + ' 상태예요.\n' +
-          '모든 항목이 기준 내이지만, 댁 내부 배관 상태에 따라 맛·냄새가 달라질 수 있어요.';
+        return d.name + ' 법정수질검사 결과는 모든 항목이 기준 내예요(2025년 12월 검사).\n' +
+          '그래도 댁 수도꼭지 상태는 옥내 배관·저수조에 따라 달라질 수 있어 냄새·색·맛이 평소와 다르면 음용을 멈추고 관할 수도사업소에 확인해 보세요.';
       }
-      return d.name + '은(는) “' + d.verdict.text.replace(/ \(가상 판정\)/, '') + '” 판정이에요.\n' +
-        '기준 초과 항목: ' + badTxt + '\n' +
+      return d.name + '은(는) ' + d.verdict.text + ' 판정이에요.\n' +
+        '기준을 벗어난 항목: ' + badTxt + '\n' +
         '물을 끓여 마시거나, 수돗물 이상이 계속되면 관할 정수장·상수도 문의처에 확인해 보세요.';
     }
     // 쇠맛/녹물/철/망간/변색
@@ -1502,10 +1597,10 @@
     }
     // 정수장 위치
     if (hasWord(t, ['정수장', '어디', '위치', '거리', '주소'])){
-      return d.name + ' 관할 정수장은 ' + d.plant.name + '이에요.\n' +
-        '· 선택 지역 중심에서 약 ' + d.plant.dist + '\n' +
-        '· 주소: ' + d.plant.addr + '\n' +
-        '지도 탭에서 내 집과 정수장 위치를 함께 볼 수 있어요. (가상 위치)';
+      return d.name + ' 정보예요.\n' +
+        '· 소재지: ' + (d.plant.addr || '자료에 미기재') + '\n' +
+        '· 취수원: ' + d.plant.src + ' · 시설용량: ' + fmtCap(d.plant.cap) + '㎥/일\n' +
+        '· 2025년 12월 법정수질검사 결과 (2025년 12회 검사)';
     }
     // 설문 결과/진단
     if (hasWord(t, ['진단', '원인', '결과', '영향인자'])){
@@ -1513,10 +1608,11 @@
     }
     // 수치 기준
     if (hasWord(t, ['기준', '수치', '항목', '측정', 'ph', '탁도', '잔류염소', '수질'])){
-      return d.name + ' 가상 측정값이에요.\n' +
+      return d.name + ' 2025년 12월 법정수질검사 결과예요.\n' +
         d.items.map(function(it){
           return '· ' + it.k + ' ' + it.v + (it.u ? ' ' + it.u : '') + ' — ' + it.std + ' (' + it.note + ')';
-        }).join('\n');
+        }).join('\n') +
+        '\n그 밖의 검사 항목은 대시보드의 「다른 검사 항목 보기」에서 확인할 수 있어요.';
     }
     // 다른 지역/주소 변경
     if (hasWord(t, ['다른지역', '다른주소', '지역변경', '바꾸'])){
@@ -1528,7 +1624,7 @@
 
   function chatRender(){
     let d = DISTRICTS[state.district];
-    chatWho.textContent = (d ? d.name + ' 자료 기준 · ' : '수질 지식 기준 · ') + '가상 자료 · 시연용';
+    chatWho.textContent = d ? d.name + ' 법정검사 결과 기준' : '수질 지식 기준';
     chatMsgs.innerHTML = chatLog.map(function(m){
       let srcLine = '';
       if (m.who === 'bot' && m.sources && m.sources.length){
@@ -1539,7 +1635,7 @@
       let retryLine = (m.who === 'bot' && m.retry)
         ? '<button type="button" class="msg-retry" data-act="chat-retry">다시 시도</button>' : '';
       return '<div class="msg ' + m.who + '">' + esc(m.text) + srcLine + retryLine +
-        (m.who === 'bot' ? '<span class="note">가상 자료 기준 안내 · 실제 수질 판정 아님</span>' : '') +
+        (m.who === 'bot' ? '<span class="note">정수장 법정수질검사 결과 기준 · 댁 수도꼭지 수질과 다를 수 있음</span>' : '') +
       '</div>';
     }).join('');
     chatQuick.innerHTML = QUICK_REPLIES.map(function(q){
@@ -1570,7 +1666,7 @@
         who: 'bot',
         text: '안녕하세요, 우리집 수질 도우미예요. 수돗물 수질이 궁금한 걸 물어보세요.\n' +
           '· 기준·냄새·녹물·무료 수질검사 같은 일반 안내를 해드려요.\n' +
-          '· 주소로 지역을 고르고 설문을 마치면 우리 동네 수치도 함께 안내해 드려요.'
+          '· 정수장을 고르고 설문을 마치면 우리 동네 수치도 함께 안내해 드려요.'
       });
     }
     chatRender();
@@ -1582,23 +1678,28 @@
   function buildSystemPrompt(){
     let d = DISTRICTS[state.district];
     if (!d) return [
-      '너는 “우리집 수질 도우미” 챗봇이다. 아직 주소(지역)가 선택되지 않은 첫 화면에서 대화하고 있다.',
-      '수질 기준·원인·대처법·제도 같은 일반 안내는 서버가 덧붙이는 [참고 근거]로 답한다. 선택된 지역 데이터는 없다.',
-      '우리 동네 측정값·정수장·판정처럼 지역 정보가 필요한 질문에는 첫 화면의 「우리집 수질 확인하기」를 눌러 주소나 지도로 지역을 고르면 확인할 수 있다고 안내한다.',
-      '모든 수치는 시연용 가상 자료 기준이며 실제 수질 판정이 아니다.'
+      '너는 “우리집 수질 도우미” 챗봇이다. 아직 정수장이 선택되지 않은 첫 화면에서 대화하고 있다.',
+      '수질 기준·원인·대처법·제도 같은 일반 안내는 서버가 덧붙이는 [참고 근거]로 답한다. 선택된 정수장 데이터는 없다.',
+      '우리 동네 측정값·정수장·판정처럼 정수장 정보가 필요한 질문에는 첫 화면의 「우리집 수질 확인하기」를 눌러 정수장 이름이나 주소로 정수장을 고르면 확인할 수 있다고 안내한다.',
+      '이 사이트의 수치는 한국수자원공사가 운영하는 정수장의 2025년 법정수질검사 결과이며, 댁 수도꼭지 수질과 다를 수 있다.'
     ].join('\n');
     let dg = currentDiagnosis() || {};
     let items = d.items.map(function(it){
       return it.k + ' ' + it.v + (it.u ? ' ' + it.u : '') + ' (' + it.std + ', ' + it.note + ')';
     }).join('; ');
+    let more = d.more.map(function(it){
+      return it.k + ' ' + it.v + (it.u ? ' ' + it.u : '') + (it.st === 'bad' ? ' (주의)' : '');
+    }).join('; ');
     let lines = [
-      '너는 “우리집 수질 도우미” 챗봇이다. 모든 수치는 시연용 가상 자료 기준이며 실제 수질 판정이 아니다.',
-      '아래는 현재 대시보드의 지역 데이터다. 수질 지식 근거와 답변 규칙은 서버가 [참고 근거] 블록과 함께 덧붙인다.',
-      '현재 지역: ' + d.name,
+      '너는 “우리집 수질 도우미” 챗봇이다. 이 사이트의 수치는 한국수자원공사가 운영하는 정수장의 2025년 법정수질검사 결과(정수장에서 채수)이며, 댁 수도꼭지 수질과 다를 수 있다.',
+      '아래는 현재 대시보드의 정수장 데이터다. 수질 지식 근거와 답변 규칙은 서버가 [참고 근거] 블록과 함께 덧붙인다.',
+      '현재 정수장: ' + d.name,
+      '소재지: ' + (d.plant.addr || '자료에 미기재') + ' · 취수원: ' + d.plant.src + ' · 시설용량: ' + fmtCap(d.plant.cap) + '㎥/일',
+      '검사 시기: ' + PLANT_MONTH + ' (채수일 ' + d.plant.date + ')',
       '종합 판정: ' + d.verdict.text,
       '기준 초과 항목: ' + (d.bad.length ? d.bad.join(', ') : '없음'),
       '측정값: ' + items,
-      '관할 정수장: ' + d.plant.name + ' (선택 지역 중심에서 ' + d.plant.dist + ', ' + d.plant.addr + ')'
+      '그 밖의 법정검사 항목: ' + more
     ];
     if (dg.title) lines.push('설문 기반 원인 진단: ' + dg.title + ' — ' + (dg.lines || []).join(' '));
     return lines.join('\n');
