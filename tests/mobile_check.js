@@ -90,9 +90,14 @@ check("GPS '현 위치로 찾기' 버튼 (지역 찾기 아래) + 위치 권한 
 check('가장 가까운 정수장 계산 (하버사인 distanceKm + nearestPlant)', /function distanceKm\(/.test(script) && /function nearestPlant\(/.test(script) && /state\.geo\.plantId/.test(script));
 check('정수장 선택 제목: "주소로 우리 동네 정수장을 찾아보세요"', /<h2>주소로<br>우리 동네 정수장을 찾아보세요<\/h2>/.test(script) && !/<h2>정수장 이름이나 주소로/.test(script));
 check('K-water 로고 원본 PNG 그대로 사용 (public/kwater-logo.png · 281×127 · 리사이즈/가공 없음)', fs.existsSync(FILES.logo) && (() => { const b = fs.readFileSync(FILES.logo); return b.length > 1000 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47 && b.readUInt32BE(16) === 281 && b.readUInt32BE(20) === 127; })());
-check('워터마크 <img>: appbar 안 · src=/public/kwater-logo.png · alt="" aria-hidden · 기본 hidden', /<div class="appbar">[\s\S]*?<img class="kwm" id="kwmLogo" src="\/public\/kwater-logo\.png" alt="" aria-hidden="true" width="80" height="36" hidden>[\s\S]*?<\/div>/.test(bodyPartial));
-check('워터마크 CSS: 오른쪽 정렬(space-between + margin-left:auto) · 80px · 클릭 통과 · hidden 시 숨김', /\.appbar\{[^}]*justify-content:space-between/.test(style) && /\.appbar \.kwm\{[^}]*width:80px[^}]*margin-left:auto[^}]*pointer-events:none/.test(style) && /\.appbar \.kwm\[hidden\]\{display:none\}/.test(style));
-check('워터마크 표시 범위: 1·2·3쪽(정수장 선택·설문·대시보드)에만 표시, 문자 예시(0)에서는 숨김', /kwmLogo\.hidden = \(state\.step === 0\)/.test(script) && /let kwmLogo = document\.getElementById\('kwmLogo'\)/.test(script));
+const kwmTag = (bodyPartial.match(/<img class="kwm"[^>]*>/) || [''])[0];
+check('워터마크 <img>: appbar 안 · src=/public/kwater-logo.png · alt="" aria-hidden · 항상 표시(hidden 없음)', /<div class="appbar">[\s\S]*?<img class="kwm" id="kwmLogo" src="\/public\/kwater-logo\.png" alt="" aria-hidden="true" width="80" height="36">[\s\S]*?<\/div>/.test(bodyPartial) && kwmTag !== '' && !/\shidden(\s|>)/.test(kwmTag));
+check('워터마크 CSS: 오른쪽 정렬(space-between + margin-left:auto) · 80px · 클릭 통과', /\.appbar\{[^}]*justify-content:space-between/.test(style) && /\.appbar \.kwm\{[^}]*width:80px[^}]*margin-left:auto[^}]*pointer-events:none/.test(style));
+check('워터마크 표시 범위: 모든 화면(문자·정수장 선택·설문·대시보드) — 화면별로 숨기지 않음', !/kwmLogo|kwm[^"']*\.hidden/.test(script) && /\.appbar \.kwm\[hidden\]/.test(style) === false);
+check('이름 변경: 브랜드 "물길" + 부제 "우리집에 오는 물" + 문서 제목', /<div class="brand">물길<small>우리집에 오는 물<\/small><\/div>/.test(bodyPartial) && /<title>물길 — 우리집에 오는 물<\/title>/.test(templateHtml) && /<h1 class="sr-only">물길 — /.test(bodyPartial));
+check('첫 화면 문구: "우리집에 오는 물을 믿고 먹을 수 있는가" + 「물길 확인하기」 버튼', /“우리집에 오는 물을 믿고 먹을 수 있는가”/.test(script) && /data-act="open-link">물길 확인하기 →<\/button>/.test(script));
+check('챗봇 이름 "물길 도우미" (패널 제목·인사·프롬프트)', /<b id="chatTitle">물길 도우미<\/b>/.test(bodyPartial) && /물길 도우미예요/.test(script) && /“물길 도우미” 챗봇이다/.test(script));
+check('기존 브랜드 문구 잔여 없음 ("우리집 수질" · "어느 정도일까")', !/우리집 수질/.test(bodyPartial + templateHtml + script) && !/어느 정도일까/.test(bodyPartial + templateHtml + script));
 check(':focus-visible 스타일 정의', /button:focus-visible/.test(style) && /\.dopt:focus-visible/.test(style));
 check('prefers-reduced-motion 대응', /prefers-reduced-motion/.test(style));
 

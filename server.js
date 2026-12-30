@@ -1,4 +1,4 @@
-// 우리집 수질 사이트 — Express 기반 Node.js 서버
+// 물길(우리집에 오는 물) 사이트 — Express 기반 Node.js 서버
 // 실행: npm start (= node server.js)  →  http://localhost:8000
 // 구조: views/(EJS 템플릿) · public/(CSS·브라우저 JS) · data/(정수장 데이터) · rag/(지식베이스)
 'use strict';
@@ -194,7 +194,7 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
 });
 
 app.listen(PORT, () => {
-  console.log('우리집 수질 사이트 실행 중 (Express + EJS)');
+  console.log('물길 사이트 실행 중 (Express + EJS)');
   console.log('  모바일(최신): http://localhost:' + PORT + '/mobile');
   console.log('  PC 첫 화면  : http://localhost:' + PORT + '/');
   console.log('  기획안      : http://localhost:' + PORT + '/plan');
