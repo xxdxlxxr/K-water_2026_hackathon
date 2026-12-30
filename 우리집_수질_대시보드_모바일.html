@@ -838,7 +838,6 @@
     var score = Math.max(0, 5 - exceed);
     var starsHtml = '';
     for (var si = 1; si <= 5; si++) starsHtml += (si <= score ? '★' : '<span class="off">★</span>');
-    var scoreNote = exceed > 0 ? ('기준 초과 ' + exceed + '개 · 1개당 별 −1') : '기준 초과 없음 · 만점';
     var html = stepsHtml() +
       '<div class="dash-head">' +
         '<div class="where">선택한 지역 · 가상 주소 "' + esc(d.name) + '"</div>' +
@@ -847,7 +846,7 @@
       '</div>' +
       '<div class="score-box" role="group" aria-label="종합점수 별 다섯 개 만점 중 ' + score + '개">' +
         '<div><div class="sl">종합점수</div><div class="stars" aria-hidden="true">' + starsHtml + '</div></div>' +
-        '<div class="sv">' + score + ' / 5<small>' + scoreNote + '</small></div>' +
+        '<div class="sv">' + score + ' / 5</div>' +
       '</div>' +
       '<div class="verdict ' + d.verdict.level + '">' + esc(d.verdict.text) + '</div>' +
       '<div class="cards">' +
