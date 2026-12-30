@@ -83,7 +83,10 @@ check('실데이터 내장: 한국수자원공사 정수장 · 2025년 법정수
 check('정수장 이름·소재지 검색 + 정수장 목록(.plant-grid)', /getSearchMatches/.test(script) && /class="plant-grid"/.test(script) && /class="plant-picker"/.test(script));
 check('정수장 정보 카드 + 다른 검사 항목 보기(<details class="more-items">)', /class="plantcard"/.test(script) && /<details class="more-items">/.test(script) && /extraItemsHtml\(/.test(script));
 check('가상 지역·가상 자료 문구 제거', !/가상|한빛구|새봄구|맑은구|다솜구/.test(html));
-check('가상 지도·현재 위치 찾기 기능 제거', !/geolocation|pinMapSvg|class="pinmap"|locateMe/.test(html));
+check('가상 지도(pinmap·가상 지역) 제거', !/pinMapSvg|class="pinmap"|한빛구|새봄구|맑은구|다솜구/.test(html));
+check('정수장 지도(Leaflet) + 핀 클릭 선택 + 현 위치 마커', /id="plantMap"/.test(script) && /L\.map\(/.test(script) && /L\.tileLayer\(/.test(script) && /L\.divIcon\(/.test(script) && /m\.on\('click', function\(\)\{ pickDistrict\(p\.id\); \}\)/.test(script) && /className: 'me-pin'/.test(script) && /me-label">현 위치/.test(script));
+check("GPS '현 위치로 찾기' 버튼 (지역 찾기 아래) + 위치 권한 오류 안내", /data-act="locate"/.test(script) && /navigator\.geolocation\.getCurrentPosition/.test(script) && /현 위치로 찾기/.test(script) && /위치 권한이 거부됐어요/.test(script) && /function locateMe\(/.test(script));
+check('가장 가까운 정수장 계산 (하버사인 distanceKm + nearestPlant)', /function distanceKm\(/.test(script) && /function nearestPlant\(/.test(script) && /state\.geo\.plantId/.test(script));
 check(':focus-visible 스타일 정의', /button:focus-visible/.test(style) && /\.dopt:focus-visible/.test(style));
 check('prefers-reduced-motion 대응', /prefers-reduced-motion/.test(style));
 
@@ -195,8 +198,11 @@ check("server.js: /mobile 은 res.render('mobile', …)", /res\.render\('mobile'
 check('server.js: 고정 무응답 문구(정확히) 포함', serverJs.indexOf(NO_INFO) !== -1);
 check('server.js: 답변 규칙 4 — 실데이터 고지 문구', serverJs.indexOf('한국수자원공사가 운영하는 정수장의 2025년 법정수질검사 결과(정수장 채수)이며 댁 수도꼭지 수질과 다를 수 있다') !== -1);
 check('server.js: API 키는 서버에서만 읽음 (클라이언트 노출 없음)', /process\.env\.SEIAX_API_KEY/.test(serverJs) && !/SEIAX_API_KEY|Bearer\s/i.test(script));
-check('data/plants.json: 정수장 39곳 · 2025-12 · 주 항목 5 · 추가 항목 19', Array.isArray(plantsData.rows) && plantsData.rows.length === 39 && plantsData.month === '2025-12' && plantsData.mainDefs.length === 5 && plantsData.extraDefs.length === 19);
+check('data/plants.json: 정수장 4곳(공주·금산·석성·천안) · 2025-12 · 주 항목 5 · 추가 항목 55', Array.isArray(plantsData.rows) && plantsData.rows.length === 4 && plantsData.month === '2025-12' && plantsData.mainDefs.length === 5 && plantsData.extraDefs.length === 55 && ['공주', '금산', '석성', '천안'].every(n => plantsData.rows.some(r => r.name === n)));
+check('data/plants.json: 정수장마다 좌표(lat·lng)·급수지역(area)·항목 60개', plantsData.rows.every(r => typeof r.lat === 'number' && typeof r.lng === 'number' && r.area && r.v && Object.keys(r.v).length === 60));
+check('data/plants.json: 주 항목 5개가 모든 정수장에 존재 (pH·잔류염소·탁도·철·망간)', plantsData.rows.every(r => plantsData.mainDefs.every(d => typeof r.v[d.k] === 'string')));
 check('data/plants.json: 정수장 id 중복 없음', new Set(plantsData.rows.map(r => r.id)).size === plantsData.rows.length);
+check('Leaflet 로컬 벤더: 템플릿 링크 + package.json 의존성 + server.js /vendor/leaflet 라우트', /\/vendor\/leaflet\/leaflet\.js/.test(templateHtml) && /\/vendor\/leaflet\/leaflet\.css/.test(templateHtml) && !!(pkg.dependencies && pkg.dependencies.leaflet) && /'\/vendor\/leaflet'/.test(serverJs));
 check('EJS 템플릿 렌더 성공 (include + 데이터 주입)', (() => {
   try {
     const out = require('ejs').render(templateHtml, { plants: plantsData }, { filename: FILES.template });

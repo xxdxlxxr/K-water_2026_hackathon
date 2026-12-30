@@ -2,19 +2,23 @@
   'use strict';
 
   /* ---------------- 정수장 법정수질검사 결과 (실제 자료) ----------------
-     출처: 한국수자원공사 「법정수질검사 결과(먹는물 정수장)」 2025년 1~12월 (공공데이터포털, 2025-12-31 기준 파일)
-     - 한국수자원공사가 운영하는 정수장 39곳, 2025년 12월 검사값(정수장에서 채수한 수돗물)
-     - 기준: 환경부 「먹는물 수질기준」. 기준을 벗어난 항목이 없으면 '적합'입니다. */
+     출처: kwater-water-quality-2025_rev2 (한국수자원공사 법정수질검사 결과 · 먹는물 정수장, 2025년 12월)
+     - 한국수자원공사가 운영하는 정수장 4곳(공주·금산·석성·천안), 2025년 12월 검사값(정수장에서 채수한 수돗물)
+     - 기준: 환경부 「먹는물 수질기준」(수돗물). 기준을 벗어난 항목이 없으면 '적합'입니다. */
   let PD = window.__PLANT_DATA__ || { month: '', rows: [], mainDefs: [], extraDefs: [] };
-  let PLANT_MONTH = PD.month;   // 최신 검사 연월 (파일 기준일 2025-12-31)
-  let PLANT_ROWS = PD.rows;     // 한국수자원공사(K-water) 정수장 39곳 · 2025년 12월 법정수질검사 결과
+  let PLANT_MONTH = PD.month;   // 최신 검사 연월
+  let PLANT_ROWS = PD.rows;     // 한국수자원공사(K-water) 정수장 4곳 · 2025년 12월 법정수질검사 결과
   let MAIN_DEFS = PD.mainDefs;  // 대시보드에 표시하는 5개 항목 (lo=하한, hi=상한)
   let EXTRA_DEFS = PD.extraDefs; // '다른 검사 항목 보기'에 표시하는 항목
 
   function plantTitle(raw){
     return /정수장$/.test(raw) ? raw.replace(/정수장$/, ' 정수장') : raw + ' 정수장';
   }
+  function isBlank(v){
+    return v === '' || v === null || v === undefined;
+  }
   function statOf(v, def){
+    if (isBlank(v)) return 'na';   // 검사 결과가 비어 있는 항목
     if (def.text) return (v === '적합' || v === '불검출') ? 'ok' : 'bad';
     let x = Number(v);
     if (def.lo !== null && def.lo !== undefined && x < def.lo) return 'bad';
@@ -37,12 +41,13 @@
     let out = {};
     PLANT_ROWS.forEach(function(p){
       let make = function(def, withPct){
-        let v = p.v[def.k];
-        let st = statOf(v, def);
+        let raw = p.v[def.k];
+        let st = statOf(raw, def);
+        let v = isBlank(raw) ? '–' : raw;
         let o = { k: def.k, v: v, u: def.u, std: def.std, st: st };
         if (withPct){
-          o.pct = def.text ? (st === 'bad' ? 100 : 0) : barPct(Number(v), def.lo, def.hi);
-          o.note = st === 'bad' ? ((def.lo !== null && Number(v) < def.lo) ? '기준 미달' : '기준 초과') : '적합';
+          o.pct = st === 'na' ? 0 : (def.text ? (st === 'bad' ? 100 : 0) : barPct(Number(raw), def.lo, def.hi));
+          o.note = st === 'na' ? '자료 없음' : (st === 'bad' ? ((def.lo !== null && Number(raw) < def.lo) ? '기준 미달' : '기준 초과') : '적합');
         }
         return o;
       };
@@ -52,11 +57,11 @@
       let title = plantTitle(p.name);
       out[p.id] = {
         id: p.id, name: title, rawName: p.name,
-        plant: { name: title, addr: p.addr, src: p.src, cap: p.cap, date: p.date, month: PLANT_MONTH },
+        plant: { name: title, addr: p.addr, area: p.area || '', src: p.src, cap: p.cap, date: p.date, month: PLANT_MONTH, lat: p.lat, lng: p.lng },
         verdict: bad.length
           ? { level: 'warn', text: '주의 — 기준을 벗어난 항목 있음 (' + bad.join('·') + ')' }
           : { level: 'ok', text: '음용 가능 — 모든 항목 기준 내' },
-        items: items, more: more, bad: bad, year: p.y
+        items: items, more: more, bad: bad
       };
     });
     return out;
@@ -94,6 +99,7 @@
     answers: { taste: [], smell: [], color: [], other: '' },
     surveyError: null,
     diagnosis: null,
+    geo: null,          // GPS '현 위치로 찾기' 결과 { ok, lat, lng, acc, plantId, distKm } 또는 { ok:false, msg }
     ddOpen: false       // 대시보드 동네 선택 드롭다운 열림 상태
   };
 
@@ -248,7 +254,7 @@
       '<p class="center mt12"><small>문자 메시지 예시입니다. 링크를 누르면 정수장 선택으로 이동합니다.</small></p>';
   }
 
-  /* 정수장 이름·소재지로 검색 (예: 고양, 성남, 수지, 경기도 남양주시) */
+  /* 정수장 이름·소재지·급수지역으로 검색 (예: 공주, 청양, 충청남도 부여군) */
   function getSearchMatches(q){
     q = (q || '').trim();
     if (!q) return [];
@@ -256,29 +262,143 @@
     let res = [];
     Object.keys(DISTRICTS).forEach(function(id){
       let d = DISTRICTS[id];
-      let hay = (d.rawName + ' ' + d.name + ' ' + d.plant.addr).replace(/\s+/g, '');
+      let hay = (d.rawName + ' ' + d.name + ' ' + d.plant.addr + ' ' + d.plant.area).replace(/\s+/g, '');
       if (hay.indexOf(key) !== -1) res.push(d);
     });
     return res;
+  }
+
+  /* ---------------- GPS '현 위치로 찾기' ---------------- */
+  function distanceKm(lat1, lng1, lat2, lng2){
+    let R = 6371, toRad = Math.PI / 180;
+    let dLat = (lat2 - lat1) * toRad, dLng = (lng2 - lng1) * toRad;
+    let a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+  function nearestPlant(lat, lng){
+    let best = null, bestD = Infinity;
+    PLANT_ROWS.forEach(function(p){
+      if (typeof p.lat !== 'number' || typeof p.lng !== 'number') return;
+      let d = distanceKm(lat, lng, p.lat, p.lng);
+      if (d < bestD){ bestD = d; best = p; }
+    });
+    return { plant: best, distKm: bestD };
+  }
+  function fmtDist(km){
+    return (km < 10 ? (Math.round(km * 10) / 10) : Math.round(km)) + 'km';
+  }
+  function locateMe(btn){
+    if (!navigator.geolocation){
+      state.geo = { ok: false, msg: '이 브라우저에서는 위치 기능을 사용할 수 없어요.' };
+      render();
+      return;
+    }
+    if (btn){ btn.disabled = true; btn.textContent = '현재 위치 확인 중…'; }
+    navigator.geolocation.getCurrentPosition(function(pos){
+      let lat = pos.coords.latitude, lng = pos.coords.longitude;
+      let near = nearestPlant(lat, lng);
+      if (!near.plant){
+        state.geo = { ok: false, msg: '가까운 정수장을 찾지 못했어요.' };
+      } else {
+        state.geo = { ok: true, lat: lat, lng: lng, acc: Math.round(pos.coords.accuracy || 0), plantId: near.plant.id, distKm: near.distKm };
+      }
+      render();
+    }, function(err){
+      let msg = '위치 정보를 가져오지 못했어요. 잠시 후 다시 시도해 주세요.';
+      if (err && err.code === 1) msg = '위치 권한이 거부됐어요. 브라우저 주소창의 위치 권한을 허용한 뒤 다시 눌러 주세요.';
+      else if (err && err.code === 2) msg = '현재 위치를 확인할 수 없어요. 실내에서는 GPS 신호가 약할 수 있어요.';
+      else if (err && err.code === 3) msg = '위치 확인 시간이 초과됐어요. 다시 시도해 주세요.';
+      state.geo = { ok: false, msg: msg };
+      render();
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  }
+
+  /* ---------------- 정수장 지도 (Leaflet + OpenStreetMap) ---------------- */
+  let plantMap = null;
+  function stopPlantMap(){
+    if (plantMap){ try { plantMap.remove(); } catch (e) { /* ignore */ } plantMap = null; }
+  }
+  function initPlantMap(){
+    stopPlantMap();
+    let el = document.getElementById('plantMap');
+    if (!el) return;
+    if (!window.L){
+      el.innerHTML = '<div class="map-fallback">지도를 불러오지 못했어요. 아래 「목록에서 고르기」에서 정수장을 골라 주세요.</div>';
+      let det = document.querySelector('.plant-list-toggle');
+      if (det) det.open = true;
+      return;
+    }
+    let map = L.map(el, { scrollWheelZoom: false, zoomControl: true });
+    plantMap = map;
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors'
+    }).addTo(map);
+    let bounds = L.latLngBounds([]);
+    PLANT_ROWS.forEach(function(p){
+      let dd = DISTRICTS[p.id];
+      if (!dd || typeof p.lat !== 'number') return;
+      let ll = [p.lat, p.lng];
+      bounds.extend(ll);
+      let icon = L.divIcon({
+        className: 'plant-pin',
+        html: '<span class="pin"><span class="pin-label">' + esc(dd.rawName) + '</span><span class="pin-dot" aria-hidden="true"></span></span>',
+        iconSize: [0, 0]
+      });
+      let m = L.marker(ll, { icon: icon, keyboard: true, title: dd.name + ' 선택', riseOnHover: true });
+      m.on('click', function(){ pickDistrict(p.id); });
+      // 핀 요소가 지도에 그려질 때 접근성 이름을 붙인다 (키보드 Tab + Enter로 선택 가능)
+      m.on('add', function(){
+        let mel = m.getElement();
+        if (mel) mel.setAttribute('aria-label', dd.name + ' 선택');
+      });
+      m.addTo(map);
+    });
+    if (state.geo && state.geo.ok){
+      let me = [state.geo.lat, state.geo.lng];
+      bounds.extend(me);
+      L.circle(me, { radius: Math.max(80, state.geo.acc || 0), color: '#256ef0', weight: 1, fillColor: '#256ef0', fillOpacity: 0.12 }).addTo(map);
+      L.marker(me, {
+        icon: L.divIcon({ className: 'me-pin', html: '<span class="me-label">현 위치</span><span class="me-dot" aria-hidden="true"></span>', iconSize: [0, 0] }),
+        interactive: false, keyboard: false
+      }).addTo(map);
+    }
+    if (bounds.isValid()) map.fitBounds(bounds, { padding: [36, 36], maxZoom: 12 });
   }
 
   function renderStep1(){
     let q = state.search;
     let matches = state.searchChecked ? getSearchMatches(q) : null;
     let total = Object.keys(DISTRICTS).length;
+    let ex = PLANT_ROWS.slice(0, 2).map(function(p){ return p.name; }).join(', ');
     let html = stepsHtml() +
       '<h2>정수장 이름이나 주소로<br>우리 동네 정수장을 찾아보세요</h2>' +
-      '<p><small>한국수자원공사가 운영하는 정수장 ' + total + '곳의 2025년 법정수질검사 결과입니다. 예: 고양, 성남, 수지</small></p>' +
+      '<p><small>한국수자원공사가 운영하는 정수장 ' + total + '곳의 2025년 법정수질검사 결과입니다. 예: ' + esc(ex) + '</small></p>' +
       '<div class="addr-row">' +
-        '<input id="addrInput" type="search" placeholder="예: 고양, 성남, 경기도 남양주시" value="' + esc(q) + '" autocomplete="off" enterkeyhint="search" aria-label="정수장 이름·주소 검색">' +
+        '<input id="addrInput" type="search" placeholder="예: 공주, 금산, 충청남도 부여군" value="' + esc(q) + '" autocomplete="off" enterkeyhint="search" aria-label="정수장 이름·주소 검색">' +
         '<button type="button" class="btn primary sm" style="width:auto" data-act="search">찾기</button>' +
-      '</div>';
+      '</div>' +
+      '<div class="locate-row"><button type="button" class="btn ghost" data-act="locate">📍 현 위치로 찾기</button></div>';
+
+    if (state.geo){
+      if (state.geo.ok){
+        let gp = DISTRICTS[state.geo.plantId];
+        html += '<div class="locate-result ok" role="status"><b>현재 위치에서 가장 가까운 정수장은 ' + esc(gp.name) + '이에요.</b>' +
+          '<span class="lm">직선거리 약 ' + fmtDist(state.geo.distKm) + ' · GPS 정확도 ±' + state.geo.acc + 'm</span>' +
+          '<button type="button" class="btn primary sm" data-pick="' + gp.id + '">' + esc(gp.name) + '으로 진행 →</button></div>';
+      } else {
+        html += '<div class="locate-result err" role="alert"><b>현 위치로 찾지 못했어요</b>' +
+          '<span>' + esc(state.geo.msg) + '</span>' +
+          '<span class="lm">지도에서 정수장을 직접 고르거나 검색·목록을 이용해 주세요.</span></div>';
+      }
+    }
 
     if (state.searchChecked){
       if (matches.length === 0){
         html += '<div class="empty-box" role="status"><b>검색 결과가 없습니다</b>' +
           '입력한 검색어: “' + esc(q) + '”<br>' +
-          '한국수자원공사가 운영하는 정수장 ' + total + '곳만 안내해요. 정수장 이름(예: 고양, 성남, 수지)이나 소재지(예: 경기도 남양주시)로 다시 검색하거나 아래 목록에서 골라 주세요.' +
+          '한국수자원공사가 운영하는 정수장 ' + total + '곳만 안내해요. 정수장 이름(예: 공주, 금산)이나 소재지(예: 충청남도 부여군)·급수지역(예: 청양)으로 다시 검색하거나 지도·목록에서 골라 주세요.' +
           '<div class="acts"><button type="button" class="btn light sm" data-act="clear-search">검색어 지우기</button></div>' +
         '</div>';
       } else {
@@ -290,23 +410,29 @@
         });
         html += '</div>';
         if (matches.length > shown.length){
-          html += '<p><small>검색 결과가 ' + matches.length + '곳이라 앞의 ' + shown.length + '곳만 보여드려요. 검색어를 더 구체적으로 입력하거나 아래 목록에서 골라 주세요.</small></p>';
+          html += '<p><small>검색 결과가 ' + matches.length + '곳이라 앞의 ' + shown.length + '곳만 보여드려요. 검색어를 더 구체적으로 입력하거나 지도·목록에서 골라 주세요.</small></p>';
         }
       }
     }
 
-    html += '<div class="plant-picker" style="margin-top:10px">' +
-      '<div class="mockmap-top"><span>한국수자원공사 정수장 ' + total + '곳</span><span>눌러서 선택</span></div>' +
-      '<div class="plant-grid">' +
-        Object.keys(DISTRICTS).map(function(id){
-          let dd = DISTRICTS[id];
-          let rg = regionShort(dd.plant.addr);
-          return '<button type="button" class="district-btn" data-pick="' + id + '">' +
-            '<span class="dn">' + esc(dd.rawName) + '</span>' +
-            '<span class="dt">' + (rg ? esc(rg) : '소재지 미기재') + ' · ' + esc(dd.plant.src) + '</span></button>';
-        }).join('') +
+    html += '<div class="plant-mapwrap" style="margin-top:10px">' +
+      '<div class="mockmap-top"><span>한국수자원공사 정수장 ' + total + '곳</span><span>지도 핀을 눌러 선택</span></div>' +
+      '<div id="plantMap" class="plant-map" role="group" aria-label="정수장 위치 지도 — 핀을 눌러 정수장을 선택하세요"></div>' +
+      '<div class="map-note">소재지 기준 개략 위치 · 지도 © OpenStreetMap</div>' +
+    '</div>' +
+    '<details class="plant-list-toggle"><summary>목록에서 고르기 (' + total + '곳)</summary>' +
+      '<div class="plant-picker" style="box-shadow:none; border-radius:0 0 20px 20px">' +
+        '<div class="plant-grid">' +
+          Object.keys(DISTRICTS).map(function(id){
+            let dd = DISTRICTS[id];
+            let rg = regionShort(dd.plant.addr);
+            return '<button type="button" class="district-btn" data-pick="' + id + '">' +
+              '<span class="dn">' + esc(dd.rawName) + '</span>' +
+              '<span class="dt">' + (rg ? esc(rg) : '소재지 미기재') + ' · ' + esc(dd.plant.src) + '</span></button>';
+          }).join('') +
+        '</div>' +
       '</div>' +
-    '</div>';
+    '</details>';
 
     html += '<div class="stepnav"><button type="button" class="btn light sm" data-act="prev">← 이전</button></div>';
     return html;
@@ -489,14 +615,15 @@
         '<div class="pv">' + esc(d.plant.name) + '</div>' +
         '<div class="pd">' + (d.plant.addr ? esc(d.plant.addr) : '소재지 정보 없음') +
           '<br>취수원 ' + esc(d.plant.src) + ' · 시설용량 ' + fmtCap(d.plant.cap) + '㎥/일' +
-          '<br><small>2025년 12월 검사 · 채수일 ' + esc(d.plant.date) + ' · 2025년 12회 법정검사</small></div>' +
+          (d.plant.area ? '<br>급수지역 ' + esc(d.plant.area.split(',').join(' · ')) : '') +
+          '<br><small>2025년 12월 법정수질검사 · 채수일 ' + esc(d.plant.date) + '</small></div>' +
         extraItemsHtml(d) +
       '</div>' +
       '<div class="dash-acts">' +
         (isMine ? '<button type="button" class="btn light sm" data-act="prev">← 이전</button>' : '') +
         '<button type="button" class="btn ghost" data-act="restart">← 다른 주소로 다시 하기</button>' +
       '</div>' +
-      '<p class="footnote">수치는 한국수자원공사 「법정수질검사 결과(먹는물 정수장)」 2025년 자료(공공데이터포털)이며, 댁 수도꼭지 수질과 다를 수 있습니다. 기준은 환경부 먹는물 수질기준입니다.</p>';
+      '<p class="footnote">수치는 한국수자원공사 「법정수질검사 결과(먹는물 정수장)」 2025년 12월 자료(rev2)이며, 댁 수도꼭지 수질과 다를 수 있습니다. 기준은 환경부 먹는물 수질기준(수돗물)입니다.</p>';
     return html;
   }
 
@@ -504,9 +631,11 @@
   function extraItemsHtml(d){
     return '<details class="more-items"><summary>다른 검사 항목 보기 (' + d.more.length + '개)</summary><div class="more-list">' +
       d.more.map(function(it){
+        let pcls = it.st === 'bad' ? 'bad' : (it.st === 'na' ? 'na' : 'ok');
+        let ptxt = it.st === 'bad' ? '주의' : (it.st === 'na' ? '자료 없음' : '적합');
         return '<div class="mrow"><span class="mk">' + esc(it.k) + '<small>' + esc(it.std) + '</small></span>' +
-          '<span class="mv">' + esc(it.v) + (it.u ? ' ' + esc(it.u) : '') + '</span>' +
-          '<span class="rpill ' + (it.st === 'bad' ? 'bad' : 'ok') + '">' + (it.st === 'bad' ? '주의' : '적합') + '</span></div>';
+          '<span class="mv">' + esc(it.v) + (it.u && it.v !== '–' ? ' ' + esc(it.u) : '') + '</span>' +
+          '<span class="rpill ' + pcls + '">' + ptxt + '</span></div>';
       }).join('') +
     '</div></details>';
   }
@@ -522,7 +651,7 @@
   }
   function stepAnnouncement(){
     if (state.step === 0) return '첫 화면입니다. 우리집 수질 확인하기 버튼을 누르면 시작합니다.';
-    if (state.step === 1) return '정수장 선택 단계입니다. 정수장 이름이나 주소로 검색하거나 목록에서 골라 주세요.';
+    if (state.step === 1) return '정수장 선택 단계입니다. 지도에서 정수장 핀을 누르거나, 정수장 이름·주소로 검색하거나, 현 위치로 찾기를 눌러 주세요.';
     if (state.step === 2){
       return state.q1 === '아니오'
         ? '설문 2단계입니다. 맛·냄새·색깔에서 해당하는 항목을 골라 주세요.'
@@ -539,10 +668,10 @@
     // 방울이는 문자(0)·지역 선택(1) 화면에서만 표시 — 설문·대시보드 화면에서는 숨김
     let showBottle = (state.step === 0 || state.step === 1) && !chatOpen;
     if (bottleFriend) bottleFriend.classList.toggle('off', !showBottle);
-    if (state.step === 0) view.innerHTML = renderStep0();
-    else if (state.step === 1) view.innerHTML = renderStep1();
-    else if (state.step === 2) view.innerHTML = renderStep2();
-    else view.innerHTML = renderStep3();
+    if (state.step === 0){ stopPlantMap(); view.innerHTML = renderStep0(); }
+    else if (state.step === 1){ view.innerHTML = renderStep1(); initPlantMap(); }
+    else if (state.step === 2){ stopPlantMap(); view.innerHTML = renderStep2(); }
+    else { stopPlantMap(); view.innerHTML = renderStep3(); }
     if (state.step !== lastA11y.step || state.district !== lastA11y.district){
       lastA11y.step = state.step;
       lastA11y.district = state.district;
@@ -563,6 +692,7 @@
     state.diagnosis = null;
     state.search = '';
     state.searchChecked = false;
+    state.geo = null;
     state.ddOpen = false;
     render();
   }
@@ -571,6 +701,7 @@
     let d = DISTRICTS[id];
     if (!d) return;
     chatLog = [];
+    state.geo = null;
     state.district = id;
     state.myDistrict = id;
     state.q1 = null;
@@ -689,6 +820,7 @@
       return;
     }
     if (act === 'prev'){ goPrev(); return; }
+    if (act === 'locate'){ locateMe(t); return; }
     if (act === 'submit-survey'){ submitDetail(); return; }
     if (act === 'resume-survey'){ resumeSurvey(); return; }
     if (act === 'restart'){ resetToStart(); window.scrollTo(0, 0); return; }
@@ -873,7 +1005,8 @@
       return d.name + ' 정보예요.\n' +
         '· 소재지: ' + (d.plant.addr || '자료에 미기재') + '\n' +
         '· 취수원: ' + d.plant.src + ' · 시설용량: ' + fmtCap(d.plant.cap) + '㎥/일\n' +
-        '· 2025년 12월 법정수질검사 결과 (2025년 12회 검사)';
+        (d.plant.area ? '· 급수지역: ' + d.plant.area.split(',').join(', ') + '\n' : '') +
+        '· 2025년 12월 법정수질검사 결과 (채수일 ' + d.plant.date + ')';
     }
     // 설문 결과/진단
     if (hasWord(t, ['진단', '원인', '결과', '영향인자'])){
@@ -967,7 +1100,8 @@
       '너는 “우리집 수질 도우미” 챗봇이다. 이 사이트의 수치는 한국수자원공사가 운영하는 정수장의 2025년 법정수질검사 결과(정수장에서 채수)이며, 댁 수도꼭지 수질과 다를 수 있다.',
       '아래는 현재 대시보드의 정수장 데이터다. 수질 지식 근거와 답변 규칙은 서버가 [참고 근거] 블록과 함께 덧붙인다.',
       '현재 정수장: ' + d.name,
-      '소재지: ' + (d.plant.addr || '자료에 미기재') + ' · 취수원: ' + d.plant.src + ' · 시설용량: ' + fmtCap(d.plant.cap) + '㎥/일',
+      '소재지: ' + (d.plant.addr || '자료에 미기재') + ' · 취수원: ' + d.plant.src + ' · 시설용량: ' + fmtCap(d.plant.cap) + '㎥/일' +
+        (d.plant.area ? ' · 급수지역: ' + d.plant.area : ''),
       '검사 시기: ' + PLANT_MONTH + ' (채수일 ' + d.plant.date + ')',
       '종합 판정: ' + d.verdict.text,
       '기준 초과 항목: ' + (d.bad.length ? d.bad.join(', ') : '없음'),
