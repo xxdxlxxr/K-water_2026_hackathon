@@ -314,59 +314,6 @@
     }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
   }
 
-  /* ---------------- 정수장 지도 (Leaflet + OpenStreetMap) ---------------- */
-  let plantMap = null;
-  function stopPlantMap(){
-    if (plantMap){ try { plantMap.remove(); } catch (e) { /* ignore */ } plantMap = null; }
-  }
-  function initPlantMap(){
-    stopPlantMap();
-    let el = document.getElementById('plantMap');
-    if (!el) return;
-    if (!window.L){
-      el.innerHTML = '<div class="map-fallback">지도를 불러오지 못했어요. 아래 「목록에서 고르기」에서 정수장을 골라 주세요.</div>';
-      let det = document.querySelector('.plant-list-toggle');
-      if (det) det.open = true;
-      return;
-    }
-    let map = L.map(el, { scrollWheelZoom: false, zoomControl: true });
-    plantMap = map;
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors'
-    }).addTo(map);
-    let bounds = L.latLngBounds([]);
-    PLANT_ROWS.forEach(function(p){
-      let dd = DISTRICTS[p.id];
-      if (!dd || typeof p.lat !== 'number') return;
-      let ll = [p.lat, p.lng];
-      bounds.extend(ll);
-      let icon = L.divIcon({
-        className: 'plant-pin',
-        html: '<span class="pin"><span class="pin-label">' + esc(dd.rawName) + '</span><span class="pin-dot" aria-hidden="true"></span></span>',
-        iconSize: [0, 0]
-      });
-      let m = L.marker(ll, { icon: icon, keyboard: true, title: dd.name + ' 선택', riseOnHover: true });
-      m.on('click', function(){ pickDistrict(p.id); });
-      // 핀 요소가 지도에 그려질 때 접근성 이름을 붙인다 (키보드 Tab + Enter로 선택 가능)
-      m.on('add', function(){
-        let mel = m.getElement();
-        if (mel) mel.setAttribute('aria-label', dd.name + ' 선택');
-      });
-      m.addTo(map);
-    });
-    if (state.geo && state.geo.ok){
-      let me = [state.geo.lat, state.geo.lng];
-      bounds.extend(me);
-      L.circle(me, { radius: Math.max(80, state.geo.acc || 0), color: '#256ef0', weight: 1, fillColor: '#256ef0', fillOpacity: 0.12 }).addTo(map);
-      L.marker(me, {
-        icon: L.divIcon({ className: 'me-pin', html: '<span class="me-label">현 위치</span><span class="me-dot" aria-hidden="true"></span>', iconSize: [0, 0] }),
-        interactive: false, keyboard: false
-      }).addTo(map);
-    }
-    if (bounds.isValid()) map.fitBounds(bounds, { padding: [36, 36], maxZoom: 12 });
-  }
-
   function renderStep1(){
     let q = state.search;
     let matches = state.searchChecked ? getSearchMatches(q) : null;
@@ -390,7 +337,7 @@
       } else {
         html += '<div class="locate-result err" role="alert"><b>현 위치로 찾지 못했어요</b>' +
           '<span>' + esc(state.geo.msg) + '</span>' +
-          '<span class="lm">지도에서 정수장을 직접 고르거나 검색·목록을 이용해 주세요.</span></div>';
+          '<span class="lm">검색하거나 아래 목록에서 정수장을 골라 주세요.</span></div>';
       }
     }
 
@@ -398,7 +345,7 @@
       if (matches.length === 0){
         html += '<div class="empty-box" role="status"><b>검색 결과가 없습니다</b>' +
           '입력한 검색어: “' + esc(q) + '”<br>' +
-          '한국수자원공사가 운영하는 정수장 ' + total + '곳만 안내해요. 정수장 이름(예: 공주, 금산)이나 소재지(예: 충청남도 부여군)·급수지역(예: 청양)으로 다시 검색하거나 지도·목록에서 골라 주세요.' +
+          '한국수자원공사가 운영하는 정수장 ' + total + '곳만 안내해요. 정수장 이름(예: 공주, 금산)이나 소재지(예: 충청남도 부여군)·급수지역(예: 청양)으로 다시 검색하거나 아래 목록에서 골라 주세요.' +
           '<div class="acts"><button type="button" class="btn light sm" data-act="clear-search">검색어 지우기</button></div>' +
         '</div>';
       } else {
@@ -410,29 +357,23 @@
         });
         html += '</div>';
         if (matches.length > shown.length){
-          html += '<p><small>검색 결과가 ' + matches.length + '곳이라 앞의 ' + shown.length + '곳만 보여드려요. 검색어를 더 구체적으로 입력하거나 지도·목록에서 골라 주세요.</small></p>';
+          html += '<p><small>검색 결과가 ' + matches.length + '곳이라 앞의 ' + shown.length + '곳만 보여드려요. 검색어를 더 구체적으로 입력하거나 아래 목록에서 골라 주세요.</small></p>';
         }
       }
     }
 
-    html += '<div class="plant-mapwrap" style="margin-top:10px">' +
-      '<div class="mockmap-top"><span>한국수자원공사 정수장 ' + total + '곳</span><span>지도 핀을 눌러 선택</span></div>' +
-      '<div id="plantMap" class="plant-map" role="group" aria-label="정수장 위치 지도 — 핀을 눌러 정수장을 선택하세요"></div>' +
-      '<div class="map-note">소재지 기준 개략 위치 · 지도 © OpenStreetMap</div>' +
-    '</div>' +
-    '<details class="plant-list-toggle"><summary>목록에서 고르기 (' + total + '곳)</summary>' +
-      '<div class="plant-picker" style="box-shadow:none; border-radius:0 0 20px 20px">' +
-        '<div class="plant-grid">' +
-          Object.keys(DISTRICTS).map(function(id){
-            let dd = DISTRICTS[id];
-            let rg = regionShort(dd.plant.addr);
-            return '<button type="button" class="district-btn" data-pick="' + id + '">' +
-              '<span class="dn">' + esc(dd.rawName) + '</span>' +
-              '<span class="dt">' + (rg ? esc(rg) : '소재지 미기재') + ' · ' + esc(dd.plant.src) + '</span></button>';
-          }).join('') +
-        '</div>' +
+    html += '<div class="plant-picker" style="margin-top:10px">' +
+      '<div class="mockmap-top"><span>한국수자원공사 정수장 ' + total + '곳</span><span>눌러서 선택</span></div>' +
+      '<div class="plant-grid">' +
+        Object.keys(DISTRICTS).map(function(id){
+          let dd = DISTRICTS[id];
+          let rg = regionShort(dd.plant.addr);
+          return '<button type="button" class="district-btn" data-pick="' + id + '">' +
+            '<span class="dn">' + esc(dd.rawName) + '</span>' +
+            '<span class="dt">' + (rg ? esc(rg) : '소재지 미기재') + ' · ' + esc(dd.plant.src) + '</span></button>';
+        }).join('') +
       '</div>' +
-    '</details>';
+    '</div>';
 
     html += '<div class="stepnav"><button type="button" class="btn light sm" data-act="prev">← 이전</button></div>';
     return html;
@@ -651,7 +592,7 @@
   }
   function stepAnnouncement(){
     if (state.step === 0) return '첫 화면입니다. 우리집 수질 확인하기 버튼을 누르면 시작합니다.';
-    if (state.step === 1) return '정수장 선택 단계입니다. 지도에서 정수장 핀을 누르거나, 정수장 이름·주소로 검색하거나, 현 위치로 찾기를 눌러 주세요.';
+    if (state.step === 1) return '정수장 선택 단계입니다. 정수장 이름·주소로 검색하거나, 아래 목록에서 고르거나, 현 위치로 찾기를 눌러 주세요.';
     if (state.step === 2){
       return state.q1 === '아니오'
         ? '설문 2단계입니다. 맛·냄새·색깔에서 해당하는 항목을 골라 주세요.'
@@ -668,10 +609,10 @@
     // 방울이는 문자(0)·지역 선택(1) 화면에서만 표시 — 설문·대시보드 화면에서는 숨김
     let showBottle = (state.step === 0 || state.step === 1) && !chatOpen;
     if (bottleFriend) bottleFriend.classList.toggle('off', !showBottle);
-    if (state.step === 0){ stopPlantMap(); view.innerHTML = renderStep0(); }
-    else if (state.step === 1){ view.innerHTML = renderStep1(); initPlantMap(); }
-    else if (state.step === 2){ stopPlantMap(); view.innerHTML = renderStep2(); }
-    else { stopPlantMap(); view.innerHTML = renderStep3(); }
+    if (state.step === 0) view.innerHTML = renderStep0();
+    else if (state.step === 1) view.innerHTML = renderStep1();
+    else if (state.step === 2) view.innerHTML = renderStep2();
+    else view.innerHTML = renderStep3();
     if (state.step !== lastA11y.step || state.district !== lastA11y.district){
       lastA11y.step = state.step;
       lastA11y.district = state.district;

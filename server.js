@@ -178,7 +178,6 @@ const staticOpts = {
   etag: false,
   setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache')
 };
-app.use('/vendor/leaflet', express.static(path.join(ROOT, 'node_modules', 'leaflet', 'dist'), staticOpts));
 app.use('/public', express.static(path.join(ROOT, 'public'), staticOpts));
 app.use(express.static(ROOT, staticOpts));
 

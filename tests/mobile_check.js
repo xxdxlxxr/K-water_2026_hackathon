@@ -84,7 +84,7 @@ check('정수장 이름·소재지 검색 + 정수장 목록(.plant-grid)', /get
 check('정수장 정보 카드 + 다른 검사 항목 보기(<details class="more-items">)', /class="plantcard"/.test(script) && /<details class="more-items">/.test(script) && /extraItemsHtml\(/.test(script));
 check('가상 지역·가상 자료 문구 제거', !/가상|한빛구|새봄구|맑은구|다솜구/.test(html));
 check('가상 지도(pinmap·가상 지역) 제거', !/pinMapSvg|class="pinmap"|한빛구|새봄구|맑은구|다솜구/.test(html));
-check('정수장 지도(Leaflet) + 핀 클릭 선택 + 현 위치 마커', /id="plantMap"/.test(script) && /L\.map\(/.test(script) && /L\.tileLayer\(/.test(script) && /L\.divIcon\(/.test(script) && /m\.on\('click', function\(\)\{ pickDistrict\(p\.id\); \}\)/.test(script) && /className: 'me-pin'/.test(script) && /me-label">현 위치/.test(script));
+check('정수장 지도(Leaflet) 제거 — 아래 목록에서 선택', !/L\.map\(|plantMap|initPlantMap|leaflet/i.test(html) && /class="plant-picker"/.test(script) && /class="plant-grid"/.test(script) && /class="district-btn" data-pick=/.test(script) && !!(pkg.dependencies && !pkg.dependencies.leaflet));
 check("GPS '현 위치로 찾기' 버튼 (지역 찾기 아래) + 위치 권한 오류 안내", /data-act="locate"/.test(script) && /navigator\.geolocation\.getCurrentPosition/.test(script) && /현 위치로 찾기/.test(script) && /위치 권한이 거부됐어요/.test(script) && /function locateMe\(/.test(script));
 check('가장 가까운 정수장 계산 (하버사인 distanceKm + nearestPlant)', /function distanceKm\(/.test(script) && /function nearestPlant\(/.test(script) && /state\.geo\.plantId/.test(script));
 check(':focus-visible 스타일 정의', /button:focus-visible/.test(style) && /\.dopt:focus-visible/.test(style));
@@ -202,7 +202,7 @@ check('data/plants.json: 정수장 4곳(공주·금산·석성·천안) · 2025-
 check('data/plants.json: 정수장마다 좌표(lat·lng)·급수지역(area)·항목 60개', plantsData.rows.every(r => typeof r.lat === 'number' && typeof r.lng === 'number' && r.area && r.v && Object.keys(r.v).length === 60));
 check('data/plants.json: 주 항목 5개가 모든 정수장에 존재 (pH·잔류염소·탁도·철·망간)', plantsData.rows.every(r => plantsData.mainDefs.every(d => typeof r.v[d.k] === 'string')));
 check('data/plants.json: 정수장 id 중복 없음', new Set(plantsData.rows.map(r => r.id)).size === plantsData.rows.length);
-check('Leaflet 로컬 벤더: 템플릿 링크 + package.json 의존성 + server.js /vendor/leaflet 라우트', /\/vendor\/leaflet\/leaflet\.js/.test(templateHtml) && /\/vendor\/leaflet\/leaflet\.css/.test(templateHtml) && !!(pkg.dependencies && pkg.dependencies.leaflet) && /'\/vendor\/leaflet'/.test(serverJs));
+check('지도 라이브러리·정적 라우트 잔여물 없음', !/vendor\/leaflet/.test(templateHtml) && !/vendor\/leaflet/.test(serverJs));
 check('EJS 템플릿 렌더 성공 (include + 데이터 주입)', (() => {
   try {
     const out = require('ejs').render(templateHtml, { plants: plantsData }, { filename: FILES.template });
