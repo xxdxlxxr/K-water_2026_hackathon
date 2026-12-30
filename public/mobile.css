@@ -179,14 +179,17 @@
   .rc-guide summary::after{content:'▾'; font-size:10px; transition:transform .15s}
   .rc-guide[open] summary::after{transform:rotate(180deg)}
   .rc-guide .rc-guide-body{margin:0 0 10px; padding:10px 12px; background:var(--soft); border-radius:12px; font-size:12.5px; line-height:1.6; color:var(--sub)}
-  /* 항목 행: 왼쪽(항목명+기준, 막대) / 오른쪽(측정값, 상태 배지) 2줄 컴팩트 구성 */
-  .rrow{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 0 10px; border-bottom:1px solid var(--line)}
+  /* 항목 행(<details>): 왼쪽(항목명+기준+설명 배지, 막대) / 오른쪽(측정값, 상태 배지) — 요약을 누르면 쉬운 설명이 펼쳐진다 */
+  .rrow{display:block; padding:0; border-bottom:1px solid var(--line)}
   .rrow:last-child{border-bottom:none}
+  .rrow > summary{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 0 10px; min-height:44px; list-style:none; cursor:pointer}
+  .rrow > summary::-webkit-details-marker{display:none}
+  .rrow > summary:focus-visible{outline:3px solid var(--blue-dark); outline-offset:2px; border-radius:10px}
   .rrow .rmain{flex:1; min-width:0}
-  .rrow-top{display:flex; align-items:baseline; gap:6px; flex-wrap:wrap}
+  .rrow-top{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
   .rrow .rk-name{font-size:15.5px; font-weight:700; color:var(--ink); letter-spacing:-.02em; white-space:nowrap}
   .rrow .rk-std{font-size:12px; color:var(--sub); line-height:1.35}
-  .rrow .rbar{height:8px; border-radius:99px; background:var(--bar-track); margin:6px 0 0; overflow:hidden}
+  .rrow .rbar{display:block; height:8px; border-radius:99px; background:var(--bar-track); margin:6px 0 0; overflow:hidden}
   .rrow .rbar i{display:block; height:100%; border-radius:99px; background:var(--bar-ok)}
   .rrow.bad .rbar i{background:var(--bar-bad)}
   .rrow .rside{display:flex; flex-direction:column; align-items:flex-end; gap:3px; flex:0 0 auto}
@@ -197,6 +200,15 @@
   .rpill.ok{background:var(--pill-ok-bg); color:var(--pill-ok)}
   .rpill.bad{background:var(--pill-bad-bg); color:var(--pill-bad)}
   .rpill.na{background:var(--soft); color:var(--sub)}
+  /* 항목 쉬운 설명 — '설명 ▾' 배지가 붙은 요약을 누르면 아래에 펼쳐짐 */
+  .rc-hint{margin:0; padding:8px 0 0; font-size:12px; color:var(--muted); line-height:1.5}
+  .rinfo-chip{display:inline-flex; align-items:center; gap:2px; flex:0 0 auto; padding:1px 7px 2px; border-radius:99px; background:var(--blue-soft); color:var(--blue-dark); font-size:12px; font-weight:700; line-height:1.35; white-space:nowrap}
+  .rinfo-chip::after{content:'▾'; font-size:9px; transition:transform .15s}
+  details[open] > summary .rinfo-chip::after{transform:rotate(180deg)}
+  .rinfo-body{margin:0 0 10px; padding:10px 12px; background:var(--soft); border-radius:12px; font-size:12.5px; line-height:1.6; color:var(--sub)}
+  .rinfo-body p{margin:0 0 6px}
+  .rinfo-body p:last-child{margin-bottom:0}
+  .rinfo-body b{display:block; color:var(--ink); font-size:12.5px; font-weight:700}
 
   .diag{border:none; background:#fff; border-radius:16px; padding:12px 16px; margin-bottom:8px; font-size:13.5px; line-height:1.6; box-shadow:var(--shadow)}
   .diag b.t{display:block; font-size:14px; font-weight:700; margin-bottom:2px; color:var(--blue-dark)}
@@ -220,15 +232,19 @@
   .plantcard .pv{font-size:17px; font-weight:800; margin:1px 0 3px; letter-spacing:-.02em; line-height:1.3}
   .plantcard .pd{color:var(--sub); font-size:12.5px; line-height:1.55}
   .more-items{margin-top:6px; border-top:1px solid var(--line)}
-  .more-items summary{display:inline-flex; align-items:center; gap:4px; list-style:none; cursor:pointer; margin:8px 0 0; font-size:12.5px; font-weight:700; color:var(--blue-dark); background:var(--blue-soft); border-radius:99px; padding:6px 12px; min-height:36px; line-height:1.3}
-  .more-items summary::-webkit-details-marker{display:none}
-  .more-items summary::after{content:'▾'; font-size:10px; transition:transform .15s}
-  .more-items[open] summary::after{transform:rotate(180deg)}
+  .more-items > summary{display:inline-flex; align-items:center; gap:4px; list-style:none; cursor:pointer; margin:8px 0 0; font-size:12.5px; font-weight:700; color:var(--blue-dark); background:var(--blue-soft); border-radius:99px; padding:6px 12px; min-height:36px; line-height:1.3}
+  .more-items > summary::-webkit-details-marker{display:none}
+  .more-items > summary::after{content:'▾'; font-size:10px; transition:transform .15s}
+  .more-items[open] > summary::after{transform:rotate(180deg)}
   .more-list{margin:4px 0 2px}
-  .mrow{display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid var(--line); font-size:12.5px; line-height:1.4}
+  /* 다른 검사 항목 행(<details>): 요약(항목명+기준+설명 배지, 측정값, 상태 배지)을 누르면 쉬운 설명이 펼쳐진다 */
+  .mrow{padding:0; border-bottom:1px solid var(--line); font-size:12.5px; line-height:1.4}
   .mrow:last-child{border-bottom:none}
-  .mrow .mk{flex:1; min-width:0; font-weight:700; color:var(--ink)}
-  .mrow .mk small{font-weight:400; color:var(--sub); margin-left:4px; font-size:12px}
+  .mrow > summary{display:flex; align-items:center; gap:8px; padding:4px 0; min-height:44px; list-style:none; cursor:pointer}
+  .mrow > summary::-webkit-details-marker{display:none}
+  .mrow > summary:focus-visible{outline:3px solid var(--blue-dark); outline-offset:2px; border-radius:10px}
+  .mrow .mk{flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:2px 6px; font-weight:700; color:var(--ink)}
+  .mrow .mk small{font-weight:400; color:var(--sub); font-size:12px}
   .mrow .mv{color:var(--ink); white-space:nowrap}
 
   .dash-acts{display:flex; align-items:stretch; gap:8px}

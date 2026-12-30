@@ -17,6 +17,8 @@ const FILES = {
   js: path.join(ROOT, 'public', 'mobile.js'),
   logo: path.join(ROOT, 'public', 'kwater-logo.png'),
   data: path.join(ROOT, 'data', 'plants.json'),
+  itemInfo: path.join(ROOT, 'data', 'item-info.json'),
+  libPlants: path.join(ROOT, 'lib', 'plants.js'),
   server: path.join(ROOT, 'server.js'),
   pkg: path.join(ROOT, 'package.json')
 };
@@ -26,6 +28,8 @@ const bottlePartial = fs.readFileSync(FILES.bottle, 'utf8');
 const style = fs.readFileSync(FILES.css, 'utf8');
 const script = fs.readFileSync(FILES.js, 'utf8');
 const plantsData = JSON.parse(fs.readFileSync(FILES.data, 'utf8'));
+const itemInfo = JSON.parse(fs.readFileSync(FILES.itemInfo, 'utf8'));
+const libPlantsJs = fs.readFileSync(FILES.libPlants, 'utf8');
 const serverJs = fs.readFileSync(FILES.server, 'utf8');
 const pkg = JSON.parse(fs.readFileSync(FILES.pkg, 'utf8'));
 // 정적 검사용으로 렌더 결과와 같은 순서의 조각들을 합친다
@@ -95,7 +99,7 @@ check('워터마크 <img>: appbar 안 · src=/public/kwater-logo.png · alt="" a
 check('워터마크 CSS: 오른쪽 정렬(space-between + margin-left:auto) · 80px · 클릭 통과', /\.appbar\{[^}]*justify-content:space-between/.test(style) && /\.appbar \.kwm\{[^}]*width:80px[^}]*margin-left:auto[^}]*pointer-events:none/.test(style));
 check('워터마크 표시 범위: 모든 화면(문자·정수장 선택·설문·대시보드) — 화면별로 숨기지 않음', !/kwmLogo|kwm[^"']*\.hidden/.test(script) && /\.appbar \.kwm\[hidden\]/.test(style) === false);
 check('이름 변경: 브랜드 "물길" + 부제 "우리집에 오는 물" + 문서 제목', /<div class="brand">물길<small>우리집에 오는 물<\/small><\/div>/.test(bodyPartial) && /<title>물길 — 우리집에 오는 물<\/title>/.test(templateHtml) && /<h1 class="sr-only">물길 — /.test(bodyPartial));
-check('첫 화면 문구: "우리집에 오는 물을 믿고 먹을 수 있는가" + 「물길 확인하기」 버튼', /“우리집에 오는 물을 믿고 먹을 수 있는가”/.test(script) && /data-act="open-link">물길 확인하기 →<\/button>/.test(script));
+check('첫 화면 문구: "우리집에 오는 물, 믿고 먹을 수 있을까?" + 「물길 확인하기」 버튼', /“우리집에 오는 물, 믿고 먹을 수 있을까\?”/.test(script) && /data-act="open-link">물길 확인하기 →<\/button>/.test(script));
 check('챗봇 이름 "물길 도우미" (패널 제목·인사·프롬프트)', /<b id="chatTitle">물길 도우미<\/b>/.test(bodyPartial) && /물길 도우미예요/.test(script) && /“물길 도우미” 챗봇이다/.test(script));
 check('기존 브랜드 문구 잔여 없음 ("우리집 수질" · "어느 정도일까")', !/우리집 수질/.test(bodyPartial + templateHtml + script) && !/어느 정도일까/.test(bodyPartial + templateHtml + script));
 check(':focus-visible 스타일 정의', /button:focus-visible/.test(style) && /\.dopt:focus-visible/.test(style));
@@ -214,6 +218,19 @@ check('data/plants.json: 정수장마다 좌표(lat·lng)·급수지역(area)·�
 check('data/plants.json: 주 항목 5개가 모든 정수장에 존재 (pH·잔류염소·탁도·철·망간)', plantsData.rows.every(r => plantsData.mainDefs.every(d => typeof r.v[d.k] === 'string')));
 check('data/plants.json: 정수장 id 중복 없음', new Set(plantsData.rows.map(r => r.id)).size === plantsData.rows.length);
 check('지도 라이브러리·정적 라우트 잔여물 없음', !/vendor\/leaflet/.test(templateHtml) && !/vendor\/leaflet/.test(serverJs));
+/* ---------- 항목별 쉬운 설명 (클릭해서 펼치기) ---------- */
+console.log('\n[8] 항목별 쉬운 설명');
+const allKeys = plantsData.mainDefs.concat(plantsData.extraDefs).map(d => d.k);
+check('data/item-info.json: 60개 항목 모두 설명 보유 (what·sense·health 비어 있지 않음)', allKeys.length === 60 && allKeys.every(k => itemInfo[k] && typeof itemInfo[k].what === 'string' && itemInfo[k].what.length > 5 && typeof itemInfo[k].sense === 'string' && itemInfo[k].sense.length > 3 && typeof itemInfo[k].health === 'string' && itemInfo[k].health.length > 5) && Object.keys(itemInfo).length === 60);
+check('data/item-info.json: 맛·냄새·색 설명에 기준/냄새·맛 안내 포함 (철·망간·탁도·잔류염소·pH)', ['철', '망간', '탁도', '잔류염소', 'pH'].every(k => /맛|냄새|색/.test(itemInfo[k].sense)));
+check('lib/plants.js: item-info.json 을 읽어 itemInfo 로 함께 제공', /item-info\.json/.test(libPlantsJs) && /itemInfo: itemInfo/.test(libPlantsJs));
+check('mobile.js: 항목 데이터에 설명 연결 (ITEM_INFO[def.k])', /ITEM_INFO = PD\.itemInfo \|\| \{\}/.test(script) && /info: ITEM_INFO\[def\.k\] \|\| null/.test(script));
+check('수질 측정 결과: 항목 행이 <details class="rrow"> + <summary> + "설명" 배지 + 설명 본문', /'<details class="rrow ' \+ \(it\.st === 'bad' \? 'bad' : 'ok'\) \+ '">'/.test(script) && /<span class="rinfo-chip">설명<\/span>/.test(script) && /'<\/summary>' \+[\s\S]{0,40}infoBodyHtml\(it\) \+[\s\S]{0,20}'<\/details>'/.test(script));
+check('다른 검사 항목 55개: <details class="mrow"> + <summary> + 설명 본문', /'<details class="mrow"><summary>'/.test(script) && /<span class="mkn">' \+ esc\(it\.k\) \+ '<\/span><small>'/.test(script) && /infoBodyHtml\(it\) \+ '<\/details>'/.test(script));
+check('설명 본문 구성: 이런 항목이에요 / 맛·냄새·색 / 건강에는', /이런 항목이에요/.test(script) && /맛·냄새·색/.test(script) && /건강에는/.test(script) && /function infoBodyHtml\(/.test(script));
+check('설명 펼치기 안내 문구 (측정 결과 카드 + 다른 검사 항목 목록)', (script.match(/항목을 누르면/g) || []).length >= 2 && /class="rc-hint"/.test(script));
+check('설명 토글 CSS: <summary> 터치 영역 44px 이상 · 포커스 표시 · 열림 화살표 회전', /\.rrow > summary\{[^}]*min-height:44px/.test(style) && /\.mrow > summary\{[^}]*min-height:44px/.test(style) && /\.rrow > summary:focus-visible/.test(style) && /\.mrow > summary:focus-visible/.test(style) && /details\[open\] > summary \.rinfo-chip::after\{transform:rotate\(180deg\)\}/.test(style) && /\.rinfo-body\{/.test(style));
+check('설명 데이터가 템플릿 주입 데이터에 포함됨 (loadPlants → __PLANT_DATA__)', (() => { try { const lp = require(FILES.libPlants); const p = lp.loadPlants(); return !!(p && p.itemInfo && p.itemInfo['철'] && p.itemInfo['철'].what); } catch (e) { return false; } })());
 check('EJS 템플릿 렌더 성공 (include + 데이터 주입)', (() => {
   try {
     const out = require('ejs').render(templateHtml, { plants: plantsData }, { filename: FILES.template });

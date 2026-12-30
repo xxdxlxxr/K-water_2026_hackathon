@@ -10,6 +10,7 @@
   let PLANT_ROWS = PD.rows;     // 한국수자원공사(K-water) 정수장 4곳 · 2025년 12월 법정수질검사 결과
   let MAIN_DEFS = PD.mainDefs;  // 대시보드에 표시하는 5개 항목 (lo=하한, hi=상한)
   let EXTRA_DEFS = PD.extraDefs; // '다른 검사 항목 보기'에 표시하는 항목
+  let ITEM_INFO = PD.itemInfo || {}; // 항목별 쉬운 설명 (data/item-info.json → { what, sense, health })
 
   function plantTitle(raw){
     return /정수장$/.test(raw) ? raw.replace(/정수장$/, ' 정수장') : raw + ' 정수장';
@@ -44,7 +45,7 @@
         let raw = p.v[def.k];
         let st = statOf(raw, def);
         let v = isBlank(raw) ? '–' : raw;
-        let o = { k: def.k, v: v, u: def.u, std: def.std, st: st };
+        let o = { k: def.k, v: v, u: def.u, std: def.std, st: st, info: ITEM_INFO[def.k] || null };
         if (withPct){
           o.pct = st === 'na' ? 0 : (def.text ? (st === 'bad' ? 100 : 0) : barPct(Number(raw), def.lo, def.hi));
           o.note = st === 'na' ? '자료 없음' : (st === 'bad' ? ((def.lo !== null && Number(raw) < def.lo) ? '기준 미달' : '기준 초과') : '적합');
@@ -243,7 +244,7 @@
         '<div class="phone-top">문자 메시지 예시</div>' +
         '<div class="sms">' +
           '<div class="sms-from">한국수자원공사</div>' +
-          '<p class="sms-msg"><b>“우리집에 오는 물을 믿고 먹을 수 있는가”</b><br>우리 동네 수돗물 수질을 확인해 보세요.<br>1분 설문 후 우리 동네 수질을 보여드립니다.</p>' +
+          '<p class="sms-msg"><b>“우리집에 오는 물, 믿고 먹을 수 있을까?”</b><br>우리 동네 수돗물 수질을 확인해 보세요.<br>1분 설문 후 우리 동네 수질을 보여드립니다.</p>' +
           '<button type="button" class="link-btn" data-act="open-link">물길 확인하기 →</button>' +
         '</div>' +
       '</div>' +
@@ -518,25 +519,30 @@
       '<div class="result-card" role="group" aria-label="수질 측정 결과">' +
         '<h3 class="rc-title">수질 측정 결과</h3>' +
         '<div class="rc-cols"><span>항목 및 측정값</span><span>기준 대비 상태</span></div>' +
+        '<p class="rc-hint">항목을 누르면 맛·냄새·건강 영향 같은 쉬운 설명을 볼 수 있어요.</p>' +
         '<details class="rc-guide"><summary>기준이란?</summary><div class="rc-guide-body">' +
           '기준은 환경부 「먹는물 수질기준」이에요. 기준 이하이면 적합, 기준을 넘으면 주의가 필요해요. ' +
           '잔류염소·pH처럼 범위 기준이 있는 항목은 위아래 한도를 벗어나면 주의가 필요해요. ' +
           '수치는 한국수자원공사 정수장에서 채수한 2025년 12월 법정수질검사 결과예요. 댁 수도꼭지의 실제 수치는 관할 지자체 수도사업소에 문의해 주세요.' +
         '</div></details>' +
         d.items.map(function(it){
-          return '<div class="rrow ' + (it.st === 'bad' ? 'bad' : 'ok') + '">' +
-            '<div class="rmain">' +
-              '<div class="rrow-top">' +
-                '<span class="rk-name">' + esc(it.k) + '</span>' +
-                '<span class="rk-std">' + esc(it.std) + '</span>' +
-              '</div>' +
-              '<div class="rbar" aria-hidden="true"><i style="width:' + it.pct + '%"></i></div>' +
-            '</div>' +
-            '<div class="rside">' +
-              '<span class="rk-val">' + esc(it.v) + (it.u ? '<small>' + esc(it.u) + '</small>' : '') + '</span>' +
-              '<span class="rpill ' + (it.st === 'bad' ? 'bad' : 'ok') + '">' + esc(it.note) + '</span>' +
-            '</div>' +
-          '</div>';
+          return '<details class="rrow ' + (it.st === 'bad' ? 'bad' : 'ok') + '">' +
+            '<summary>' +
+              '<span class="rmain">' +
+                '<span class="rrow-top">' +
+                  '<span class="rk-name">' + esc(it.k) + '</span>' +
+                  '<span class="rk-std">' + esc(it.std) + '</span>' +
+                  '<span class="rinfo-chip">설명</span>' +
+                '</span>' +
+                '<span class="rbar" aria-hidden="true"><i style="width:' + it.pct + '%"></i></span>' +
+              '</span>' +
+              '<span class="rside">' +
+                '<span class="rk-val">' + esc(it.v) + (it.u ? '<small>' + esc(it.u) + '</small>' : '') + '</span>' +
+                '<span class="rpill ' + (it.st === 'bad' ? 'bad' : 'ok') + '">' + esc(it.note) + '</span>' +
+              '</span>' +
+            '</summary>' +
+            infoBodyHtml(it) +
+          '</details>';
         }).join('') +
       '</div>' +
       '<div class="diag ' + dg.cls + '" role="note"><b class="t">원인 진단 — ' + esc(dg.title) + '</b>' +
@@ -568,15 +574,29 @@
     return html;
   }
 
-  /* 정수장 정보 카드 안 '다른 검사 항목 보기' (접었다 펼침) */
+  /* 항목별 쉬운 설명 본문 — 항목을 누르면 펼쳐지는 <details> 안에 들어간다 (data/item-info.json) */
+  function infoBodyHtml(it){
+    let inf = it && it.info;
+    if (!inf) return '';
+    return '<div class="rinfo-body">' +
+      (inf.what ? '<p><b>이런 항목이에요</b>' + esc(inf.what) + '</p>' : '') +
+      (inf.sense ? '<p><b>맛·냄새·색</b>' + esc(inf.sense) + '</p>' : '') +
+      (inf.health ? '<p><b>건강에는</b>' + esc(inf.health) + '</p>' : '') +
+    '</div>';
+  }
+
+  /* 정수장 정보 카드 안 '다른 검사 항목 보기' (접었다 펼침) — 항목을 누르면 쉬운 설명도 펼쳐진다 */
   function extraItemsHtml(d){
     return '<details class="more-items"><summary>다른 검사 항목 보기 (' + d.more.length + '개)</summary><div class="more-list">' +
+      '<p class="rc-hint">항목을 누르면 쉬운 설명을 볼 수 있어요.</p>' +
       d.more.map(function(it){
         let pcls = it.st === 'bad' ? 'bad' : (it.st === 'na' ? 'na' : 'ok');
         let ptxt = it.st === 'bad' ? '주의' : (it.st === 'na' ? '자료 없음' : '적합');
-        return '<div class="mrow"><span class="mk">' + esc(it.k) + '<small>' + esc(it.std) + '</small></span>' +
+        return '<details class="mrow"><summary>' +
+          '<span class="mk"><span class="mkn">' + esc(it.k) + '</span><small>' + esc(it.std) + '</small><span class="rinfo-chip">설명</span></span>' +
           '<span class="mv">' + esc(it.v) + (it.u && it.v !== '–' ? ' ' + esc(it.u) : '') + '</span>' +
-          '<span class="rpill ' + pcls + '">' + ptxt + '</span></div>';
+          '<span class="rpill ' + pcls + '">' + ptxt + '</span>' +
+          '</summary>' + infoBodyHtml(it) + '</details>';
       }).join('') +
     '</div></details>';
   }
