@@ -384,7 +384,7 @@
     let ex = PLANT_ROWS.slice(0, 2).map(function(p){ return p.name; }).join(', ');
     let html = stepsHtml() +
       '<h2 class="h2-one">주소로 우리 동네 정수장을 찾아보세요</h2>' +
-      '<p><small>한국수자원공사가 운영하는 정수장 ' + total + '곳의 2025년 법정수질검사 결과입니다. 예: ' + esc(ex) + '</small></p>' +
+      '<p><small><span class="one-line">한국수자원공사가 운영하는 정수장 ' + total + '곳의 2025년 법정수질검사 결과입니다.</span><br>예: ' + esc(ex) + '</small></p>' +
       '<div class="addr-row">' +
         '<input id="addrInput" type="search" placeholder="예: 공주, 금산, 충청남도 부여군" value="' + esc(q) + '" autocomplete="off" enterkeyhint="search" aria-label="정수장 이름·주소 검색">' +
         '<button type="button" class="btn primary sm" style="width:auto" data-act="search">찾기</button>' +

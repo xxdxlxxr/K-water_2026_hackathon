@@ -51,6 +51,9 @@
   h2{font-size:22px; font-weight:800; margin:2px 0 6px; line-height:1.35; letter-spacing:-.03em}
   /* 정수장 선택 제목 — 한 줄로 표시 (좁은 화면에서는 글자 크기를 줄여 줄바꿈을 막는다) */
   h2.h2-one{white-space:nowrap; font-size:clamp(16px, 5vw, 22px)}
+  /* 정수장 선택 안내 — "한국수자원공사가 운영하는 정수장 4곳의 2025년 법정수질검사 결과입니다." 까지 한 줄, "예:" 는 다음 줄 */
+  .one-line{white-space:nowrap; font-size:12px; letter-spacing:-.02em}
+  @media (max-width:408px){ .one-line{white-space:normal} }
   h3{font-size:17px; font-weight:700; margin:18px 0 8px; letter-spacing:-.02em}
   p{margin:6px 0}
   small{font-size:13px; color:var(--sub)}
