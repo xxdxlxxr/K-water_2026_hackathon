@@ -165,6 +165,58 @@ app.get('/api/plants', (req, res) => {
   res.json(loadPlants());
 });
 
+/* ---------------- API: GPS 좌표 → 주소 (/api/reverse-geocode?lat=&lng=) ----------------
+   「현 위치로 찾기」는 GPS로 받은 위도·경도를 주소로 바꾼 뒤, 주소 입력과 같은 방식(급수지역 매칭)으로 정수장을 찾는다.
+   브라우저 CORS·이용약관(User-Agent) 문제를 피하려고 OpenStreetMap Nominatim 역지오코딩을 서버에서 대신 호출한다. */
+const GEO_ORDER = ['province', 'state', 'region', 'city', 'county', 'municipality', 'town', 'village', 'borough', 'district', 'suburb'];
+const geoCache = new Map(); // 'lat,lng' → { at, data }
+
+function geoAddressText(a) {
+  const seen = new Set();
+  const parts = [];
+  GEO_ORDER.forEach(k => {
+    const v = a && typeof a[k] === 'string' ? a[k].trim() : '';
+    if (!v || seen.has(v)) return;
+    seen.add(v);
+    parts.push(v);
+  });
+  return parts.join(' ');
+}
+
+app.get('/api/reverse-geocode', async (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  const lat = Number(req.query.lat), lng = Number(req.query.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || req.query.lat === '' || req.query.lng === '' ||
+      lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    return res.status(400).json({ ok: false, error: '위도·경도 값이 올바르지 않아요.' });
+  }
+  const key = lat.toFixed(4) + ',' + lng.toFixed(4);
+  const hit = geoCache.get(key);
+  if (hit && Date.now() - hit.at < 5 * 60 * 1000) return res.json(hit.data);
+  try {
+    const url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&addressdetails=1&accept-language=ko' +
+      '&lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lng);
+    const opts = { headers: { 'User-Agent': 'mulkil-water-app/1.0 (K-water water quality demo; local)', 'Accept-Language': 'ko', 'Accept': 'application/json' } };
+    if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) opts.signal = AbortSignal.timeout(6000);
+    const r = await fetch(url, opts);
+    if (!r.ok) throw new Error('nominatim HTTP ' + r.status);
+    const j = await r.json();
+    const a = (j && j.address) || {};
+    const address = geoAddressText(a);
+    const display = String((j && j.display_name) || '');
+    if (!address && !display) {
+      const bad = { ok: false, error: '현재 위치의 주소를 확인하지 못했어요. 주소로 검색하거나 목록에서 정수장을 골라 주세요.' };
+      return res.status(404).json(bad);
+    }
+    const data = { ok: true, lat: lat, lng: lng, address: address, display: display, country: a.country_code || '' };
+    geoCache.set(key, { at: Date.now(), data: data });
+    if (geoCache.size > 200) { const first = geoCache.keys().next().value; geoCache.delete(first); }
+    return res.json(data);
+  } catch (e) {
+    return res.status(502).json({ ok: false, error: '현재 위치의 주소를 확인하지 못했어요(주소 확인 서비스 연결 실패). 잠시 후 다시 시도하거나 주소로 검색해 주세요.' });
+  }
+});
+
 /* ---------------- 페이지 ---------------- */
 // 모바일 대시보드 (EJS 템플릿 + data/plants.json + public/)
 app.get('/mobile', (req, res) => {

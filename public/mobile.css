@@ -51,7 +51,7 @@
   h2{font-size:22px; font-weight:800; margin:2px 0 6px; line-height:1.35; letter-spacing:-.03em}
   /* 정수장 선택 제목 — 한 줄로 표시 (좁은 화면에서는 글자 크기를 줄여 줄바꿈을 막는다) */
   h2.h2-one{white-space:nowrap; font-size:clamp(16px, 5vw, 22px)}
-  /* 정수장 선택 안내 — "한국수자원공사가 운영하는 정수장 4곳의 2025년 법정수질검사 결과입니다." 까지 한 줄, "예:" 는 다음 줄 */
+  /* 정수장 선택 안내 — "한국수자원공사가 운영하는 정수장 44곳의 2025년 법정수질검사 결과입니다." 까지 한 줄, "예:" 는 다음 줄 */
   .one-line{white-space:nowrap; font-size:12px; letter-spacing:-.02em}
   @media (max-width:408px){ .one-line{white-space:normal} }
   h3{font-size:17px; font-weight:700; margin:18px 0 8px; letter-spacing:-.02em}
@@ -98,6 +98,21 @@
   .result-list{display:flex; flex-direction:column; gap:8px; margin-bottom:10px}
   .result-item{border:none; border-radius:16px; padding:14px 16px; background:#fff; box-shadow:var(--shadow); display:flex; justify-content:space-between; align-items:center; gap:8px}
   .result-item b{font-size:16px; font-weight:700}
+  .result-item .ri-main{flex:1; min-width:0}
+  .result-item .ri-main small{font-size:12px; color:var(--sub); line-height:1.45}
+  .result-item .btn{flex:0 0 auto; white-space:nowrap}
+  .result-item.nodata{background:var(--soft); box-shadow:none}
+  /* 급수지역 후보 안내 (후보 2곳일 때 모두 보여주기) */
+  .cand-note{border-radius:16px; padding:12px 14px; margin:0 0 8px; background:var(--blue-soft); color:var(--ink); font-size:13px; line-height:1.5}
+  .cand-note b{display:block; font-size:14px; font-weight:700; margin-bottom:2px}
+  /* '자료 없음' 배지 (2025년 법정수질검사 결과가 없는 정수장) */
+  .dna{display:inline-block; vertical-align:middle; font-size:12px; font-weight:700; color:var(--warn); background:var(--warn-bg); border-radius:99px; padding:2px 8px; margin-left:4px; line-height:1.4; letter-spacing:0}
+  .district-btn.nodata{background:#fff; box-shadow:inset 0 0 0 1px var(--line)}
+  .district-btn.nodata .dn{color:var(--sub)}
+  .district-btn.nodata .dna{padding:0 6px; font-size:12px}
+  /* GPS 결과 후보 버튼 (후보 2곳) */
+  .geo-picks{display:flex; flex-direction:column; gap:6px; margin-top:6px}
+  .geo-picks .btn{margin-top:0; align-self:flex-start; width:auto}
 
   /* 한국수자원공사 정수장 목록 (지도 아래 '목록에서 고르기' 접기) */
   .plant-picker{border:none; border-radius:20px; overflow:hidden; background:#fff; box-shadow:var(--shadow)}
@@ -182,6 +197,13 @@
   .verdict.ok{background:var(--ok-bg); color:var(--ok)}
   .verdict.warn{background:var(--warn-bg); color:var(--warn)}
   .verdict.bad{background:var(--danger-bg); color:var(--danger)}
+  .verdict.nodata{background:var(--soft); color:var(--sub)}
+  .score-box.nodata .stars{color:#e1e5ea}
+  .score-box.nodata .sv{color:var(--sub)}
+  /* 자료 없음 정수장 — 수질 측정 결과 자리 안내 */
+  .result-card.nodata{padding-bottom:16px}
+  .nodata-box{display:flex; flex-direction:column; gap:6px; border-radius:16px; background:var(--soft); padding:14px 16px; font-size:13.5px; line-height:1.55; color:var(--sub)}
+  .nodata-box b{font-size:15px; font-weight:700; color:var(--ink)}
 
   /* 수질 측정 결과 — 항목별 목록 카드 (항목 및 측정값 / 기준 대비 상태) */
   .result-card{background:#fff; border:none; border-radius:18px; padding:14px 16px 2px; margin-bottom:8px; box-shadow:var(--shadow)}

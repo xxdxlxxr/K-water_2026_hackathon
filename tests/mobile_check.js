@@ -85,16 +85,18 @@ check('챗봇 열기/닫기 포커스 이동 (chatInput / chatFab)', /chatInput\
 check('설문 카드 제목 <h3> 사용', /<h3 class="rc-title">/.test(script));
 check('장식용 방울이 캐릭터 aria-hidden', /id="bottleFriend"[^>]*aria-hidden="true"/.test(bodyHtml));
 check('실데이터 내장: 한국수자원공사 정수장 · 2025년 법정수질검사', /PLANT_ROWS/.test(script) && script.indexOf('한국수자원공사가 운영하는 정수장') !== -1 && script.indexOf('2025년 12월 법정수질검사') !== -1);
-check('정수장 이름·소재지 검색 + 정수장 목록(.plant-grid)', /getSearchMatches/.test(script) && /class="plant-grid"/.test(script) && /class="plant-picker"/.test(script));
+check('주소·지역·정수장 이름 검색(급수지역 인덱스) + 정수장 목록(.plant-grid)', /function findPlants\(/.test(script) && /function findRegionInQuery\(/.test(script) && /let AREA_INDEX = \{\}/.test(script) && /class="plant-grid"/.test(script) && /class="plant-picker"/.test(script));
 check('정수장 정보 카드 + 다른 검사 항목 보기(<details class="more-items">)', /class="plantcard"/.test(script) && /<details class="more-items">/.test(script) && /extraItemsHtml\(/.test(script));
 check('가상 지역·가상 자료 문구 제거', !/가상|한빛구|새봄구|맑은구|다솜구/.test(html));
 check('가상 지도(pinmap·가상 지역) 제거', !/pinMapSvg|class="pinmap"|한빛구|새봄구|맑은구|다솜구/.test(html));
-check('정수장 지도(Leaflet) 제거 — 아래 목록에서 선택', !/L\.map\(|plantMap|initPlantMap|leaflet/i.test(html) && /class="plant-picker"/.test(script) && /class="plant-grid"/.test(script) && /class="district-btn" data-pick=/.test(script) && !!(pkg.dependencies && !pkg.dependencies.leaflet));
+check('정수장 지도(Leaflet) 제거 — 아래 목록에서 선택', !/L\.map\(|plantMap|initPlantMap|leaflet/i.test(html) && /class="plant-picker"/.test(script) && /class="plant-grid"/.test(script) && /class="district-btn' \+ \(dd\.hasData \? '' : ' nodata'\) \+ '" data-pick="/.test(script) && !!(pkg.dependencies && !pkg.dependencies.leaflet));
 check("GPS '현 위치로 찾기' 버튼 (지역 찾기 아래) + 위치 권한 오류 안내", /data-act="locate"/.test(script) && /navigator\.geolocation\.getCurrentPosition/.test(script) && /현 위치로 찾기/.test(script) && /위치 권한이 거부됐어요/.test(script) && /function locateMe\(/.test(script));
-check('가장 가까운 정수장 계산 (하버사인 distanceKm + nearestPlant)', /function distanceKm\(/.test(script) && /function nearestPlant\(/.test(script) && /state\.geo\.plantId/.test(script));
+check('GPS: 위도·경도 → 주소(역지오코딩 /api/reverse-geocode) → 주소 입력과 같은 급수지역 매칭', /fetch\('\/api\/reverse-geocode\?lat='/.test(script) && /findPlants\(addr\)/.test(script) && !/function distanceKm\(|function nearestPlant\(|state\.geo\.plantId/.test(script) && /app\.get\('\/api\/reverse-geocode'/.test(serverJs));
+check('급수지역 후보 2곳 모두 표시 (cand-note + 후보별 진행 버튼) + 자료 없음 배지', /class="cand-note"/.test(script) && /ids\.length >= 2/.test(script) && /class="dna">자료 없음/.test(script) && /\.dna\{/.test(style) && /\.cand-note\{/.test(style));
+check('자료 없음 정수장: 대시보드에 "– / 5"·안내 상자·항목 행 없음', /'– \/ 5'/.test(script) && /class="nodata-box"/.test(script) && /2025년 법정수질검사 결과 자료가 없어요/.test(script) && /\.verdict\.nodata\{/.test(style));
 check('정수장 선택 제목: "주소로 우리 동네 정수장을 찾아보세요" 한 줄 표시 (br 없음 + nowrap)', /<h2 class="h2-one">주소로 우리 동네 정수장을 찾아보세요<\/h2>/.test(script) && !/<h2>정수장 이름이나 주소로/.test(script) && /h2\.h2-one\{white-space:nowrap; font-size:clamp\(16px, 5vw, 22px\)\}/.test(style));
 check('정수장 선택 안내: "…법정수질검사 결과입니다." 한 줄 표시 + "예:" 다음 줄', /<span class="one-line">한국수자원공사가 운영하는 정수장 ' \+ total \+ '곳의 2025년 법정수질검사 결과입니다\.<\/span><br>예: /.test(script) && /\.one-line\{white-space:nowrap; font-size:12px; letter-spacing:-\.02em\}/.test(style));
-check('카카오맵 키 안내 문구(#kakaoMapMsg) 삭제 — 키 없으면 지도 영역 없이 목록만 표시', !/kakaoMapMsg|kmap-msg|지도를 표시하려면 카카오맵/.test(html) && /let hasKmap = kakaoMapsReady\(\);/.test(script) && /\(hasKmap\s*\n?\s*\? '<div id="kakaoMap"/.test(script));
+check('카카오맵 키 안내 문구(#kakaoMapMsg) 삭제 — 키 없거나 좌표 없으면 지도 영역 없이 목록만 표시', !/kakaoMapMsg|kmap-msg|지도를 표시하려면 카카오맵/.test(html) && /let hasKmap = kakaoMapsReady\(\) && hasPlantCoords\(\);/.test(script) && /\(hasKmap\s*\n?\s*\? '<div id="kakaoMap"/.test(script));
 check('K-water 로고 원본 PNG 그대로 사용 (public/kwater-logo.png · 281×127 · 리사이즈/가공 없음)', fs.existsSync(FILES.logo) && (() => { const b = fs.readFileSync(FILES.logo); return b.length > 1000 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47 && b.readUInt32BE(16) === 281 && b.readUInt32BE(20) === 127; })());
 const kwmTag = (bodyPartial.match(/<img class="kwm"[^>]*>/) || [''])[0];
 check('워터마크 <img>: appbar 안 · src=/public/kwater-logo.png · alt="" aria-hidden · 항상 표시(hidden 없음)', /<div class="appbar">[\s\S]*?<img class="kwm" id="kwmLogo" src="\/public\/kwater-logo\.png" alt="" aria-hidden="true" width="80" height="36">[\s\S]*?<\/div>/.test(bodyPartial) && kwmTag !== '' && !/\shidden(\s|>)/.test(kwmTag));
@@ -194,7 +196,7 @@ const NO_INFO = '죄송합니다. 질문하신 내용에 대한 정보가 없어
 check('고정 무응답 문구(정확히) 포함', script.indexOf(NO_INFO) !== -1);
 check('문자 첫 화면 문구 유지', html.indexOf('우리 동네 수돗물 수질을 확인해 보세요.<br>1분 설문 후 우리 동네 수질을 보여드립니다.') !== -1);
 check('대시보드 정수장 선택 드롭다운 (한국수자원공사 정수장 목록)', /data-view="' \+ id/.test(script) && /다른 정수장도 확인해 보세요/.test(script) && /한국수자원공사 ' \+ Object\.keys\(DISTRICTS\)\.length/.test(script));
-check('정수장 소재지 미기재 안내', script.indexOf('소재지 정보 없음') !== -1 && script.indexOf('소재지 미기재') !== -1);
+check('정수장 소재지·급수지역 미기재 안내', script.indexOf('소재지 정보 없음') !== -1 && script.indexOf('미기재') !== -1);
 check('수질 측정 결과 카드 (수질 측정 결과 / 항목 및 측정값 / 기준 대비 상태)', script.indexOf('수질 측정 결과') !== -1 && script.indexOf('항목 및 측정값') !== -1 && script.indexOf('기준 대비 상태') !== -1);
 check('기준이란? 도움말(<details>)', /<details class="rc-guide">/.test(script));
 check('민원 연계 외부 링크 유지', html.indexOf('https://www.kwater.or.kr/cust/sub02/sub01/infoPage.do?s_mid=699') !== -1);
@@ -215,9 +217,12 @@ check("server.js: /mobile 은 res.render('mobile', …)", /res\.render\('mobile'
 check('server.js: 고정 무응답 문구(정확히) 포함', serverJs.indexOf(NO_INFO) !== -1);
 check('server.js: 답변 규칙 4 — 실데이터 고지 문구', serverJs.indexOf('한국수자원공사가 운영하는 정수장의 2025년 법정수질검사 결과(정수장 채수)이며 댁 수도꼭지 수질과 다를 수 있다') !== -1);
 check('server.js: API 키는 서버에서만 읽음 (클라이언트 노출 없음)', /process\.env\.SEIAX_API_KEY/.test(serverJs) && !/SEIAX_API_KEY|Bearer\s/i.test(script));
-check('data/plants.json: 정수장 4곳(공주·금산·석성·천안) · 2025-12 · 주 항목 5 · 추가 항목 55', Array.isArray(plantsData.rows) && plantsData.rows.length === 4 && plantsData.month === '2025-12' && plantsData.mainDefs.length === 5 && plantsData.extraDefs.length === 55 && ['공주', '금산', '석성', '천안'].every(n => plantsData.rows.some(r => r.name === n)));
-check('data/plants.json: 정수장마다 좌표(lat·lng)·급수지역(area)·항목 60개', plantsData.rows.every(r => typeof r.lat === 'number' && typeof r.lng === 'number' && r.area && r.v && Object.keys(r.v).length === 60));
-check('data/plants.json: 주 항목 5개가 모든 정수장에 존재 (pH·잔류염소·탁도·철·망간)', plantsData.rows.every(r => plantsData.mainDefs.every(d => typeof r.v[d.k] === 'string')));
+const dataRows = plantsData.rows.filter(r => r.hasData);
+const noRows = plantsData.rows.filter(r => !r.hasData);
+check('data/plants.json: 정수장 44곳(xlsx) · 수질 수치 39곳 · 자료 없음 5곳(군산·해평·온산·대불·파주) · 2025-12 · 주 항목 5 · 추가 항목 55', Array.isArray(plantsData.rows) && plantsData.rows.length === 44 && dataRows.length === 39 && noRows.length === 5 && plantsData.month === '2025-12' && plantsData.mainDefs.length === 5 && plantsData.extraDefs.length === 55 && ['군산', '해평', '온산', '대불', '파주'].every(n => noRows.some(r => r.name === n)) && ['공주', '금산', '석성', '천안', '성남', '수지', '청주'].every(n => dataRows.some(r => r.name === n)));
+check('data/plants.json: 수치 있는 정수장은 항목 60개 + 급수지역(area) · 자료 없는 곳은 빈 값(hasData=false)', dataRows.every(r => r.area && r.v && Object.keys(r.v).length === 60 && r.v['우라늄'] === '') && noRows.every(r => r.area && r.v && Object.keys(r.v).length === 0 && r.hasData === false));
+check('data/plants.json: 주 항목 5개(pH·잔류염소·탁도·철·망간)가 모든 수치 정수장에 존재 · CSV 컬럼명 정규화(수소이온농도→pH)', dataRows.every(r => plantsData.mainDefs.every(d => typeof r.v[d.k] === 'string' && r.v[d.k] !== '')) && !dataRows.some(r => '수소이온농도' in r.v));
+check('data/plants.json: 급수지역 규칙 — Z열>소재지>공급_시·군>취수장 위치 · 이름 불일치 5쌍 매칭 · 후보 2곳(수원→성남·수지, 안산→반월·시흥)', plantsData.rows.some(r => r.name === '성남' && r.area.split(',').indexOf('수원') !== -1 && r.areaSrc === 'Z열') && plantsData.rows.some(r => r.name === '수지' && r.area.split(',').indexOf('수원') !== -1) && plantsData.rows.some(r => r.name === '반월' && r.area === '안산') && plantsData.rows.some(r => r.name === '시흥' && r.area.split(',').indexOf('안산') !== -1) && plantsData.rows.some(r => r.name === '공주' && r.area === '공주,청양') && plantsData.rows.some(r => r.name === '군산' && r.area === '군산') && plantsData.rows.some(r => r.name === '블루베리') && plantsData.rows.every(r => ['Z열', '소재지', '소재지(xlsx)', '공급_시·군', '취수장 위치'].indexOf(r.areaSrc) !== -1));
 check('data/plants.json: 정수장 id 중복 없음', new Set(plantsData.rows.map(r => r.id)).size === plantsData.rows.length);
 check('지도 라이브러리·정적 라우트 잔여물 없음', !/vendor\/leaflet/.test(templateHtml) && !/vendor\/leaflet/.test(serverJs));
 /* ---------- 항목별 쉬운 설명 (클릭해서 펼치기) ---------- */
