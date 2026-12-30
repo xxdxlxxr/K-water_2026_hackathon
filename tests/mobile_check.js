@@ -1,0 +1,174 @@
+/*
+ * 우리집 수질 대시보드(모바일) 자동 품질 점검 스크립트
+ * 실행: node tests/mobile_check.js
+ * 의존성 없음 (Node 18+). HTML/CSS/JS 정적 검사 + WCAG 명도 대비 계산.
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const HTML_PATH = path.join(__dirname, '..', '우리집_수질_대시보드_모바일.html');
+const html = fs.readFileSync(HTML_PATH, 'utf8');
+
+let pass = 0, fail = 0;
+const failures = [];
+function check(name, cond, detail) {
+  if (cond) { pass++; console.log('  PASS  ' + name); }
+  else { fail++; failures.push(name + (detail ? ' — ' + detail : '')); console.log('  FAIL  ' + name + (detail ? ' — ' + detail : '')); }
+}
+
+const style = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
+const scriptStart = html.indexOf('<script>') + '<script>'.length;
+const scriptEnd = html.lastIndexOf('</script>');
+const script = html.slice(scriptStart, scriptEnd);
+const bodyHtml = html.slice(html.indexOf('<body>'));
+
+/* ---------- 1. JavaScript 문법 ---------- */
+console.log('\n[1] JavaScript 문법');
+let syntaxOk = true, syntaxErr = '';
+try {
+  // IIFE 내부만 떼어내 Function 생성자로 파싱 검사
+  const inner = script.replace(/^\s*\(function\s*\(\)\s*\{/, '').replace(/\}\)\(\)\s*;\s*$/, '');
+  new Function(inner);
+} catch (e) { syntaxOk = false; syntaxErr = e.message; }
+check('스크립트 문법 검사', syntaxOk, syntaxErr);
+
+/* ---------- 2. 기본 문서 구조 ---------- */
+console.log('\n[2] 문서 구조·메타');
+check('<!DOCTYPE html> 선언', /^<!DOCTYPE html>/i.test(html));
+check('<html lang="ko">', /<html lang="ko">/.test(html));
+check('viewport 메타 (viewport-fit=cover)', /name="viewport"[^>]*width=device-width/.test(html) && /viewport-fit=cover/.test(html));
+check('<title> 존재', /<title>[^<]+<\/title>/.test(html));
+check('<h1> 존재 (스크린리더용)', /<h1[^>]*>/.test(bodyHtml));
+check('인라인 <script src> 없음 (외부 JS 의존 0)', !/<script[^>]+src=/.test(html));
+check('외부 스타일시트 없음', !/<link[^>]+rel=["']stylesheet/.test(html));
+check('onclick 등 인라인 핸들러 없음', !/\son(click|change|input|submit)=/i.test(html));
+const extLinks = [...html.matchAll(/<a\b[^>]*href="(https?:[^"]+)"[^>]*>/g)];
+check('외부 링크는 모두 새 창 + noopener', extLinks.every(m => /target="_blank"/.test(m[0]) && /rel="noopener noreferrer"/.test(m[0])), '외부 링크 ' + extLinks.length + '개');
+
+/* ---------- 3. 접근성 마크업 ---------- */
+console.log('\n[3] 접근성 마크업');
+check('main#view 에 aria-live 없음 (대영역 낭독 방지)', !/<main[^>]*aria-live/.test(bodyHtml));
+check('#srStatus 상태 알림 영역 (role=status, aria-live=polite)', /id="srStatus"[^>]*role="status"[^>]*aria-live="polite"/.test(bodyHtml));
+check('챗봇 패널 role="dialog" + aria-modal="true"', /id="chatPanel"[^>]*role="dialog"[^>]*aria-modal="true"/.test(bodyHtml));
+check('챗봇 대화상자 aria-labelledby=chatTitle / aria-describedby=chatWho', /aria-labelledby="chatTitle"/.test(bodyHtml) && /aria-describedby="chatWho"/.test(bodyHtml) && /id="chatTitle"/.test(bodyHtml));
+check('채팅 입력창 aria-label', /id="chatInput"[^>]*aria-label="질문 입력"/.test(bodyHtml));
+check('기타 의견 textarea에 연결된 <label for="otherInput">', /<label[^>]*for="otherInput"/.test(script) && /id="otherInput"/.test(script));
+check('드롭다운 토글 aria-haspopup + aria-controls + aria-expanded', /aria-haspopup="listbox"[^>]*aria-controls="districtMenu"[^>]*aria-expanded=/.test(script));
+check('드롭다운 메뉴 role=listbox / id=districtMenu', /id="districtMenu"[^>]*role="listbox"|role="listbox"[^>]*id="districtMenu"/.test(script));
+check('드롭다운 키보드 이동 (ArrowDown/ArrowUp/Home/End) 구현', /'ArrowDown'/.test(script) && /'ArrowUp'/.test(script) && /'Home'/.test(script) && /'End'/.test(script));
+check('챗봇 Esc 닫기 + Tab 포커스 트랩 구현', /'Escape'/.test(script) && /ev\.key !== 'Tab'/.test(script) && /chatPanel\.addEventListener\('keydown'/.test(script));
+check('챗봇 열기/닫기 포커스 이동 (chatInput / chatFab)', /chatInput\.focus\(/.test(script) && /chatFab\.focus\(/.test(script));
+check('설문 카드 제목 <h3> 사용', /<h3 class="rc-title">/.test(script));
+check('장식용 방울이 캐릭터 aria-hidden', /id="bottleFriend"[^>]*aria-hidden="true"/.test(bodyHtml));
+check('SVG 지도 role="img" + aria-label', /<svg[^>]*class="pinmap"[^>]*role="img"[^>]*aria-label=/.test(script));
+check(':focus-visible 스타일 정의', /button:focus-visible/.test(style) && /\.dopt:focus-visible/.test(style));
+check('prefers-reduced-motion 대응', /prefers-reduced-motion/.test(style));
+
+/* ---------- 4. CSS 토큰·명도 대비 (WCAG AA 4.5:1) ---------- */
+console.log('\n[4] 색 대비 (WCAG AA 4.5:1)');
+const rootBlock = (style.match(/:root\{([\s\S]*?)\}/) || [, ''])[1];
+const vars = {};
+rootBlock.replace(/--([a-z0-9-]+)\s*:\s*([^;]+);/g, (_, k, v) => { vars[k] = v.trim(); });
+function resolve(name) {
+  const key = name.replace(/^--/, '');
+  let v = vars[key] || name;
+  let guard = 0;
+  while (/^var\(/.test(v) && guard++ < 5) {
+    const m = v.match(/^var\(--([a-z0-9-]+)\)$/);
+    if (!m) break;
+    v = vars[m[1]] || v;
+  }
+  return v;
+}
+function hexOf(name) {
+  const v = resolve(name);
+  const m = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$/.exec(v);
+  if (!m) return null;
+  let c = m[1];
+  if (c.length === 3) c = c.split('').map(x => x + x).join('');
+  return c;
+}
+function luminance(hex) {
+  const rgb = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(x => (x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4)));
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+function ratio(a, b) {
+  const la = luminance(a), lb = luminance(b);
+  const hi = Math.max(la, lb), lo = Math.min(la, lb);
+  return (hi + 0.05) / (lo + 0.05);
+}
+const contrastPairs = [
+  ['--muted', '#ffffff', '보조 회색 글자 / 흰 카드'],
+  ['--muted', '--bg', '보조 회색 글자 / 회색 배경'],
+  ['--sub', '#ffffff', '보조 글자 / 흰 카드'],
+  ['--sub', '--bg', '보조 글자 / 회색 배경'],
+  ['--ink', '#ffffff', '본문 글자 / 흰 카드'],
+  ['#ffffff', '--blue', '흰 글자 / 파랑 버튼'],
+  ['#ffffff', '--blue-dark', '흰 글자 / 진한 파랑 버튼'],
+  ['--blue-dark', '--blue-soft', '파랑 글자 / 연파랑 배경'],
+  ['--warn', '--warn-bg', '주의 글자 / 주의 배경'],
+  ['--danger', '--danger-bg', '경고 글자 / 경고 배경'],
+  ['--pill-ok', '--pill-ok-bg', '적합 배지'],
+  ['--pill-bad', '--pill-bad-bg', '기준 초과 배지'],
+  ['--val-bad', '#ffffff', '초과 측정값 / 흰 카드']
+];
+contrastPairs.forEach(([fg, bg, label]) => {
+  const f = hexOf(fg), b = hexOf(bg);
+  if (!f || !b) { check('대비 ' + label, false, '색상 값 해석 실패: ' + fg + '/' + bg); return; }
+  const r = ratio(f, b);
+  check('대비 ' + label + ' ' + r.toFixed(2) + ':1', r >= 4.5, '기준 4.5:1 미달');
+});
+
+/* ---------- 5. 터치 타깃·최소 글자 크기 ---------- */
+console.log('\n[5] 터치 타깃·글자 크기');
+function ruleBlock(selector) {
+  const idx = style.indexOf(selector + '{');
+  if (idx === -1) return '';
+  const end = style.indexOf('}', idx);
+  return style.slice(idx, end + 1);
+}
+function minHeightPx(block) {
+  const m = block.match(/min-height\s*:\s*(\d+)px/);
+  if (m) return parseInt(m[1], 10);
+  const h = block.match(/(?:^|[;{\s])height\s*:\s*(\d+)px/);
+  return h ? parseInt(h[1], 10) : 0;
+}
+[
+  ['.btn.sm', 44], ['.dselect-btn', 44], ['.chat-close', 44], ['.chat-quick button', 44],
+  ['.dopt', 44], ['.chip', 44], ['.yn button', 44], ['.chat-form button', 44], ['.btn', 44]
+].forEach(([sel, min]) => {
+  const h = minHeightPx(ruleBlock(sel));
+  check('터치 타깃 ' + sel + ' ≥ ' + min + 'px (현재 ' + h + 'px)', h >= min);
+});
+const smallFontLines = style.split(/\r?\n/).filter(l => /font-size\s*:\s*(10|11|11\.5)px/.test(l));
+const smallAllowed = smallFontLines.every(l => /\.chev|::after/.test(l));
+check('본문 글자 최소 12px (아이콘 장식 제외)', smallAllowed, smallFontLines.join(' | ').slice(0, 120));
+
+/* ---------- 6. 기능·콘텐츠 회귀 방지 ---------- */
+console.log('\n[6] 기능·콘텐츠 마커');
+const NO_INFO = '죄송합니다. 질문하신 내용에 대한 정보가 없어 답해 드릴 수 없습니다.  수질에 더 궁금하신 내용이 있으면 말씀해주세요.';
+check('고정 무응답 문구(정확히) 포함', script.indexOf(NO_INFO) !== -1);
+check('문자 첫 화면 문구 유지', html.indexOf('우리 동네 수돗물 수질을 확인해 보세요.<br>1분 설문 후 우리 동네 수질을 보여드립니다.') !== -1);
+check('대시보드 동네 선택 드롭다운 (한빛·새봄·맑은·다솜)', /data-view="' \+ id/.test(script) && /자료 없음/.test(script));
+check('수질 측정 결과 카드 (수질 측정 결과 / 항목 및 측정값 / 기준 대비 상태)', script.indexOf('수질 측정 결과') !== -1 && script.indexOf('항목 및 측정값') !== -1 && script.indexOf('기준 대비 상태') !== -1);
+check('기준이란? 도움말(<details>)', /<details class="rc-guide">/.test(script));
+check('민원 연계 외부 링크 유지', html.indexOf('https://www.kwater.or.kr/cust/sub02/sub01/infoPage.do?s_mid=699') !== -1);
+check('담당자 화면 전환 버튼 제거됨', !/go-admin|whoBtn|K-water 담당자 화면 보기/.test(html));
+check('챗봇 실패 시 "다시 시도" 버튼', /msg-retry/.test(script) && /retryLast\(/.test(script));
+check('설문 결과 저장(localStorage) + 이어보기', /woorijip_survey_v1/.test(script) && /resumeSurvey\(/.test(script) && /data-act="resume-survey"/.test(script));
+check('챗봇 API 경로 /api/chat (상대경로)', /fetch\('\/api\/chat'/.test(script));
+check('클라이언트에 API 키/외부 API 도메인 없음', !/seiax\.xyz|ax-[a-z0-9]{10,}|Bearer\s/i.test(html));
+check('var 미사용 (const/let 사용)', !/\bvar\s+[A-Za-z_$]/.test(script));
+check('const/let 사용', /\b(let|const)\s+[A-Za-z_$]/.test(script));
+
+/* ---------- 결과 ---------- */
+console.log('\n========================================');
+console.log('통과 ' + pass + ' / 실패 ' + fail + ' (전체 ' + (pass + fail) + ')');
+if (fail) {
+  console.log('\n실패 항목:');
+  failures.forEach(f => console.log('  - ' + f));
+  process.exit(1);
+}
+console.log('MOBILE QUALITY CHECK OK');
