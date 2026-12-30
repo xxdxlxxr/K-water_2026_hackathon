@@ -315,6 +315,77 @@
     }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
   }
 
+  /* ---------------- 카카오맵: 정수장 위치 ----------------
+     views/mobile.ejs 에서 카카오맵 JS SDK를 먼저 불러온다(키가 설정된 경우에만).
+     키가 없거나 SDK를 못 불러오면 지도 영역을 숨기고 안내 문구만 보여준다. 목록(.plant-grid)은 항상 그대로 사용 가능. */
+  let kmap = null;        // 현재 지도 인스턴스
+  let kmapOverlay = null; // 선택한 정수장 말풍선(커스텀 오버레이)
+
+  function kakaoMapsReady(){
+    return !!(window.kakao && window.kakao.maps && window.kakao.maps.Map && window.kakao.maps.LatLng);
+  }
+  function closeKmapOverlay(){
+    if (kmapOverlay){ kmapOverlay.setMap(null); kmapOverlay = null; }
+  }
+  function openKmapOverlay(id, pos){
+    if (!kmap || !kakaoMapsReady()) return;
+    let d = DISTRICTS[id];
+    if (!d) return;
+    closeKmapOverlay();
+    let content = '<div class="kmap-card">' +
+      '<b>' + esc(d.name) + '</b>' +
+      '<span>' + esc(d.plant.addr || '소재지 정보 없음') + '</span>' +
+      '<button type="button" class="btn primary sm" data-pick="' + esc(d.id) + '">이 정수장으로 진행 →</button>' +
+    '</div>';
+    kmapOverlay = new window.kakao.maps.CustomOverlay({
+      position: pos, content: content, yAnchor: 1.35, zIndex: 5
+    });
+    kmapOverlay.setMap(kmap);
+  }
+  function mountKakaoMap(){
+    let el = document.getElementById('kakaoMap');
+    if (!el) return;
+    let msg = document.getElementById('kakaoMapMsg');
+    kmap = null;
+    kmapOverlay = null;
+    if (!kakaoMapsReady()){
+      el.hidden = true;
+      if (msg){
+        msg.hidden = false;
+        msg.textContent = '지도를 표시하려면 카카오맵 JavaScript 키가 필요해요. 아래 목록에서 정수장을 골라 주세요.';
+      }
+      return;
+    }
+    window.kakao.maps.load(function(){
+      // load 콜백이 오기 전에 화면이 바뀌었으면(다른 단계로 이동) 그리지 않는다
+      let el2 = document.getElementById('kakaoMap');
+      if (!el2 || el2 !== el) return;
+      let K = window.kakao.maps;
+      let map = new K.Map(el2, { center: new K.LatLng(36.3, 127.3), level: 9 });
+      let bounds = new K.LatLngBounds();
+      Object.keys(DISTRICTS).forEach(function(id){
+        let p = DISTRICTS[id].plant;
+        if (typeof p.lat !== 'number' || typeof p.lng !== 'number') return;
+        let pos = new K.LatLng(p.lat, p.lng);
+        bounds.extend(pos);
+        let marker = new K.Marker({ position: pos, map: map, title: DISTRICTS[id].name, clickable: true });
+        K.event.addListener(marker, 'click', function(){ openKmapOverlay(id, pos); });
+      });
+      if (state.geo && state.geo.ok){
+        let myPos = new K.LatLng(state.geo.lat, state.geo.lng);
+        bounds.extend(myPos);
+        let me = new K.CustomOverlay({
+          position: myPos, yAnchor: 0.5, zIndex: 4,
+          content: '<div class="kmap-me"><span>현재 위치</span></div>'
+        });
+        me.setMap(map);
+      }
+      if (!bounds.isEmpty()) map.setBounds(bounds, 24, 24, 24, 24);
+      K.event.addListener(map, 'click', closeKmapOverlay);
+      kmap = map;
+    });
+  }
+
   function renderStep1(){
     let q = state.search;
     let matches = state.searchChecked ? getSearchMatches(q) : null;
@@ -364,7 +435,10 @@
     }
 
     html += '<div class="plant-picker" style="margin-top:10px">' +
-      '<div class="mockmap-top"><span>한국수자원공사 정수장 ' + total + '곳</span><span>눌러서 선택</span></div>' +
+      '<div class="mockmap-top"><span>한국수자원공사 정수장 ' + total + '곳</span><span>지도를 눌러 선택</span></div>' +
+      '<div id="kakaoMap" class="kmap" role="region" aria-label="한국수자원공사 정수장 위치 지도"></div>' +
+      '<p id="kakaoMapMsg" class="kmap-msg" role="status" hidden></p>' +
+      '<div class="kmap-sub">목록에서 고르기</div>' +
       '<div class="plant-grid">' +
         Object.keys(DISTRICTS).map(function(id){
           let dd = DISTRICTS[id];
@@ -633,6 +707,7 @@
     else if (state.step === 1) view.innerHTML = renderStep1();
     else if (state.step === 2) view.innerHTML = renderStep2();
     else view.innerHTML = renderStep3();
+    if (state.step === 1) mountKakaoMap();
     if (state.step !== lastA11y.step || state.district !== lastA11y.district){
       lastA11y.step = state.step;
       lastA11y.district = state.district;
