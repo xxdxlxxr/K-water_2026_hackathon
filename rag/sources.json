@@ -154,6 +154,15 @@
       "type": "2차 정리(교차확인용)",
       "trust": "medium",
       "accessed": "2026-12-30"
+    },
+    {
+      "id": "S18",
+      "org": "한국수자원공사(K-water)",
+      "name": "민원이용안내(온라인 민원 신청 방법, 접수 후 7일 이내 회신, 고객센터 1577-0600)",
+      "url": "https://www.kwater.or.kr/cust/sub02/sub01/infoPage.do?s_mid=699",
+      "type": "공식 안내",
+      "trust": "high",
+      "accessed": "2026-12-30"
     }
   ]
 }

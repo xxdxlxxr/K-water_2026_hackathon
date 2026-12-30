@@ -3,7 +3,7 @@
 | 파일 | 설명 |
 |---|---|
 | `kb.jsonl` | 지식 청크 49개 (JSON Lines). 필드: `id` `cat` `title` `text` `keywords[]` `sources[]` `trust` `updated` `applies` |
-| `sources.json` | 출처 17건 (기관·자료명·URL·유형·신뢰도·확인일) |
+| `sources.json` | 출처 18건 (기관·자료명·URL·유형·신뢰도·확인일) |
 | `eval_questions.jsonl` | 평가 질문 24문항 (`expected` 근거 청크, `must_include`, `must_not`, `type`) |
 | `validate.js` | 데이터 검증 — `node rag/validate.js` |
 | `retriever.js` | BM25 + 한글 2-gram + 동의어 확장 검색기 (`retrieve(query)`) — `server.js`가 사용 |

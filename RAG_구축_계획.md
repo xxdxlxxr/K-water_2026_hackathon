@@ -2,7 +2,7 @@
 
 - 작성일: 2026-12-30
 - 대상 서비스: 「우리집 수질 대시보드」 모바일 챗봇(수질 도우미) — `우리집_수질_대시보드_모바일.html` + `server.js`(`POST /api/chat` → SEIAX `seiax-agent-v2`)
-- 입력 데이터: `rag/kb.jsonl`(청크 49개), `rag/sources.json`(출처 17건), `rag/eval_questions.jsonl`(평가 24문항) — 상세는 `RAG_데이터_수집.md`
+- 입력 데이터: `rag/kb.jsonl`(청크 49개), `rag/sources.json`(출처 18건), `rag/eval_questions.jsonl`(평가 24문항) — 상세는 `RAG_데이터_수집.md`
 - 상태: **구현 완료** (2026-12-30) — `rag/retriever.js`, `rag/eval.js` 추가, `server.js` `/api/chat`에 검색·근거 주입·무정보 고정 답변 연결, 모바일 챗봇 근거 칩 표시.
 
 ---
@@ -285,7 +285,7 @@ return json(200, { reply, model, usage, sources: hits.map(h => ({ id: h.id, titl
 | 파일 | 역할 | 상태 |
 |---|---|---|
 | `rag/kb.jsonl` | 지식 청크 49개 | 완료 |
-| `rag/sources.json` | 출처 17건 | 완료 |
+| `rag/sources.json` | 출처 18건 | 완료 |
 | `rag/eval_questions.jsonl` | 평가 24문항 | 완료 |
 | `rag/validate.js` | 데이터 검증 | 완료 (`node rag/validate.js` → `RAG DATA OK`) |
 | `RAG_데이터_수집.md` | 수집 보고서 | 완료 |
