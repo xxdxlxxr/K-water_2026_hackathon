@@ -185,6 +185,20 @@
   .center{text-align:center}
   .mt8{margin-top:8px}
   .mt12{margin-top:12px}
+  .stepnav{display:flex; justify-content:flex-start; margin:14px 0 2px}
+  .stepnav .btn{width:auto}
+
+  .other-label{font-size:14px; font-weight:700; margin:2px 0 6px}
+  .other-label small{font-weight:400; margin-left:4px}
+  .other-input{width:100%; min-height:84px; border:1px solid #bcccdc; border-radius:12px; padding:11px 12px; font:inherit; font-size:14.5px; resize:vertical; line-height:1.5}
+  .other-input:focus{outline:2px solid #9fc4dc; border-color:var(--accent)}
+
+  .score-box{display:flex; align-items:center; justify-content:space-between; gap:10px; background:#fff; border:1px solid var(--line); border-radius:14px; padding:13px 15px; margin-bottom:10px}
+  .score-box .sl{font-size:12px; color:var(--sub); font-weight:700}
+  .score-box .stars{font-size:26px; letter-spacing:3px; color:#d59b1c; line-height:1.1}
+  .score-box .stars .off{color:#d3dce5}
+  .score-box .sv{font-size:19px; font-weight:700; text-align:right; line-height:1.25}
+  .score-box .sv small{display:block; font-weight:400; font-size:11px}
 
   /* ---------- 대시보드 챗봇 ---------- */
   .chat-fab{
@@ -348,7 +362,7 @@
     searchChecked: false,
     emptyDistrict: null,
     q1: null,
-    answers: { taste: null, smell: null, color: null },
+    answers: { taste: [], smell: [], color: [], other: '' },
     surveyError: null,
     diagnosis: null
   };
@@ -381,13 +395,16 @@
       };
     }
     var picked = [], labels = [], factors = [];
-    function add(label, list, val){
-      if (!val || val === '해당 없음') return;
-      var o = optionOf(list, val);
-      if (!o) return;
-      picked.push({ label: label, value: val, f: o.f });
-      labels.push(label + ' ' + val);
-      o.f.forEach(function(f){ factors.push(f); });
+    function add(label, list, vals){
+      if (!vals || !vals.length) return;
+      vals.forEach(function(val){
+        if (val === '해당 없음') return;
+        var o = optionOf(list, val);
+        if (!o) return;
+        picked.push({ label: label, value: val, f: o.f });
+        labels.push(label + ' ' + val);
+        o.f.forEach(function(f){ factors.push(f); });
+      });
     }
     add('맛', TASTE, ans.taste);
     add('냄새', SMELL, ans.smell);
@@ -512,14 +529,16 @@
           '<button type="button" class="btn ghost sm" style="width:auto" data-pick="malgeun">맑은구</button>' +
         '</div></div>';
     }
+    html += '<div class="stepnav"><button type="button" class="btn light sm" data-act="prev">← 이전</button></div>';
     return html;
   }
 
   function chipRow(title, sub, list, key){
-    var cur = state.answers[key];
-    var html = '<div class="detail-row"><div class="lbl">' + title + '<small>' + sub + '</small></div><div class="chips">';
+    var cur = state.answers[key] || [];
+    var html = '<div class="detail-row"><div class="lbl">' + title + '<small>' + sub + ' (복수 선택 가능)</small></div><div class="chips">';
     list.forEach(function(o){
-      html += '<button type="button" class="chip ' + (cur === o.v ? 'sel' : '') + '" data-answer="' + key + '" data-value="' + esc(o.v) + '" aria-pressed="' + (cur === o.v) + '">' + esc(o.v) + '</button>';
+      var on = cur.indexOf(o.v) !== -1;
+      html += '<button type="button" class="chip ' + (on ? 'sel' : '') + '" data-answer="' + key + '" data-value="' + esc(o.v) + '" aria-pressed="' + on + '">' + esc(o.v) + '</button>';
     });
     html += '</div></div>';
     return html;
@@ -543,22 +562,22 @@
         chipRow('맛', '어떤 맛이 나나요?', TASTE, 'taste') +
         chipRow('냄새', '어떤 냄새가 나나요?', SMELL, 'smell') +
         chipRow('색깔', '물 색은 어떤가요?', COLOR, 'color') +
+        '<div class="detail-row">' +
+          '<div class="other-label">기타 의견<small>(선택 · 자유 입력)</small></div>' +
+          '<textarea class="other-input" id="otherInput" maxlength="200" placeholder="그 밖에 느낀 점이 있으면 적어 주세요 (예: 아침에만 쇠맛이 나요)">' + esc(state.answers.other || '') + '</textarea>' +
+        '</div>' +
         (state.surveyError ? '<div class="hint-err" role="alert">' + esc(state.surveyError) + '</div>' : '') +
         '<div class="q-submit">' +
           '<button type="button" class="btn primary" data-act="submit-survey">설문 제출하고 대시보드 보기</button>' +
-          '<button type="button" class="btn light sm" data-act="back-to-district">지역 다시 고르기</button>' +
         '</div>' +
       '</div>';
     } else if (state.q1 === '예'){
       html += '<div class="detail-block"><div class="empty-box plain" style="margin:0">‘예’를 누르면 맛·냄새·색깔 항목을 묻지 않고 바로 대시보드로 이동합니다.</div></div>';
     } else {
-      html += '<p class="mt12"><small>‘아니오’를 누르면 맛·냄새·색깔 항목이 펼쳐집니다. ‘예’는 바로 대시보드로 이동합니다.</small></p>';
+      html += '<p class="mt12"><small>‘아니오’를 누르면 맛·냄새·색깔 항목이 펼쳐집니다(복수 선택 가능). ‘예’는 바로 대시보드로 이동합니다.</small></p>';
     }
     html += '</div>';
-
-    if (state.q1 === '아니오'){
-      html += '<button type="button" class="btn light" data-act="back-to-district">← 지역 다시 고르기</button>';
-    }
+    html += '<div class="stepnav"><button type="button" class="btn light sm" data-act="prev">← 이전</button></div>';
     return html;
   }
 
@@ -580,11 +599,20 @@
   function renderStep3(){
     var d = DISTRICTS[state.district];
     var dg = state.diagnosis || { cls: 'muted', title: '진단 없음', lines: ['설문 정보가 없습니다.'] };
+    var exceed = d.bad.length;
+    var score = Math.max(0, 5 - exceed);
+    var starsHtml = '';
+    for (var si = 1; si <= 5; si++) starsHtml += (si <= score ? '★' : '<span class="off">★</span>');
+    var scoreNote = exceed > 0 ? ('기준 초과 ' + exceed + '개 · 1개당 별 −1') : '기준 초과 없음 · 만점';
     var html = stepsHtml() +
       '<div class="dash-head">' +
         '<div class="where">선택한 지역 · 가상 주소 "' + esc(d.name) + '"</div>' +
         '<h2>' + esc(d.name) + ' 우리 동네 수질</h2>' +
         '<div class="where">관할 ' + esc(d.plant.name) + ' · ' + esc(d.plant.dist) + '</div>' +
+      '</div>' +
+      '<div class="score-box" role="group" aria-label="종합점수 별 다섯 개 만점 중 ' + score + '개">' +
+        '<div><div class="sl">종합점수</div><div class="stars" aria-hidden="true">' + starsHtml + '</div></div>' +
+        '<div class="sv">' + score + ' / 5<small>' + scoreNote + '</small></div>' +
       '</div>' +
       '<div class="verdict ' + d.verdict.level + '">' + esc(d.verdict.text) + '</div>' +
       '<div class="cards">' +
@@ -607,6 +635,7 @@
         '<div class="pv">' + esc(d.plant.name) + '</div>' +
         '<div class="pd">' + esc(d.plant.addr) + '<br>선택 지역 중심에서 ' + esc(d.plant.dist) + '<br><small>가상 위치 · 실제 지도 아님</small></div>' +
       '</div>' +
+      '<div class="stepnav"><button type="button" class="btn light sm" data-act="prev">← 이전</button></div>' +
       '<div class="dash-acts">' +
         '<button type="button" class="btn ghost" data-act="restart">← 다른 주소로 다시 하기</button>' +
         '<button type="button" class="btn primary" data-act="go-admin">K-water 담당자 화면 보기 →</button>' +
@@ -676,7 +705,8 @@
       html += '<div class="demo-log"><b>이번 데모에서 제출된 응답</b><ul style="margin:4px 0 0; padding-left:18px">' +
         demoLog.map(function(e, i){
           return '<li>' + (i + 1) + '. ' + esc(DISTRICTS[e.district].name) + ' · ' +
-            (e.satisfied ? '만족(예)' : '불만족(아니오) — ' + esc(e.summary)) + '</li>';
+            (e.satisfied ? '만족(예)' : '불만족(아니오) — ' + esc(e.summary)) +
+            (e.other ? ' · 기타 의견: ' + esc(e.other) : '') + '</li>';
         }).join('') + '</ul></div>';
     } else {
       html += '<div class="empty-box plain mt8"><b>아직 데모 응답이 없습니다</b>‘K-water 화면’ 버튼을 다시 눌러 국민 화면으로 돌아가 설문을 끝까지 제출하면 여기에 응답이 더해집니다.</div>';
@@ -708,7 +738,7 @@
     state.step = 0;
     state.district = null;
     state.q1 = null;
-    state.answers = { taste: null, smell: null, color: null };
+    state.answers = { taste: [], smell: [], color: [], other: '' };
     state.surveyError = null;
     state.diagnosis = null;
     state.emptyDistrict = null;
@@ -729,7 +759,7 @@
     state.district = id;
     state.emptyDistrict = null;
     state.q1 = null;
-    state.answers = { taste: null, smell: null, color: null };
+    state.answers = { taste: [], smell: [], color: [], other: '' };
     state.surveyError = null;
     state.diagnosis = null;
     state.step = 2;
@@ -742,12 +772,17 @@
     var ans = state.answers;
     var dg = diagnose(d, satisfied ? '예' : '아니오', ans);
     state.diagnosis = dg;
+    var picked = [];
+    [ans.taste, ans.smell, ans.color].forEach(function(arr){
+      (arr || []).forEach(function(v){ if (v !== '해당 없음') picked.push(v); });
+    });
     demoLog.push({
       district: d.id,
       satisfied: satisfied,
-      taste: ans.taste, smell: ans.smell, color: ans.color,
+      taste: (ans.taste || []).slice(), smell: (ans.smell || []).slice(), color: (ans.color || []).slice(),
+      other: (ans.other || '').trim(),
       factors: dg.factors || [],
-      summary: satisfied ? '만족' : ([ans.taste, ans.smell, ans.color].filter(function(x){ return x && x !== '해당 없음'; }).join(' / ') || '불만 항목 해당 없음')
+      summary: satisfied ? '만족' : (picked.join(' / ') || '불만 항목 해당 없음')
     });
     state.step = 3;
     render();
@@ -756,16 +791,43 @@
 
   function submitDetail(){
     var missing = [];
-    if (!state.answers.taste) missing.push('맛');
-    if (!state.answers.smell) missing.push('냄새');
-    if (!state.answers.color) missing.push('색깔');
+    if (!state.answers.taste.length) missing.push('맛');
+    if (!state.answers.smell.length) missing.push('냄새');
+    if (!state.answers.color.length) missing.push('색깔');
     if (missing.length){
-      state.surveyError = '응답을 하나 이상 선택해 주세요. 불만이 없으면 ‘해당 없음’을 골라 주세요. (아직 안 고른 항목: ' + missing.join(', ') + ')';
+      state.surveyError = '각 항목을 하나 이상 골라 주세요(복수 선택 가능). 불만이 없으면 ‘해당 없음’을 고르면 됩니다. (아직 안 고른 항목: ' + missing.join(', ') + ')';
       render();
       return;
     }
     state.surveyError = null;
     finishSurvey(false);
+  }
+
+  function goPrev(){
+    if (state.step === 1){
+      state.step = 0;
+      state.emptyDistrict = null;
+      state.searchChecked = false;
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (state.step === 2){
+      state.step = 1;
+      state.q1 = null;
+      state.surveyError = null;
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (state.step === 3){
+      // 대시보드에서 이전(설문)으로 돌아가면 직전 데모 집계 1건을 되돌립니다 (다시 제출 시 재집계)
+      if (demoLog.length) demoLog.pop();
+      state.step = 2;
+      state.diagnosis = null;
+      render();
+      window.scrollTo(0, 0);
+    }
   }
 
   view.addEventListener('click', function(ev){
@@ -795,11 +857,23 @@
       return;
     }
     if (t.hasAttribute('data-answer')){
-      state.answers[t.getAttribute('data-answer')] = t.getAttribute('data-value');
+      var key = t.getAttribute('data-answer');
+      var val = t.getAttribute('data-value');
+      var arr = state.answers[key] || [];
+      if (val === '해당 없음'){
+        state.answers[key] = (arr.indexOf(val) !== -1) ? [] : [val];
+      } else {
+        var noneIdx = arr.indexOf('해당 없음');
+        if (noneIdx !== -1) arr.splice(noneIdx, 1);
+        var idx = arr.indexOf(val);
+        if (idx !== -1) arr.splice(idx, 1); else arr.push(val);
+        state.answers[key] = arr;
+      }
       state.surveyError = null;
       render();
       return;
     }
+    if (act === 'prev'){ goPrev(); return; }
     if (act === 'submit-survey'){ submitDetail(); return; }
     if (act === 'back-to-district'){
       state.step = 1; state.q1 = null; state.surveyError = null; state.diagnosis = null;
@@ -807,6 +881,12 @@
     }
     if (act === 'restart'){ resetToStart(); window.scrollTo(0, 0); return; }
     if (act === 'go-admin'){ state.tab = 'admin'; render(); return; }
+  });
+
+  view.addEventListener('input', function(ev){
+    if (ev.target && ev.target.id === 'otherInput'){
+      state.answers.other = ev.target.value;
+    }
   });
 
   view.addEventListener('keydown', function(ev){
