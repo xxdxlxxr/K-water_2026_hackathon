@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>우리집 수질 — 우리 동네 수질 대시보드</title>
+<style>
+  :root{
+    --ink:#1f2933; --sub:#52606d; --line:#d9e2ec; --soft:#f5f7fa;
+    --accent:#0b5c8a; --accent-dark:#094a70; --accent-soft:#e8f2f8;
+    --ok:#0b6b3a; --ok-bg:#e8f5ee; --warn:#8a5a00; --warn-bg:#fff7e6;
+    --danger:#b42318; --danger-bg:#fde8e6;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:#f2f6f9; color:var(--ink);
+    font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",system-ui,sans-serif;
+    font-size:15px; line-height:1.65;
+  }
+  .wrap{max-width:1040px; margin:0 auto; padding:0 24px}
+  a{color:inherit}
+  small{font-size:12.5px; color:var(--sub)}
+  b{font-weight:700}
+
+  /* ---------- 상단 바 ---------- */
+  .topbar{position:sticky; top:0; z-index:50; background:rgba(11,92,138,.96); color:#fff; backdrop-filter:blur(4px)}
+  .topbar .wrap{display:flex; align-items:center; justify-content:space-between; gap:12px; height:58px}
+  .brand{font-weight:700; font-size:16.5px; letter-spacing:-.2px; display:flex; align-items:center; gap:8px}
+  .brand .dot{width:10px; height:10px; border-radius:50%; background:#7fd1ff; display:inline-block}
+  .topbar nav{display:flex; gap:4px; flex-wrap:wrap}
+  .topbar nav a{text-decoration:none; font-size:13px; color:rgba(255,255,255,.88); padding:7px 11px; border-radius:8px}
+  .topbar nav a:hover{background:rgba(255,255,255,.14); color:#fff}
+  .badge-demo{display:inline-block; background:var(--warn-bg); color:var(--warn); border:1px solid #ecd28a;
+    font-size:11px; font-weight:700; padding:1px 8px; border-radius:99px; vertical-align:2px; white-space:nowrap}
+  .topbar .badge-demo{background:rgba(255,255,255,.16); color:#fff; border-color:rgba(255,255,255,.4)}
+
+  /* ---------- 버튼 ---------- */
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    border:1px solid var(--accent); border-radius:10px; background:var(--accent); color:#fff;
+    font:inherit; font-size:14px; font-weight:700; padding:10px 16px; cursor:pointer; text-decoration:none;
+    transition:background .12s; white-space:nowrap;
+  }
+  .btn:hover{background:var(--accent-dark)}
+  .btn.big{font-size:16px; padding:14px 22px; border-radius:12px}
+  .btn.ghost{background:#fff; color:var(--accent)}
+  .btn.ghost:hover{background:var(--accent-soft)}
+  .btn.light{background:#fff; border-color:#bcccdc; color:var(--ink)}
+  .btn.light:hover{background:var(--soft)}
+  .btn.sm{padding:6px 11px; font-size:12.5px; border-radius:8px}
+  .btn:disabled{background:#cbd5df; border-color:#cbd5df; color:#fff; cursor:not-allowed}
+
+  /* ---------- 히어로 ---------- */
+  .hero{padding:44px 0 34px; background:linear-gradient(180deg,#eaf4fa 0%,#f2f6f9 100%); border-bottom:1px solid var(--line)}
+  .hero-grid{display:grid; grid-template-columns:1.1fr .9fr; gap:36px; align-items:center}
+  .eyebrow{font-size:12.5px; font-weight:700; color:var(--accent); letter-spacing:.4px}
+  .hero h1{font-size:40px; line-height:1.22; letter-spacing:-1px; margin:8px 0 12px}
+  .hero p.lead{font-size:16px; color:var(--sub); margin:0 0 20px; max-width:480px}
+  .cta-row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+  .tiny{font-size:12px; color:var(--sub); margin-top:12px}
+
+  .sms-card{background:#e6eef4; border:1px solid var(--line); border-radius:18px; padding:16px; max-width:360px; margin-left:auto; width:100%}
+  .sms-card .cap{font-size:11.5px; color:var(--sub); text-align:center; margin-bottom:10px}
+  .sms{background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow:0 4px 14px rgba(31,41,51,.08)}
+  .sms .from{font-size:12px; font-weight:700; color:var(--accent); margin-bottom:5px}
+  .sms .msg{font-size:13.5px; margin:0 0 12px; line-height:1.6}
+  .sms .link{border:none; width:100%; background:var(--accent); color:#fff; border-radius:10px; padding:11px; font:inherit; font-size:14px; font-weight:700; cursor:pointer}
+  .sms .link:hover{background:var(--accent-dark)}
+
+  /* ---------- 섹션 ---------- */
+  section.block{padding:40px 0 8px}
+  section.block h2{font-size:23px; margin:0 0 6px; letter-spacing:-.4px}
+  section.block .sub{color:var(--sub); margin:0 0 18px; font-size:14px}
+
+  /* ---------- 가상 자료 카드 ---------- */
+  .data-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+  .dcard{background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:10px}
+  .dcard .head{display:flex; justify-content:space-between; align-items:center; gap:8px}
+  .dcard .name{font-size:19px; font-weight:700}
+  .dcard .plant{font-size:12.5px; color:var(--sub)}
+  .dcard .verdict{font-size:12.5px; font-weight:700; padding:6px 10px; border-radius:8px; border:1px solid}
+  .dcard .verdict.ok{background:var(--ok-bg); color:var(--ok); border-color:#b9dfc9}
+  .dcard .verdict.warn{background:var(--warn-bg); color:var(--warn); border-color:#ecd28a}
+  .dcard ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px}
+  .dcard li{display:flex; justify-content:space-between; gap:8px; font-size:13px; border-bottom:1px dashed #e3eaf1; padding-bottom:5px}
+  .dcard li:last-child{border-bottom:none}
+  .dcard li .v{font-weight:700}
+  .dcard li.bad .v{color:var(--danger)}
+  .dcard li .std{font-size:11px; color:var(--sub); display:block; font-weight:400}
+  .tag{display:inline-block; font-size:11px; font-weight:700; padding:1px 8px; border-radius:99px; white-space:nowrap}
+  .tag.ok{background:var(--ok-bg); color:var(--ok)}
+  .tag.bad{background:var(--danger-bg); color:var(--danger)}
+  .tag.warn{background:var(--warn-bg); color:var(--warn)}
+  .dcard .go{margin-top:auto}
+
+  .data-note{margin-top:12px; background:var(--warn-bg); border:1px solid #ecd28a; color:var(--warn); border-radius:10px; padding:10px 14px; font-size:12.8px}
+
+  /* ---------- 체험 데모 ---------- */
+  .demo{background:#fff; border:1px solid #b9d7ea; border-radius:16px; overflow:hidden; box-shadow:0 8px 26px rgba(11,92,138,.08)}
+  .demo-top{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 18px; background:var(--accent); color:#fff}
+  .demo-top .t{font-weight:700}
+  .demo-tabs{display:flex; background:#eef5fa; border-bottom:1px solid var(--line)}
+  .demo-tabs button{flex:1; border:none; background:transparent; padding:11px; font:inherit; font-size:13.5px; font-weight:700; color:var(--sub); cursor:pointer; border-bottom:3px solid transparent}
+  .demo-tabs button.on{color:var(--accent); border-bottom-color:var(--accent); background:#fff}
+  .demo-body{padding:22px 24px 24px; min-height:320px}
+  .steps{display:flex; gap:8px; margin-bottom:16px; font-size:12.5px; flex-wrap:wrap}
+  .steps .st{display:flex; align-items:center; gap:6px; padding:4px 12px; border-radius:99px; border:1px solid var(--line); color:var(--sub); background:#fff}
+  .steps .st .num{width:18px; height:18px; line-height:18px; text-align:center; border-radius:50%; background:#d9e2ec; color:var(--sub); font-size:11px; font-weight:700}
+  .steps .st.on{border-color:var(--accent); color:var(--accent); background:var(--accent-soft); font-weight:700}
+  .steps .st.on .num{background:var(--accent); color:#fff}
+  .steps .st.done{color:var(--ok); border-color:#b9dfc9; background:var(--ok-bg)}
+  .steps .st.done .num{background:var(--ok); color:#fff}
+
+  h3.dh{font-size:17px; margin:0 0 4px}
+  .addr-row{display:flex; gap:8px; max-width:560px; margin:10px 0}
+  .addr-row input{flex:1; min-width:0; padding:11px 13px; border:1px solid #bcccdc; border-radius:10px; font:inherit; font-size:14.5px}
+  .addr-row input:focus{outline:2px solid #9fc4dc; border-color:var(--accent)}
+
+  .map-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px}
+  .district-btn{min-height:104px; border:1px solid #a9c6d8; border-radius:12px; background:#fff; font:inherit; cursor:pointer; text-align:left;
+    padding:12px 14px; display:flex; flex-direction:column; justify-content:space-between; transition:box-shadow .12s}
+  .district-btn:hover{border-color:var(--accent); box-shadow:0 3px 10px rgba(11,92,138,.14)}
+  .district-btn .dn{font-weight:700; font-size:16px}
+  .district-btn .dt{font-size:11.5px; color:var(--sub)}
+  .district-btn.empty{border-style:dashed; background:#f5f7fa}
+  .district-btn.empty .dn{color:var(--sub)}
+
+  .result-list{display:flex; flex-direction:column; gap:8px; max-width:560px; margin-top:10px}
+  .result-item{border:1px solid var(--line); border-radius:10px; padding:10px 14px; background:#fff; display:flex; justify-content:space-between; align-items:center; gap:10px}
+  .empty-box{border:1px dashed #c4b08a; background:var(--warn-bg); border-radius:12px; padding:12px 16px; margin:12px 0; font-size:13.2px; color:var(--warn); line-height:1.6}
+  .empty-box b{display:block; font-size:14px; margin-bottom:2px}
+  .empty-box.plain{border-color:var(--line); background:var(--soft); color:var(--sub)}
+  .empty-box .acts{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px}
+
+  /* 설문 */
+  .qcard{border:1px solid var(--line); border-radius:14px; padding:18px 20px; background:#fff; max-width:680px; margin:0 auto}
+  .qcard .qno{font-size:11.5px; color:var(--accent); font-weight:700}
+  .qcard .qtext{font-size:18px; font-weight:700; margin:3px 0 14px}
+  .yn{display:flex; gap:10px}
+  .yn button{flex:1; padding:13px; border-radius:10px; border:1px solid #bcccdc; background:#fff; font:inherit; font-size:15.5px; font-weight:700; cursor:pointer}
+  .yn button:hover{border-color:var(--accent); background:var(--accent-soft)}
+  .yn button.sel{border-color:var(--accent); background:var(--accent); color:#fff}
+  .detail-block{border-top:1px dashed var(--line); margin-top:16px; padding-top:16px}
+  .detail-row{margin-bottom:14px}
+  .detail-row .lbl{font-size:13.5px; font-weight:700; margin-bottom:6px}
+  .detail-row .lbl small{font-weight:400; margin-left:4px}
+  .chips{display:flex; gap:6px; flex-wrap:wrap}
+  .chip{border:1px solid #bcccdc; background:#fff; border-radius:99px; padding:7px 14px; font:inherit; font-size:13px; cursor:pointer; color:var(--ink)}
+  .chip:hover{border-color:var(--accent)}
+  .chip.sel{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700}
+  .hint-err{color:var(--danger); font-size:12.8px; margin-top:8px}
+  .q-submit{margin-top:14px; display:flex; gap:8px; flex-wrap:wrap}
+  .center{text-align:center}
+
+  /* 대시보드 */
+  .dash{max-width:860px; margin:0 auto}
+  .dash-head{display:flex; justify-content:space-between; align-items:flex-end; gap:10px; flex-wrap:wrap; margin-bottom:10px}
+  .dash-head .where{font-size:12.5px; color:var(--sub)}
+  .dash-head h3{margin:0; font-size:21px}
+  .verdict{border-radius:10px; padding:12px 15px; font-weight:700; font-size:14.5px; margin-bottom:12px; border:1px solid}
+  .verdict.ok{background:var(--ok-bg); border-color:#b9dfc9; color:var(--ok)}
+  .verdict.warn{background:var(--warn-bg); border-color:#ecd28a; color:var(--warn)}
+  .cards{display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-bottom:14px}
+  .mcard{border:1px solid var(--line); border-radius:10px; padding:11px 12px; background:#fff}
+  .mcard .mk{font-size:11.5px; color:var(--sub); font-weight:700}
+  .mcard .mv{font-size:18px; font-weight:700}
+  .mcard .mv small{font-size:11.5px; font-weight:400; margin-left:2px}
+  .mcard .ms{font-size:11px; color:var(--sub)}
+  .mcard .bar{height:4px; background:#e5ecf2; border-radius:99px; margin:6px 0 5px; overflow:hidden}
+  .mcard .bar i{display:block; height:100%; background:var(--accent); border-radius:99px}
+  .mcard.bad{border-color:#f0b4ae; background:#fffafa}
+  .mcard.bad .bar i{background:var(--danger)}
+  .mcard.bad .ms{color:var(--danger); font-weight:700}
+  .diag{border:1px solid #b9d7ea; border-left:4px solid var(--accent); background:var(--accent-soft); border-radius:10px; padding:12px 15px; margin-bottom:14px; font-size:13.5px}
+  .diag b.t{display:block; margin-bottom:2px; color:var(--accent)}
+  .diag.muted{border-color:var(--line); border-left-color:#9fb3c8; background:var(--soft)}
+  .diag.muted b.t{color:var(--sub)}
+  .pin-row{display:grid; grid-template-columns:1.3fr 1fr; gap:12px; margin-bottom:14px}
+  .pinmap{width:100%; height:170px; border:1px solid var(--line); border-radius:10px; background:#eef4f8; display:block}
+  .plantcard{border:1px solid var(--line); border-radius:10px; padding:12px 14px; background:#fff; font-size:13px}
+  .plantcard .pk{font-size:11.5px; color:var(--sub); font-weight:700}
+  .plantcard .pv{font-size:16px; font-weight:700; margin:2px 0 4px}
+  .plantcard .pd{color:var(--sub); font-size:12.5px; line-height:1.6}
+  .dash-acts{display:flex; gap:8px; flex-wrap:wrap}
+
+  /* K-water */
+  .admin-summary{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px}
+  .kpi{border:1px solid var(--line); border-radius:10px; padding:12px 14px; background:#fff}
+  .kpi.primary{background:var(--accent-soft); border-color:#b9d7ea}
+  .kpi .k{font-size:11.5px; color:var(--sub); font-weight:700}
+  .kpi .v{font-size:19px; font-weight:700}
+  .kpi .d{font-size:12px; color:var(--sub)}
+  table{width:100%; border-collapse:collapse; font-size:13.5px}
+  th,td{border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top}
+  th{background:var(--soft); font-size:12.5px}
+  .demo-log{margin-top:10px; border:1px dashed var(--line); border-radius:10px; padding:10px 14px; background:var(--soft); font-size:12.5px; color:var(--sub)}
+  .footnote{font-size:12px; color:var(--sub); margin-top:10px}
+
+  /* 챗봇 */
+  .chat-fab{position:fixed; z-index:60; right:24px; bottom:24px; border:none; border-radius:99px; background:var(--accent); color:#fff;
+    font:inherit; font-size:14px; font-weight:700; padding:13px 20px; box-shadow:0 6px 20px rgba(11,92,138,.38); cursor:pointer}
+  .chat-fab:hover{background:var(--accent-dark)}
+  .chat-panel{position:fixed; z-index:70; right:24px; bottom:24px; width:380px; max-width:calc(100vw - 24px); height:560px; max-height:calc(100vh - 48px);
+    background:#f2f6f9; border:1px solid #b9d7ea; border-radius:14px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 16px 44px rgba(31,41,51,.28)}
+  .chat-head{background:var(--accent); color:#fff; padding:12px 14px; display:flex; align-items:center; justify-content:space-between}
+  .chat-head b{display:block; font-size:15px}
+  .chat-head small{display:block; font-size:11px; opacity:.85; color:#fff}
+  .chat-close{border:1px solid rgba(255,255,255,.5); background:rgba(255,255,255,.14); color:#fff; width:34px; height:34px; border-radius:50%; font:inherit; font-size:14px; cursor:pointer}
+  .chat-msgs{flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:8px}
+  .msg{max-width:84%; padding:10px 13px; border-radius:15px; font-size:13.5px; line-height:1.6; white-space:pre-line; word-break:break-word}
+  .msg.bot{align-self:flex-start; background:#fff; border:1px solid var(--line); border-bottom-left-radius:4px}
+  .msg.user{align-self:flex-end; background:var(--accent); color:#fff; border-bottom-right-radius:4px}
+  .msg .note{display:block; margin-top:4px; font-size:10.5px; opacity:.72}
+  .chat-quick{display:flex; gap:6px; overflow-x:auto; padding:8px 12px; border-top:1px solid var(--line); background:#f7fafc}
+  .chat-quick button{flex:0 0 auto; border:1px solid #b9d7ea; background:#fff; color:var(--accent); border-radius:99px; padding:7px 11px; font:inherit; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap}
+  .chat-form{display:flex; gap:6px; padding:10px 12px; border-top:1px solid var(--line); background:#fff}
+  .chat-form input{flex:1; min-width:0; border:1px solid #bcccdc; border-radius:8px; padding:10px 12px; font:inherit; font-size:14px}
+  .chat-form button{border:none; border-radius:8px; background:var(--accent); color:#fff; font:inherit; font-size:13.5px; font-weight:700; padding:0 16px; cursor:pointer}
+
+  [hidden]{display:none !important}
+
+  footer{margin-top:48px; border-top:1px solid var(--line); padding:22px 0 36px; font-size:12.5px; color:var(--sub); background:#fff}
+
+  @media (max-width:860px){
+    .hero-grid{grid-template-columns:1fr}
+    .sms-card{margin:0 auto}
+    .data-grid{grid-template-columns:1fr}
+    .map-grid{grid-template-columns:1fr 1fr}
+    .cards{grid-template-columns:1fr 1fr}
+    .pin-row{grid-template-columns:1fr}
+    .admin-summary{grid-template-columns:1fr}
+    .hero h1{font-size:31px}
+    .demo-body{padding:16px}
+    .topbar .wrap{height:auto; padding:10px 24px; flex-wrap:wrap}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand"><span class="dot"></span>우리집 수질 <span class="badge-demo">시연용 · 가상 자료</span></div>
+    <nav>
+      <a href="#data">가상 자료 3건</a>
+      <a href="#demo">수질 확인 체험</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <!-- ============ 첫 화면 ============ -->
+  <section class="hero" id="top">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="eyebrow">K-water 수질 정보 서비스 · 시연 화면</div>
+        <h1>우리집 물,<br>마셔도 될까?</h1>
+        <p class="lead">주소를 고르고 1분 설문에 답하면, 우리 동네 가상 수질 대시보드와 관할 정수장 위치를 보여 드려요. 응답은 K-water 담당자 화면에 집계됩니다.</p>
+        <div class="cta-row">
+          <button type="button" class="btn big" id="startBtn">우리집 수질 확인하기 →</button>
+          <a class="btn ghost big" href="#data">가상 자료 3건 보기</a>
+        </div>
+        <p class="tiny">이 페이지의 모든 지역·정수장·수치는 시연용 <b>가상 자료</b>이며 실제 수질 안내가 아닙니다.</p>
+      </div>
+      <div class="sms-card" aria-label="가상 문자 예시">
+        <div class="cap">문자 메시지 예시 · 가상</div>
+        <div class="sms">
+          <div class="from">한국수자원공사</div>
+          <p class="msg"><b>“우리집 수질은 어느 정도일까?”</b><br>우리 동네 수돗물 수질을 확인해 보세요. 1분 설문 후 우리 동네 수질 대시보드를 보여 드립니다.</p>
+          <button type="button" class="link" id="smsLinkBtn">우리집 수질 확인하기 →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 가상 자료 3건 ============ -->
+  <section class="block" id="data">
+    <div class="wrap">
+      <h2>가상 자료 3건 <span class="badge-demo">가상 자료</span></h2>
+      <p class="sub">시/구 하나당 가상 수질 세트 1개와 관할 정수장 1개가 매칭되어 있습니다. 아래 수치와 판정은 모두 시연용 가상 자료입니다.</p>
+
+      <div class="data-grid" id="dataGrid"></div>
+
+      <div class="data-note">
+        <b>다솜구</b>는 아직 시연 자료가 없는 지역입니다. 체험 화면에서 다솜구를 고르면 “아직 시연 자료가 없습니다” 안내와 함께 다른 지역 바로가기가 표시됩니다.
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 체험 ============ -->
+  <section class="block" id="demo">
+    <div class="wrap">
+      <h2>수질 확인 체험 — 주소 선택 → 설문 → 대시보드</h2>
+      <p class="sub">“우리집 수질 확인하기” 버튼을 누르면 지역 선택부터 시작합니다. 아래에서 K-water 담당자 화면도 함께 볼 수 있습니다.</p>
+
+      <div class="demo" id="demoShell">
+        <div class="demo-top">
+          <div class="t">우리집 수질 대시보드 — 시연 화면</div>
+          <div style="font-size:12px; opacity:.85">가상 자료 3건 · 데모용</div>
+        </div>
+        <div class="demo-tabs" role="tablist">
+          <button type="button" data-tab="citizen" class="on" role="tab" aria-selected="true">① 국민 화면 흐름</button>
+          <button type="button" data-tab="admin" role="tab" aria-selected="false">② K-water 담당자 화면</button>
+        </div>
+        <div class="demo-body" id="stage" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <b>가상 자료 고지</b> — 지역명(한빛구·새봄구·맑은구·다솜구), 정수장명, 수질 측정값, 설문 누적 수치는 모두 시연용 가상 자료입니다. 기준값(탁도 1 NTU 이하, pH 5.8~8.5, 잔류염소 0.2~4.0 mg/L, 철 0.3 mg/L 이하, 망간 0.05 mg/L 이하)은 먹는물 수질기준을 참고한 표기입니다. 서버 연결·외부 전송 없이 이 파일 하나로 동작합니다.
+  </div>
+</footer>
+
+<button type="button" class="chat-fab" id="chatFab" hidden>💬 수질 도우미</button>
+
+<section class="chat-panel" id="chatPanel" hidden aria-label="수질 도우미 챗봇">
+  <div class="chat-head">
+    <div><b>우리집 수질 도우미</b><small id="chatWho">가상 자료 기준 · 시연용</small></div>
+    <button type="button" class="chat-close" id="chatClose" aria-label="챗봇 닫기">✕</button>
+  </div>
+  <div class="chat-msgs" id="chatMsgs" aria-live="polite"></div>
+  <div class="chat-quick" id="chatQuick"></div>
+  <form class="chat-form" id="chatForm" autocomplete="off">
+    <input id="chatInput" type="text" placeholder="예: 마셔도 되나요?" aria-label="질문 입력">
+    <button type="submit">보내기</button>
+  </form>
+</section>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ================= 가상 자료 ================= */
+  var DISTRICTS = {
+    hanbit: {
+      id: 'hanbit', name: '한빛구',
+      plant: { name: '한빛정수장', dist: '4.2 km', addr: '한빛구 한빛로 12 (가상)' },
+      verdict: { level: 'warn', tag: '주의', text: '주의 — 음용 전 끓여 마시기 권장 (가상 판정)', short: '음용 전 끓여 마시기 권장 (가상)' },
+      items: [
+        { k: '철', v: '0.42', u: 'mg/L', std: '기준 0.3 이하', pct: 88, st: 'bad', note: '기준 초과' },
+        { k: '망간', v: '0.061', u: 'mg/L', std: '기준 0.05 이하', pct: 80, st: 'bad', note: '기준 초과' },
+        { k: '탁도', v: '0.9', u: 'NTU', std: '기준 1 이하', pct: 45, st: 'ok', note: '적합' },
+        { k: '잔류염소', v: '0.60', u: 'mg/L', std: '기준 0.2~4.0', pct: 55, st: 'ok', note: '적합' },
+        { k: 'pH', v: '7.2', u: '', std: '기준 5.8~8.5', pct: 50, st: 'ok', note: '적합' }
+      ],
+      bad: ['철', '망간']
+    },
+    saebom: {
+      id: 'saebom', name: '새봄구',
+      plant: { name: '새봄정수장', dist: '3.1 km', addr: '새봄구 새봄로 8 (가상)' },
+      verdict: { level: 'warn', tag: '주의', text: '주의 — 흙·곰팡이 냄새 가능 (가상 판정)', short: '흙·곰팡이 냄새 가능 (가상)' },
+      items: [
+        { k: '지오스민', v: '0.032', u: 'μg/L', std: '참고 역치 0.01 이하', pct: 84, st: 'bad', note: '역치 초과' },
+        { k: '잔류염소', v: '0.45', u: 'mg/L', std: '기준 0.2~4.0', pct: 50, st: 'ok', note: '적합' },
+        { k: '탁도', v: '0.4', u: 'NTU', std: '기준 1 이하', pct: 25, st: 'ok', note: '적합' },
+        { k: '철', v: '0.06', u: 'mg/L', std: '기준 0.3 이하', pct: 15, st: 'ok', note: '적합' },
+        { k: 'pH', v: '7.4', u: '', std: '기준 5.8~8.5', pct: 52, st: 'ok', note: '적합' }
+      ],
+      bad: ['지오스민']
+    },
+    malgeun: {
+      id: 'malgeun', name: '맑은구',
+      plant: { name: '맑은정수장', dist: '5.6 km', addr: '맑은구 맑은로 3 (가상)' },
+      verdict: { level: 'ok', tag: '음용 가능', text: '음용 가능 — 모든 항목 기준 내 (가상 판정)', short: '모든 항목 기준 내 (가상)' },
+      items: [
+        { k: '잔류염소', v: '0.50', u: 'mg/L', std: '기준 0.2~4.0', pct: 53, st: 'ok', note: '적합' },
+        { k: '탁도', v: '0.2', u: 'NTU', std: '기준 1 이하', pct: 12, st: 'ok', note: '적합' },
+        { k: '철', v: '0.03', u: 'mg/L', std: '기준 0.3 이하', pct: 8, st: 'ok', note: '적합' },
+        { k: '망간', v: '0.005', u: 'mg/L', std: '기준 0.05 이하', pct: 6, st: 'ok', note: '적합' },
+        { k: 'pH', v: '7.1', u: '', std: '기준 5.8~8.5', pct: 46, st: 'ok', note: '적합' }
+      ],
+      bad: []
+    },
+    dasom: { id: 'dasom', name: '다솜구', empty: true }
+  };
+
+  var TASTE = [
+    { v: '쇠맛', f: ['철', '망간'] },
+    { v: '흙맛', f: ['지오스민'] },
+    { v: '곰팡이맛', f: ['2-MIB'] },
+    { v: '염소맛', f: ['잔류염소'] },
+    { v: '해당 없음', f: [] }
+  ];
+  var SMELL = [
+    { v: '쇠 냄새', f: ['철', '망간'] },
+    { v: '흙·곰팡이 냄새', f: ['지오스민', '2-MIB'] },
+    { v: '염소 냄새', f: ['잔류염소'] },
+    { v: '해당 없음', f: [] }
+  ];
+  var COLOR = [
+    { v: '맑음', f: [] },
+    { v: '누런색', f: ['철', '망간'] },
+    { v: '붉은색·갈색', f: ['철', '망간'] },
+    { v: '해당 없음', f: [] }
+  ];
+
+  var ADMIN_BASE = {
+    hanbit: { resp: 128, dissat: 61, top: '쇠맛 34 · 쇠 냄새 22 · 붉은색 18', fac: '철·망간 39' },
+    saebom: { resp: 94, dissat: 33, top: '흙·곰팡이 냄새 21 · 흙맛 9', fac: '지오스민 24' },
+    malgeun: { resp: 76, dissat: 8, top: '염소 냄새 5', fac: '잔류염소 4' },
+    dasom: { resp: 0, dissat: 0, top: '', fac: '' }
+  };
+
+  /* ================= 상태 ================= */
+  var state = {
+    tab: 'citizen',
+    step: 0,            // 0 대기, 1 지역 선택, 2 설문, 3 대시보드
+    district: null,
+    search: '',
+    searchChecked: false,
+    emptyDistrict: null,
+    q1: null,
+    answers: { taste: null, smell: null, color: null },
+    surveyError: null,
+    diagnosis: null
+  };
+  var demoLog = [];
+
+  var stage = document.getElementById('stage');
+  var tabButtons = document.querySelectorAll('.demo-tabs button');
+
+  /* ================= 유틸 ================= */
+  function esc(s){
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function uniq(arr){
+    var out = [];
+    arr.forEach(function(x){ if (out.indexOf(x) === -1) out.push(x); });
+    return out;
+  }
+  function optionOf(list, value){
+    for (var i = 0; i < list.length; i++) if (list[i].v === value) return list[i];
+    return null;
+  }
+
+  /* ================= 설문 → 영향 인자 판단 ================= */
+  function diagnose(d, q1, ans){
+    if (q1 === '예'){
+      return {
+        cls: 'muted',
+        title: '설문상 불만 없음',
+        lines: ['현재 수질에 만족으로 응답하셔서 맛·냄새·색깔 항목은 묻지 않았습니다. 아래 수치와 판정은 측정값만 기준으로 한 결과입니다.']
+      };
+    }
+    var picked = [], labels = [], factors = [];
+    function add(label, list, val){
+      if (!val || val === '해당 없음') return;
+      var o = optionOf(list, val);
+      if (!o) return;
+      picked.push({ label: label, value: val, f: o.f });
+      labels.push(label + ' ' + val);
+      o.f.forEach(function(f){ factors.push(f); });
+    }
+    add('맛', TASTE, ans.taste);
+    add('냄새', SMELL, ans.smell);
+    add('색깔', COLOR, ans.color);
+
+    if (picked.length === 0){
+      return {
+        cls: 'muted',
+        title: '영향 인자를 판단하지 못했습니다',
+        lines: ['불만족으로 응답하셨지만 맛·냄새·색깔 항목이 모두 ‘해당 없음’이어서 영향 인자를 좁히지 못했습니다. 수치 카드와 판정만 표시합니다.']
+      };
+    }
+    factors = uniq(factors);
+    var matched = factors.filter(function(f){ return d.bad.indexOf(f) !== -1; });
+    var unmatched = factors.filter(function(f){ return d.bad.indexOf(f) === -1; });
+    var lines = [];
+    var cls = matched.length ? '' : 'muted';
+    var title = matched.length ? ('유력 영향 인자: ' + matched.join('·')) : '측정값에서 일치하는 초과 항목 없음';
+
+    if (matched.length){
+      lines.push('설문 응답(' + labels.join(', ') + ')과 이 지역 측정값의 기준 초과 항목(' + matched.join('·') + ')이 일치합니다.');
+    }
+    if (unmatched.length){
+      if (matched.length){
+        lines.push(unmatched.join('·') + '은(는) 이 지역 측정값에서 기준 초과로 나타나지 않았습니다. 댁 내부 배관(노후 수도관)이나 일시적 요인일 수 있습니다.');
+      } else {
+        lines.push('설문에서 고르신 항목(' + labels.join(', ') + ')의 영향 인자(' + factors.join('·') + ')는 이 지역 측정값에서 기준 초과로 나타나지 않았습니다. 댁 내부 배관(노후 수도관)이나 일시적 요인일 수 있습니다.');
+      }
+    }
+    if (!matched.length && d.bad.length === 0){
+      lines.push('이 지역 측정값은 모든 항목이 기준 내입니다.');
+    }
+    lines.push('(가상 자료 기준 진단)');
+    return { cls: cls, title: title, lines: lines, factors: factors, matched: matched, labels: labels };
+  }
+
+  /* ================= 가상 자료 카드 (첫 화면 아래) ================= */
+  function renderDataGrid(){
+    var ids = ['hanbit', 'saebom', 'malgeun'];
+    document.getElementById('dataGrid').innerHTML = ids.map(function(id){
+      var d = DISTRICTS[id];
+      var rows = d.items.slice(0, 5).map(function(it){
+        return '<li class="' + (it.st === 'bad' ? 'bad' : '') + '">' +
+          '<span>' + esc(it.k) + '<span class="std">' + esc(it.std) + '</span></span>' +
+          '<span class="v">' + esc(it.v) + ' ' + esc(it.u) + ' <span class="tag ' + (it.st === 'bad' ? 'bad' : 'ok') + '">' + esc(it.note) + '</span></span>' +
+        '</li>';
+      }).join('');
+      return '<article class="dcard">' +
+        '<div class="head"><div class="name">' + esc(d.name) + '</div><span class="badge-demo">가상 자료</span></div>' +
+        '<div class="plant">관할 ' + esc(d.plant.name) + ' · ' + esc(d.plant.dist) + '</div>' +
+        '<div class="verdict ' + d.verdict.level + '">' + esc(d.verdict.text) + '</div>' +
+        '<ul>' + rows + '</ul>' +
+        '<div class="go"><button type="button" class="btn ghost sm" data-pick="' + d.id + '">이 지역으로 체험하기</button></div>' +
+      '</article>';
+    }).join('');
+  }
+
+  /* ================= 데모 렌더 ================= */
+  function stepsHtml(){
+    var names = ['지역 선택', '설문', '대시보드'];
+    if (state.step === 0) return '';
+    return '<div class="steps" aria-label="진행 단계">' + names.map(function(n, i){
+      var idx = i + 1;
+      var cls = idx < state.step ? 'done' : (idx === state.step ? 'on' : '');
+      return '<span class="st ' + cls + '"><span class="num">' + idx + '</span>' + n + '</span>';
+    }).join('') + '</div>';
+  }
+
+  function getSearchMatches(q){
+    q = (q || '').trim();
+    if (!q) return [];
+    var key = q.replace(/\s+/g, '');
+    var res = [];
+    Object.keys(DISTRICTS).forEach(function(id){
+      var d = DISTRICTS[id];
+      if (d.name.indexOf(key) !== -1 || key.indexOf(d.name) !== -1 || d.name.replace('구', '') === key) res.push(d);
+    });
+    return res;
+  }
+
+  function renderIdle(){
+    return '<div class="center" style="padding:28px 0 10px">' +
+      '<h3 class="dh" style="font-size:19px">아직 시작하지 않았습니다</h3>' +
+      '<p style="color:var(--sub); margin:4px 0 16px">위의 “우리집 수질 확인하기” 버튼을 누르면 지역 선택부터 시작합니다.</p>' +
+      '<button type="button" class="btn" data-act="begin">우리집 수질 확인하기 →</button>' +
+    '</div>';
+  }
+
+  function renderStep1(){
+    var q = state.search;
+    var matches = state.searchChecked ? getSearchMatches(q) : null;
+    var html = stepsHtml() +
+      '<h3 class="dh">집 주소를 입력하거나 지도에서 지역을 선택하세요</h3>' +
+      '<p><small>시/구 단위로 연결됩니다. 가상 지역 4곳: 한빛구 · 새봄구 · 맑은구(자료 있음) / 다솜구(자료 없음)</small></p>' +
+      '<div class="addr-row">' +
+        '<input id="addrInput" type="search" placeholder="예: 한빛구 한빛로 (가상 주소)" value="' + esc(q) + '" autocomplete="off" aria-label="주소 검색">' +
+        '<button type="button" class="btn" data-act="search">찾기</button>' +
+      '</div>';
+
+    if (state.searchChecked){
+      if (matches.length === 0){
+        html += '<div class="empty-box" role="status"><b>검색 결과가 없습니다</b>' +
+          '입력한 검색어: “' + esc(q) + '”<br>' +
+          '가상 지역은 한빛구·새봄구·맑은구·다솜구 4곳입니다. 주소에 구 이름을 넣어 다시 검색하거나 지도에서 골라 주세요.' +
+          '<div class="acts"><button type="button" class="btn ghost sm" data-act="clear-search">검색어 지우기</button></div>' +
+        '</div>';
+      } else {
+        html += '<div class="result-list">';
+        matches.forEach(function(d){
+          if (d.empty){
+            html += '<div class="result-item"><span><b>' + esc(d.name) + '</b> · <small>자료 없음</small></span>' +
+              '<button type="button" class="btn light sm" data-pick="' + d.id + '">보기</button></div>';
+          } else {
+            html += '<div class="result-item"><span><b>' + esc(d.name) + '</b> · <small>가상 자료 있음 · ' + esc(d.plant.name) + '</small></span>' +
+              '<button type="button" class="btn sm" data-pick="' + d.id + '">이 지역으로 진행</button></div>';
+          }
+        });
+        html += '</div>';
+      }
+    }
+
+    html += '<div class="map-grid">' +
+      '<button type="button" class="district-btn" data-pick="hanbit"><span class="dn">한빛구</span><span class="dt">가상 자료 있음</span></button>' +
+      '<button type="button" class="district-btn" data-pick="saebom"><span class="dn">새봄구</span><span class="dt">가상 자료 있음</span></button>' +
+      '<button type="button" class="district-btn" data-pick="malgeun"><span class="dn">맑은구</span><span class="dt">가상 자료 있음</span></button>' +
+      '<button type="button" class="district-btn empty" data-pick="dasom"><span class="dn">다솜구</span><span class="dt">자료 없음</span></button>' +
+    '</div>';
+
+    if (state.emptyDistrict){
+      var ed = DISTRICTS[state.emptyDistrict];
+      html += '<div class="empty-box" role="status"><b>' + esc(ed.name) + '는 아직 시연 자료가 없습니다.</b>' +
+        '이 지역의 수질 측정값·정수장·설문 집계가 준비되지 않았습니다. 가상 자료가 있는 다른 구를 골라 주세요.' +
+        '<div class="acts">' +
+          '<button type="button" class="btn ghost sm" data-pick="hanbit">한빛구</button>' +
+          '<button type="button" class="btn ghost sm" data-pick="saebom">새봄구</button>' +
+          '<button type="button" class="btn ghost sm" data-pick="malgeun">맑은구</button>' +
+        '</div></div>';
+    }
+    return html;
+  }
+
+  function chipRow(title, sub, list, key){
+    var cur = state.answers[key];
+    var html = '<div class="detail-row"><div class="lbl">' + title + '<small>' + sub + '</small></div><div class="chips">';
+    list.forEach(function(o){
+      html += '<button type="button" class="chip ' + (cur === o.v ? 'sel' : '') + '" data-answer="' + key + '" data-value="' + esc(o.v) + '" aria-pressed="' + (cur === o.v) + '">' + esc(o.v) + '</button>';
+    });
+    html += '</div></div>';
+    return html;
+  }
+
+  function renderStep2(){
+    var d = DISTRICTS[state.district];
+    var html = stepsHtml() +
+      '<p class="center"><small>선택한 지역: <b>' + esc(d.name) + '</b> · 관할 ' + esc(d.plant.name) + '</small></p>' +
+      '<div class="qcard">' +
+        '<div class="qno">설문 1 / 2</div>' +
+        '<div class="qtext">현재 수질에 대해 만족하십니까?</div>' +
+        '<div class="yn">' +
+          '<button type="button" data-q1="예" class="' + (state.q1 === '예' ? 'sel' : '') + '">예</button>' +
+          '<button type="button" data-q1="아니오" class="' + (state.q1 === '아니오' ? 'sel' : '') + '">아니오</button>' +
+        '</div>';
+
+    if (state.q1 === '아니오'){
+      html += '<div class="detail-block">' +
+        '<div class="qno" style="margin-bottom:10px">설문 2 / 2 — 불만 항목을 골라 주세요</div>' +
+        chipRow('맛', '어떤 맛이 나나요?', TASTE, 'taste') +
+        chipRow('냄새', '어떤 냄새가 나나요?', SMELL, 'smell') +
+        chipRow('색깔', '물 색은 어떤가요?', COLOR, 'color') +
+        (state.surveyError ? '<div class="hint-err" role="alert">' + esc(state.surveyError) + '</div>' : '') +
+        '<div class="q-submit">' +
+          '<button type="button" class="btn" data-act="submit-survey">설문 제출하고 대시보드 보기</button>' +
+          '<button type="button" class="btn light sm" data-act="back-to-district">지역 다시 고르기</button>' +
+        '</div>' +
+      '</div>';
+    } else if (state.q1 === '예'){
+      html += '<div class="detail-block"><div class="empty-box plain" style="margin:0">‘예’를 누르면 맛·냄새·색깔 항목을 묻지 않고 바로 대시보드로 이동합니다.</div></div>';
+    } else {
+      html += '<p style="margin:14px 0 0"><small>‘아니오’를 누르면 맛·냄새·색깔 항목이 펼쳐집니다. ‘예’는 바로 대시보드로 이동합니다.</small></p>';
+    }
+    html += '</div>';
+    if (state.q1 === '아니오'){
+      html += '<p class="center" style="margin-top:10px"><button type="button" class="btn light sm" data-act="back-to-district">← 지역 다시 고르기</button></p>';
+    }
+    return html;
+  }
+
+  function pinMapSvg(d){
+    return '<svg class="pinmap" viewBox="0 0 360 170" role="img" aria-label="내 집과 관할 정수장 위치 (가상)">' +
+      '<rect x="0" y="0" width="360" height="170" rx="8" fill="#eef4f8"/>' +
+      '<path d="M20 132 C 90 100, 150 140, 220 100 S 320 70, 345 88" stroke="#c7dbe8" stroke-width="10" fill="none" stroke-linecap="round"/>' +
+      '<path d="M-5 50 L 365 30" stroke="#d7e6ef" stroke-width="8" fill="none"/>' +
+      '<line x1="110" y1="112" x2="252" y2="62" stroke="#0b5c8a" stroke-width="1.5" stroke-dasharray="5 5"/>' +
+      '<circle cx="110" cy="112" r="9" fill="#a33a00"/><circle cx="110" cy="112" r="3.5" fill="#fff"/>' +
+      '<text x="110" y="138" text-anchor="middle" font-size="11" fill="#1f2933">내 집</text>' +
+      '<rect x="242" y="48" width="20" height="20" rx="4" fill="#0b5c8a"/>' +
+      '<text x="252" y="62" text-anchor="middle" font-size="10" fill="#fff">정</text>' +
+      '<text x="252" y="84" text-anchor="middle" font-size="10.5" fill="#1f2933">' + esc(d.plant.name) + '</text>' +
+      '<text x="252" y="98" text-anchor="middle" font-size="10" fill="#52606d">' + esc(d.plant.dist) + '</text>' +
+    '</svg>';
+  }
+
+  function renderStep3(){
+    var d = DISTRICTS[state.district];
+    var dg = state.diagnosis || { cls: 'muted', title: '진단 없음', lines: ['설문 정보가 없습니다.'] };
+    return stepsHtml() + '<div class="dash">' +
+      '<div class="dash-head">' +
+        '<div><div class="where">선택한 지역 · 가상 주소 "' + esc(d.name) + '" <span class="badge-demo">가상 자료</span></div><h3>' + esc(d.name) + ' 우리 동네 수질 대시보드</h3></div>' +
+        '<div class="where">관할 ' + esc(d.plant.name) + ' · ' + esc(d.plant.dist) + '</div>' +
+      '</div>' +
+      '<div class="verdict ' + d.verdict.level + '">' + esc(d.verdict.text) + '</div>' +
+      '<div class="cards">' +
+        d.items.map(function(it){
+          return '<div class="mcard ' + it.st + '">' +
+            '<div class="mk">' + esc(it.k) + '</div>' +
+            '<div class="mv">' + esc(it.v) + '<small>' + esc(it.u) + '</small></div>' +
+            '<div class="ms">' + esc(it.std) + '</div>' +
+            '<div class="bar"><i style="width:' + it.pct + '%"></i></div>' +
+            '<div class="ms">' + esc(it.note) + '</div>' +
+          '</div>';
+        }).join('') +
+      '</div>' +
+      '<div class="diag ' + dg.cls + '" role="note"><b class="t">원인 진단 — ' + esc(dg.title) + '</b>' +
+        dg.lines.map(function(l){ return '<div>' + esc(l) + '</div>'; }).join('') +
+      '</div>' +
+      '<div class="pin-row">' +
+        pinMapSvg(d) +
+        '<div class="plantcard">' +
+          '<div class="pk">관할 정수장</div>' +
+          '<div class="pv">' + esc(d.plant.name) + '</div>' +
+          '<div class="pd">' + esc(d.plant.addr) + '<br>내 집(선택 지역 중심)에서 ' + esc(d.plant.dist) + '<br><small>가상 위치 · 실제 지도 아님</small></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="dash-acts">' +
+        '<button type="button" class="btn ghost" data-act="restart">← 다른 주소로 다시 하기</button>' +
+        '<button type="button" class="btn" data-act="go-admin">K-water 담당자 화면 보기 →</button>' +
+      '</div>' +
+      '<p class="footnote">가상 수치 · 기준값은 먹는물 수질기준 참고. 판정과 진단은 시연용 가상 기준이며 실제 수질 안내가 아닙니다.</p>' +
+    '</div>';
+  }
+
+  /* ================= K-water 담당자 화면 ================= */
+  function aggregate(){
+    var ids = ['hanbit', 'saebom', 'malgeun', 'dasom'];
+    var rows = {}, totalResp = 0, totalDissat = 0, totalDemo = 0, facCount = {};
+    ids.forEach(function(id){
+      var b = ADMIN_BASE[id], demoResp = 0, demoDissat = 0;
+      demoLog.forEach(function(e){
+        if (e.district !== id) return;
+        demoResp++;
+        if (!e.satisfied) demoDissat++;
+        (e.factors || []).forEach(function(f){ facCount[f] = (facCount[f] || 0) + 1; });
+      });
+      var resp = b.resp + demoResp;
+      var dissat = b.dissat + demoDissat;
+      totalResp += resp; totalDissat += dissat; totalDemo += demoResp;
+      rows[id] = { resp: resp, dissat: dissat, top: b.top, fac: b.fac, demoResp: demoResp };
+    });
+    var topFac = '', best = -1;
+    Object.keys(facCount).forEach(function(f){ if (facCount[f] > best){ best = facCount[f]; topFac = f; } });
+    return { rows: rows, totalResp: totalResp, totalDissat: totalDissat, totalDemo: totalDemo, demoTopFac: topFac };
+  }
+
+  function renderAdmin(){
+    var agg = aggregate();
+    var ids = ['hanbit', 'saebom', 'malgeun', 'dasom'];
+    var html =
+      '<h3 class="dh">K-water 담당자 화면 <span class="badge-demo">가상 자료</span></h3>' +
+      '<p><small>시/구별 수집 현황 · 가상 누적 + 이번 데모 응답</small></p>' +
+      '<div class="admin-summary">' +
+        '<div class="kpi primary"><div class="k">누적 응답 (가상 + 데모)</div><div class="v">' + agg.totalResp + '건</div><div class="d">시/구별 설문 응답 합계</div></div>' +
+        '<div class="kpi"><div class="k">불만족 응답</div><div class="v">' + agg.totalDissat + '건</div><div class="d">‘현재 수질에 대해 만족하십니까?’ → 아니오</div></div>' +
+        '<div class="kpi"><div class="k">이번 데모 응답</div><div class="v">' + agg.totalDemo + '건</div><div class="d">' + (agg.demoTopFac ? '데모 최다 영향 인자: ' + esc(agg.demoTopFac) : '아직 데모 응답 없음') + '</div></div>' +
+      '</div>' +
+      '<table><thead><tr><th>시/구</th><th>응답 수</th><th>불만족 응답</th><th>많이 나온 불만 (가상 누적)</th><th>판단된 영향 인자 (가상 누적)</th><th>비고</th></tr></thead><tbody>' +
+        ids.map(function(id){
+          var d = DISTRICTS[id], r = agg.rows[id];
+          if (r.resp === 0){
+            return '<tr><td><b>' + esc(d.name) + '</b> <small>(0건)</small></td><td>0</td><td>—</td>' +
+              '<td colspan="2">— 아직 응답이 없습니다</td><td><small>설문 자료 없음</small></td></tr>';
+          }
+          return '<tr><td><b>' + esc(d.name) + '</b></td><td>' + r.resp + '건</td>' +
+            '<td>' + r.dissat + '건 <small>(' + Math.round(r.dissat / r.resp * 100) + '%)</small></td>' +
+            '<td>' + esc(r.top || '—') + '</td><td>' + esc(r.fac || '—') + '</td>' +
+            '<td>' + (r.demoResp ? '<span class="tag ok">데모 +' + r.demoResp + '건</span>' : '<small>가상 누적</small>') + '</td></tr>';
+        }).join('') +
+      '</tbody></table>' +
+      '<p class="footnote">데이터 흐름: <b>시/구 + 설문 응답 + 판단된 영향 인자</b>만 집계합니다. 주소·전화번호 같은 개인 식별 정보는 넘기지 않습니다.</p>';
+
+    if (demoLog.length){
+      html += '<div class="demo-log"><b>이번 데모에서 제출된 응답</b><ul style="margin:4px 0 0; padding-left:18px">' +
+        demoLog.map(function(e, i){
+          return '<li>' + (i + 1) + '. ' + esc(DISTRICTS[e.district].name) + ' · ' +
+            (e.satisfied ? '만족(예)' : '불만족(아니오) — ' + esc(e.summary)) + '</li>';
+        }).join('') + '</ul></div>';
+    } else {
+      html += '<div class="empty-box plain"><b>아직 데모 응답이 없습니다</b>① 국민 화면 흐름에서 설문을 끝까지 제출하면 여기에 응답이 더해집니다.</div>';
+    }
+    return html;
+  }
+
+  /* ================= 렌더 ================= */
+  function render(){
+    tabButtons.forEach(function(btn){
+      var on = btn.getAttribute('data-tab') === state.tab;
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    var showFab = (state.tab === 'citizen' && state.step === 3);
+    chatFab.hidden = !showFab || chatOpen;
+    if (state.tab === 'admin'){
+      stage.innerHTML = renderAdmin();
+      return;
+    }
+    if (state.step === 0) stage.innerHTML = renderIdle();
+    else if (state.step === 1) stage.innerHTML = renderStep1();
+    else if (state.step === 2) stage.innerHTML = renderStep2();
+    else stage.innerHTML = renderStep3();
+  }
+
+  /* ================= 동작 ================= */
+  function clearChat(){
+    chatLog = [];
+    chatOpen = false;
+    chatPanel.hidden = true;
+  }
+
+  function startDemo(){
+    clearChat();
+    state.tab = 'citizen';
+    state.step = 1;
+    state.district = null;
+    state.emptyDistrict = null;
+    state.search = '';
+    state.searchChecked = false;
+    state.q1 = null;
+    state.answers = { taste: null, smell: null, color: null };
+    state.surveyError = null;
+    state.diagnosis = null;
+    render();
+    document.getElementById('demo').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function resetToStart(){
+    clearChat();
+    state.tab = 'citizen';
+    state.step = 0;
+    state.district = null;
+    state.emptyDistrict = null;
+    state.search = '';
+    state.searchChecked = false;
+    state.q1 = null;
+    state.answers = { taste: null, smell: null, color: null };
+    state.surveyError = null;
+    state.diagnosis = null;
+    render();
+  }
+
+  function pickDistrict(id){
+    var d = DISTRICTS[id];
+    if (!d) return;
+    if (d.empty){
+      state.tab = 'citizen';
+      if (state.step === 0) state.step = 1;
+      state.emptyDistrict = id;
+      render();
+      return;
+    }
+    clearChat();
+    state.tab = 'citizen';
+    state.district = id;
+    state.emptyDistrict = null;
+    state.q1 = null;
+    state.answers = { taste: null, smell: null, color: null };
+    state.surveyError = null;
+    state.diagnosis = null;
+    state.step = 2;
+    render();
+    document.getElementById('demo').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function finishSurvey(satisfied){
+    var d = DISTRICTS[state.district];
+    var ans = state.answers;
+    var dg = diagnose(d, satisfied ? '예' : '아니오', ans);
+    state.diagnosis = dg;
+    demoLog.push({
+      district: d.id,
+      satisfied: satisfied,
+      taste: ans.taste, smell: ans.smell, color: ans.color,
+      factors: dg.factors || [],
+      summary: satisfied ? '만족' : ([ans.taste, ans.smell, ans.color].filter(function(x){ return x && x !== '해당 없음'; }).join(' / ') || '불만 항목 해당 없음')
+    });
+    state.step = 3;
+    render();
+    document.getElementById('demo').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function submitDetail(){
+    var missing = [];
+    if (!state.answers.taste) missing.push('맛');
+    if (!state.answers.smell) missing.push('냄새');
+    if (!state.answers.color) missing.push('색깔');
+    if (missing.length){
+      state.surveyError = '응답을 하나 이상 선택해 주세요. 불만이 없으면 ‘해당 없음’을 골라 주세요. (아직 안 고른 항목: ' + missing.join(', ') + ')';
+      render();
+      return;
+    }
+    state.surveyError = null;
+    finishSurvey(false);
+  }
+
+  /* 첫 버튼 */
+  document.getElementById('startBtn').addEventListener('click', startDemo);
+  document.getElementById('smsLinkBtn').addEventListener('click', startDemo);
+
+  /* 가상 자료 카드의 지역 버튼 */
+  document.getElementById('dataGrid').addEventListener('click', function(ev){
+    var b = ev.target.closest ? ev.target.closest('button[data-pick]') : null;
+    if (!b) return;
+    pickDistrict(b.getAttribute('data-pick'));
+  });
+
+  /* 데모 영역 이벤트 */
+  stage.addEventListener('click', function(ev){
+    var t = ev.target.closest ? ev.target.closest('button') : null;
+    if (!t) return;
+    var act = t.getAttribute('data-act');
+    if (act === 'begin'){ startDemo(); return; }
+    if (act === 'search'){
+      var input = document.getElementById('addrInput');
+      state.search = input ? input.value : '';
+      state.searchChecked = true;
+      render();
+      var i2 = document.getElementById('addrInput');
+      if (i2) i2.focus();
+      return;
+    }
+    if (act === 'clear-search'){
+      state.search = ''; state.searchChecked = false; render();
+      var i3 = document.getElementById('addrInput'); if (i3) i3.focus();
+      return;
+    }
+    if (t.hasAttribute('data-pick')){ pickDistrict(t.getAttribute('data-pick')); return; }
+    if (t.hasAttribute('data-q1')){
+      var v = t.getAttribute('data-q1');
+      state.q1 = v; state.surveyError = null;
+      if (v === '예') finishSurvey(true); else render();
+      return;
+    }
+    if (t.hasAttribute('data-answer')){
+      state.answers[t.getAttribute('data-answer')] = t.getAttribute('data-value');
+      state.surveyError = null;
+      render();
+      return;
+    }
+    if (act === 'submit-survey'){ submitDetail(); return; }
+    if (act === 'back-to-district'){
+      state.step = 1; state.q1 = null; state.surveyError = null; state.diagnosis = null; render(); return;
+    }
+    if (act === 'restart'){ resetToStart(); document.getElementById('demo').scrollIntoView({ behavior: 'smooth' }); return; }
+    if (act === 'go-admin'){ state.tab = 'admin'; render(); return; }
+  });
+
+  stage.addEventListener('input', function(ev){
+    if (ev.target && ev.target.id === 'addrInput'){
+      state.search = ev.target.value;
+      if (state.searchChecked){
+        render();
+        var i2 = document.getElementById('addrInput');
+        if (i2){ i2.focus(); i2.setSelectionRange(i2.value.length, i2.value.length); }
+      }
+    }
+  });
+  stage.addEventListener('keydown', function(ev){
+    if (ev.key === 'Enter' && ev.target && ev.target.id === 'addrInput'){
+      ev.preventDefault();
+      state.search = ev.target.value;
+      state.searchChecked = true;
+      render();
+      var i2 = document.getElementById('addrInput'); if (i2) i2.focus();
+    }
+  });
+
+  tabButtons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      state.tab = btn.getAttribute('data-tab');
+      render();
+    });
+  });
+
+  /* ================= 챗봇 (규칙 기반 · 가상 자료) ================= */
+  var chatFab = document.getElementById('chatFab');
+  var chatPanel = document.getElementById('chatPanel');
+  var chatMsgs = document.getElementById('chatMsgs');
+  var chatQuick = document.getElementById('chatQuick');
+  var chatForm = document.getElementById('chatForm');
+  var chatInput = document.getElementById('chatInput');
+  var chatClose = document.getElementById('chatClose');
+  var chatWho = document.getElementById('chatWho');
+
+  var chatOpen = false;
+  var chatLog = [];
+
+  var QUICK_REPLIES = [
+    '마셔도 되나요?',
+    '쇠맛 원인이 뭐예요?',
+    '냄새 원인이 뭐예요?',
+    '정수장이 어디예요?',
+    '수치 기준이 뭐예요?',
+    '설문 다시 하기'
+  ];
+
+  function itemOf(d, k){
+    for (var i = 0; i < d.items.length; i++) if (d.items[i].k === k) return d.items[i];
+    return null;
+  }
+  function itemText(d, k){
+    var it = itemOf(d, k);
+    if (!it) return k + ' 항목은 이 지역 자료에 없어요';
+    return it.k + ' ' + it.v + (it.u ? ' ' + it.u : '') + ' (' + it.std + ', ' + it.note + ')';
+  }
+  function hasWord(t, words){
+    for (var i = 0; i < words.length; i++) if (t.indexOf(words[i]) !== -1) return true;
+    return false;
+  }
+
+  function botReply(q){
+    var d = DISTRICTS[state.district];
+    if (!d) return '먼저 지역을 선택해 주세요.';
+    var dg = state.diagnosis || { title: '진단 없음', lines: [] };
+    var t = q.replace(/\s+/g, '');
+    var badTxt = d.bad.length ? d.bad.join('·') : '없음';
+
+    if (hasWord(t, ['설문다시', '다시설문', '처음부터', '다시하기'])){
+      return '알겠어요. 처음 화면으로 돌아갈게요. 아래에서 지역을 다시 골라 설문을 다시 진행할 수 있어요.';
+    }
+    if (hasWord(t, ['안녕', '하이', 'hello', '반가'])){
+      return d.name + ' 수질 자료를 바탕으로 답해 드려요. "마셔도 되나요?", "쇠맛 원인", "냄새 원인", "정수장 위치", "수치 기준" 같은 걸 물어보세요.';
+    }
+    if (hasWord(t, ['고마', '감사', 'thanks', 'thank'])){
+      return '도움이 되었다니 다행이에요. 궁금한 게 더 있으면 언제든 물어보세요.';
+    }
+    if (hasWord(t, ['마셔', '먹어', '음용', '안전', '괜찮', '마실수'])){
+      if (d.verdict.level === 'ok'){
+        return d.name + ' 측정값 기준으로는 ' + d.verdict.text.replace(/ \(가상 판정\)/, '') + ' 상태예요.\n' +
+          '모든 항목이 기준 내이지만, 댁 내부 배관 상태에 따라 맛·냄새가 달라질 수 있어요.';
+      }
+      return d.name + '은(는) “' + d.verdict.text.replace(/ \(가상 판정\)/, '') + '” 판정이에요.\n' +
+        '기준 초과 항목: ' + badTxt + '\n' +
+        '물을 끓여 마시거나, 수돗물 이상이 계속되면 관할 정수장·상수도 문의처에 확인해 보세요.';
+    }
+    if (hasWord(t, ['쇠맛', '쇠냄새', '쇠', '녹물', '철', '망간', '변색', '붉은', '빨간', '갈색', '누런', '누렇'])){
+      var iron = itemOf(d, '철'), mn = itemOf(d, '망간');
+      if (d.bad.indexOf('철') !== -1 || d.bad.indexOf('망간') !== -1){
+        return '쇠맛·녹물은 보통 철·망간에서 와요.\n' +
+          d.name + ' 측정값: ' + (iron ? itemText(d, '철') : '철 자료 없음') + ' / ' + (mn ? itemText(d, '망간') : '망간 자료 없음') + '\n' +
+          '기준을 넘은 상태라 노후 배관 녹물 등의 가능성이 있어요.';
+      }
+      return d.name + ' 측정값은 철·망간이 모두 기준 내예요.\n' +
+        (iron ? '· ' + itemText(d, '철') + '\n' : '') +
+        (mn ? '· ' + itemText(d, '망간') + '\n' : '') +
+        '그런데도 쇠맛·변색이 난다면 댁 내부 배관(노후 수도관)·온수기 등 집 안쪽 원인일 수 있어요.';
+    }
+    if (hasWord(t, ['냄새', '흙', '곰팡이', '지오스민', '2-mib', '2mib', '염소', '소독'])){
+      if (d.bad.indexOf('지오스민') !== -1){
+        return '흙·곰팡이 냄새는 지오스민·2-MIB 같은 냄새 물질에서 올 수 있어요.\n' +
+          d.name + ' 측정값: ' + itemText(d, '지오스민') + '\n' +
+          '냄새 감지 참고 역치를 넘은 상태예요.';
+      }
+      var cl = itemOf(d, '잔류염소');
+      return d.name + ' 측정값에서 냄새 관련 기준 초과 항목은 없어요.\n' +
+        (cl ? '· ' + itemText(d, '잔류염소') + '\n' : '') +
+        '염소 냄새는 소독용 잔류염소 때문일 수 있어요. 물을 잠시 받아 두면 줄어드는 경우가 있고, 흙·곰팡이 냄새가 계속되면 측정값에 없는 요인(지오스민·2-MIB 등)일 수 있어요.';
+    }
+    if (hasWord(t, ['정수장', '어디', '위치', '거리', '주소'])){
+      return d.name + ' 관할 정수장은 ' + d.plant.name + '이에요.\n' +
+        '· 선택 지역 중심에서 약 ' + d.plant.dist + '\n' +
+        '· 주소: ' + d.plant.addr + '\n' +
+        '지도에서 내 집과 정수장 위치를 함께 볼 수 있어요. (가상 위치)';
+    }
+    if (hasWord(t, ['진단', '원인', '결과', '영향인자'])){
+      return '원인 진단: ' + dg.title + '\n' + (dg.lines || []).join('\n');
+    }
+    if (hasWord(t, ['기준', '수치', '항목', '측정', 'ph', '탁도', '잔류염소', '수질'])){
+      return d.name + ' 가상 측정값이에요.\n' +
+        d.items.map(function(it){
+          return '· ' + it.k + ' ' + it.v + (it.u ? ' ' + it.u : '') + ' — ' + it.std + ' (' + it.note + ')';
+        }).join('\n');
+    }
+    if (hasWord(t, ['다른지역', '다른주소', '지역변경', '바꾸'])){
+      return '대시보드 아래 「다른 주소로 다시 하기」 버튼을 누르면 지역을 다시 고를 수 있어요.';
+    }
+    return '죄송해요, 그 질문은 아직 시연용 가상 자료로 답할 수 없어요.\n' +
+      '이런 걸 물어보실 수 있어요: 마셔도 되나요? / 쇠맛 원인 / 냄새 원인 / 정수장 위치 / 수치 기준 / 설문 다시 하기';
+  }
+
+  function chatRender(){
+    var d = DISTRICTS[state.district];
+    chatWho.textContent = (d ? d.name + ' 자료 기준 · ' : '') + '가상 자료 · 시연용';
+    chatMsgs.innerHTML = chatLog.map(function(m){
+      return '<div class="msg ' + m.who + '">' + esc(m.text) +
+        (m.who === 'bot' ? '<span class="note">가상 자료 기준 안내 · 실제 수질 판정 아님</span>' : '') +
+      '</div>';
+    }).join('');
+    chatQuick.innerHTML = QUICK_REPLIES.map(function(q){
+      return '<button type="button" data-quick="' + esc(q) + '">' + esc(q) + '</button>';
+    }).join('');
+    chatMsgs.scrollTop = chatMsgs.scrollHeight;
+  }
+
+  function chatSeed(){
+    var d = DISTRICTS[state.district];
+    chatLog = [];
+    chatLog.push({
+      who: 'bot',
+      text: d.name + ' 대시보드를 보고 계시네요. 수질에 대해 궁금한 걸 물어보세요.\n' +
+        '· ' + d.verdict.text + '\n' +
+        '· 기준 초과 항목: ' + (d.bad.length ? d.bad.join('·') : '없음')
+    });
+    chatRender();
+  }
+
+  function chatSend(text){
+    text = (text || '').trim();
+    if (!text) return;
+    chatLog.push({ who: 'user', text: text });
+    if (hasWord(text.replace(/\s+/g, ''), ['설문다시', '다시설문', '처음부터', '다시하기'])){
+      chatLog.push({ who: 'bot', text: '알겠어요. 처음 화면으로 돌아갈게요. 지역을 다시 골라 설문을 다시 진행해 주세요.' });
+      chatRender();
+      clearChat();
+      resetToStart();
+      document.getElementById('demo').scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    chatLog.push({ who: 'bot', text: botReply(text) });
+    chatRender();
+  }
+
+  function openChat(){
+    chatOpen = true;
+    chatPanel.hidden = false;
+    chatFab.hidden = true;
+    if (!chatLog.length || !chatLog.some(function(m){ return m.who === 'bot'; })) chatSeed();
+    chatRender();
+    chatMsgs.scrollTop = chatMsgs.scrollHeight;
+  }
+  function closeChat(){
+    chatOpen = false;
+    chatPanel.hidden = true;
+    render();
+  }
+
+  chatFab.addEventListener('click', openChat);
+  chatClose.addEventListener('click', closeChat);
+  chatForm.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var v = chatInput.value;
+    chatInput.value = '';
+    chatSend(v);
+    chatInput.focus();
+  });
+  chatQuick.addEventListener('click', function(ev){
+    var b = ev.target.closest ? ev.target.closest('button[data-quick]') : null;
+    if (!b) return;
+    chatSend(b.getAttribute('data-quick'));
+  });
+
+  /* ================= 초기화 ================= */
+  renderDataGrid();
+  render();
+})();
+</script>
+</body>
+</html>
