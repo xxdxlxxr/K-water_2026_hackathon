@@ -249,6 +249,7 @@
   .msg.bot{align-self:flex-start; background:#fff; border:1px solid var(--line); border-bottom-left-radius:4px}
   .msg.user{align-self:flex-end; background:var(--accent); color:#fff; border-bottom-right-radius:4px}
   .msg .note{display:block; margin-top:4px; font-size:11px; opacity:.72}
+  .msg .src{display:block; margin-top:6px; padding-top:5px; border-top:1px dashed var(--line); font-size:11px; line-height:1.45; color:var(--blue)}
   .chat-quick{display:flex; gap:6px; overflow-x:auto; padding:8px 12px; border-top:1px solid var(--line); background:#f7fafc}
   .chat-quick button{
     flex:0 0 auto; border:1px solid #a9c6e6; background:#fff; color:var(--accent);
@@ -1296,16 +1297,20 @@
     if (hasWord(t, ['다른지역', '다른주소', '지역변경', '바꾸'])){
       return '대시보드 아래 「다른 주소로 다시 하기」 버튼을 누르면 지역을 다시 고를 수 있어요.';
     }
-    // 기본 응답
-    return '죄송해요, 그 질문은 아직 시연용 가상 자료로 답할 수 없어요.\n' +
-      '이런 걸 물어보실 수 있어요: 마셔도 되나요? / 쇠맛 원인 / 냄새 원인 / 정수장 위치 / 수치 기준 / 설문 다시 하기';
+    // 기본 응답 (관련 정보 없음)
+    return '죄송합니다. 질문하신 내용에 대한 정보가 없어 답해 드릴 수 없습니다.  수질에 더 궁금하신 내용이 있으면 말씀해주세요.';
   }
 
   function chatRender(){
     var d = DISTRICTS[state.district];
     chatWho.textContent = (d ? d.name + ' 자료 기준 · ' : '') + '가상 자료 · 시연용';
     chatMsgs.innerHTML = chatLog.map(function(m){
-      return '<div class="msg ' + m.who + '">' + esc(m.text) +
+      var srcLine = '';
+      if (m.who === 'bot' && m.sources && m.sources.length){
+        var titles = m.sources.slice(0, 3).map(function(s){ return s.title; });
+        srcLine = '<span class="src">근거: ' + esc(titles.join(' · ')) + '</span>';
+      }
+      return '<div class="msg ' + m.who + '">' + esc(m.text) + srcLine +
         (m.who === 'bot' ? '<span class="note">가상 자료 기준 안내 · 실제 수질 판정 아님</span>' : '') +
       '</div>';
     }).join('');
@@ -1338,8 +1343,8 @@
       return it.k + ' ' + it.v + (it.u ? ' ' + it.u : '') + ' (' + it.std + ', ' + it.note + ')';
     }).join('; ');
     var lines = [
-      '너는 “우리집 수질 도우미” 챗봇이다. 모든 수치는 시연용 가상 자료 기준이며 실제 수질 판정이 아니라는 점을 필요할 때 짧게 안내해라.',
-      '한국어 존댓말로 2~5문장, 간결하게 답해라. 아래 현재 지역 데이터만 근거로 답하고, 데이터에 없는 내용은 추측하지 말고 모른다고 답해라.',
+      '너는 “우리집 수질 도우미” 챗봇이다. 모든 수치는 시연용 가상 자료 기준이며 실제 수질 판정이 아니다.',
+      '아래는 현재 대시보드의 지역 데이터다. 수질 지식 근거와 답변 규칙은 서버가 [참고 근거] 블록과 함께 덧붙인다.',
       '현재 지역: ' + d.name,
       '종합 판정: ' + d.verdict.text,
       '기준 초과 항목: ' + (d.bad.length ? d.bad.join(', ') : '없음'),
@@ -1350,11 +1355,12 @@
     return lines.join('\n');
   }
 
-  function finishPending(replyText){
+  function finishPending(replyText, sources){
     chatBusy = false;
     for (var i = chatLog.length - 1; i >= 0; i--){
       if (chatLog[i].pending){
         chatLog[i].text = replyText;
+        if (sources && sources.length) chatLog[i].sources = sources;
         delete chatLog[i].pending;
         break;
       }
@@ -1364,7 +1370,7 @@
 
   function askLlm(){
     var messages = [{ role: 'system', content: buildSystemPrompt() }];
-    chatLog.filter(function(m){ return !m.pending; }).slice(-12).forEach(function(m){
+    chatLog.filter(function(m){ return !m.pending && m.text; }).slice(-12).forEach(function(m){
       messages.push({ role: m.who === 'user' ? 'user' : 'assistant', content: m.text });
     });
     chatLog.push({ who: 'bot', text: '답변을 작성하고 있어요…', pending: true });
@@ -1381,7 +1387,7 @@
         return j;
       });
     }).then(function(j){
-      finishPending(j.reply);
+      finishPending(j.reply, j.sources);
     }).catch(function(){
       // 서버 미연결(file://로 열었거나 서버 꺼짐) → 규칙 기반 기본 답변으로 대체
       var lastUser = '';
@@ -1395,8 +1401,9 @@
   function chatSend(text){
     text = (text || '').trim();
     if (!text || chatBusy) return;
+    var plain = text.replace(/\s+/g, '');
     chatLog.push({ who: 'user', text: text });
-    if (hasWord(text.replace(/\s+/g, ''), ['설문다시', '다시설문', '처음부터', '다시하기'])){
+    if (hasWord(plain, ['설문다시', '다시설문', '처음부터', '다시하기'])){
       chatLog.push({ who: 'bot', text: '알겠어요. 처음 화면으로 돌아갈게요. 지역을 다시 골라 설문을 다시 진행해 주세요.' });
       chatRender();
       chatOpen = false;
@@ -1404,6 +1411,12 @@
       chatLog = [];
       resetToStart();
       window.scrollTo(0, 0);
+      return;
+    }
+    // 인사·감사는 LLM 없이 바로 응답
+    if (hasWord(plain, ['안녕', '하이', 'hello', '반가', '고마', '감사', 'thanks'])){
+      chatLog.push({ who: 'bot', text: botReply(text) });
+      chatRender();
       return;
     }
     chatRender();

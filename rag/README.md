@@ -6,6 +6,8 @@
 | `sources.json` | 출처 17건 (기관·자료명·URL·유형·신뢰도·확인일) |
 | `eval_questions.jsonl` | 평가 질문 24문항 (`expected` 근거 청크, `must_include`, `must_not`, `type`) |
 | `validate.js` | 데이터 검증 — `node rag/validate.js` |
+| `retriever.js` | BM25 + 한글 2-gram + 동의어 확장 검색기 (`retrieve(query)`) — `server.js`가 사용 |
+| `eval.js` | 검색 평가 — `node rag/eval.js` (Recall@4 100%, MRR 0.935, 무응답 0-hit 1/1) |
 
 - 카테고리: `기준`(10) · `원인`(11) · `제도`(8) · `FAQ`(17) · `서비스`(3)
 - `applies`: `전국` / `서울` / `가상`(시연 데이터 관련) / `서비스`(사이트 기능)
