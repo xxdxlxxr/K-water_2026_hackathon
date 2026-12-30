@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>수방자재 선제 배치·회수 대시보드 — 프로토타입 (가상 자료)</title>
+<style>
+  :root{
+    --ink:#1f2933; --sub:#52606d; --line:#d9e2ec; --soft:#f5f7fa;
+    --accent:#0b5c8a; --accent-soft:#e8f2f8; --ok:#0b6b3a; --ok-bg:#e8f5ee;
+    --warn:#8a5a00; --warn-bg:#fff7e6; --hot:#a33a00; --hot-bg:#fff0e6; --danger:#b42318;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:#eef2f6a6; color:var(--ink);
+    font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",system-ui,sans-serif;
+    font-size:15px; line-height:1.7;
+  }
+  .page{max-width:980px; margin:28px auto 60px; background:#fff; padding:48px 56px 56px;
+    border:1px solid var(--line); border-radius:6px; box-shadow:0 6px 24px rgba(31,41,51,.08)}
+  header{border-bottom:3px solid var(--accent); padding-bottom:18px; margin-bottom:18px}
+  header h1{font-size:25px; line-height:1.4; margin:0 0 10px; letter-spacing:-.3px}
+  .meta{font-size:13px; color:var(--sub)}
+  .meta span{margin-right:16px}
+  .badge-demo{display:inline-block; background:var(--warn-bg); color:var(--warn); border:1px solid #ecd28a;
+    font-size:12px; font-weight:700; padding:2px 9px; border-radius:99px; vertical-align:2px}
+  nav{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 6px}
+  nav a{font-size:13px; padding:4px 10px; border:1px solid var(--line); border-radius:99px;
+    color:var(--sub); text-decoration:none; background:#fff}
+  nav a:hover{border-color:var(--accent); color:var(--accent); background:var(--accent-soft)}
+  h2{font-size:19px; margin:44px 0 12px; padding-left:12px; color:var(--accent);
+    border-left:5px solid var(--accent); letter-spacing:-.2px; scroll-margin-top:16px}
+  h3{font-size:15px; margin:22px 0 8px}
+  p{margin:8px 0}
+  ul,ol{margin:8px 0; padding-left:22px}
+  li{margin:4px 0}
+  small{color:var(--sub); font-size:12.5px}
+  .grid{display:grid; gap:12px}
+  .grid.three{grid-template-columns:repeat(3,1fr)}
+  .card{border:1px solid var(--line); border-radius:7px; padding:14px 16px; background:#fff}
+  .card .k{font-size:12px; color:var(--sub); letter-spacing:.3px; margin-bottom:4px}
+  .card .v{font-weight:700; font-size:14.5px; line-height:1.5}
+  .card .d{font-size:13px; color:var(--sub); margin-top:4px}
+  .card.primary{border-left:4px solid var(--accent); background:var(--accent-soft)}
+  .problem{margin:14px 0; padding:14px 20px; border-left:5px solid var(--danger);
+    background:#fff5f4; font-weight:700; border-radius:0 6px 6px 0}
+
+  /* ===== 데모 ===== */
+  .demo{border:1px solid #c6d5e2; border-radius:10px; overflow:hidden; margin-top:14px; background:#f8fbfd}
+  .demo-top{background:#0b5c8a; color:#fff; padding:14px 20px; display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px}
+  .demo-top .t{font-weight:700; font-size:15.5px}
+  .demo-top .s{font-size:12.5px; opacity:.92; margin-left:auto}
+  .demo-banner{background:var(--warn-bg); border-bottom:1px solid #f0d9a8; padding:10px 20px; font-size:13.5px; color:#6b4700}
+  .demo-banner b{color:#4f3400}
+  .demo-body{padding:18px 20px 22px}
+  .controls{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px}
+  .search{flex:1 1 240px; display:flex; align-items:center; gap:8px; border:1px solid #b8c7d6; background:#fff;
+    border-radius:7px; padding:8px 12px}
+  .search input{border:none; outline:none; width:100%; font:inherit; font-size:14px; background:transparent}
+  .chips{display:flex; flex-wrap:wrap; gap:6px}
+  .chip{border:1px solid #b8c7d6; background:#fff; color:var(--sub); font:inherit; font-size:13px;
+    padding:6px 12px; border-radius:99px; cursor:pointer}
+  .chip:hover{border-color:var(--accent); color:var(--accent)}
+  .chip.on{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700}
+  .count{font-size:12.5px; color:var(--sub); margin-left:auto; white-space:nowrap}
+  .zone{display:grid; grid-template-columns:repeat(3,1fr); gap:12px}
+  .zc{background:#fff; border:1px solid #c6d5e2; border-radius:9px; padding:14px 15px; cursor:pointer;
+    transition:box-shadow .15s, transform .15s; text-align:left; font:inherit; color:inherit; width:100%}
+  .zc:hover{box-shadow:0 4px 14px rgba(11,92,138,.18); transform:translateY(-1px); border-color:var(--accent)}
+  .zc:focus-visible{outline:3px solid #7db8dc; outline-offset:2px}
+  .zc .nm{font-weight:700; font-size:15px; margin-bottom:2px}
+  .zc .rg{font-size:12.5px; color:var(--sub); margin-bottom:8px}
+  .zc .row{display:flex; justify-content:space-between; align-items:center; font-size:13px; margin:3px 0; gap:8px}
+  .zc .row .lab{color:var(--sub)}
+  .zc .more{font-size:12.5px; color:var(--accent); margin-top:9px; font-weight:700}
+  .stage{display:inline-block; font-size:11.5px; font-weight:700; padding:2px 9px; border-radius:99px; white-space:nowrap}
+  .stage.s0{background:var(--soft); color:#3e4c59; border:1px solid var(--line)}
+  .stage.s1{background:var(--warn-bg); color:var(--warn); border:1px solid #ecd28a}
+  .stage.s2{background:var(--hot-bg); color:var(--hot); border:1px solid #f0b891}
+  .stage.s3{background:var(--ok-bg); color:var(--ok); border:1px solid #a9d6bd}
+  .zero{color:var(--danger); font-weight:700}
+  .empty{grid-column:1/-1; background:#fff; border:1px dashed #b8c7d6; border-radius:9px;
+    padding:30px 20px; text-align:center; color:var(--sub); font-size:13.5px}
+  .empty .big{font-size:15px; font-weight:700; color:var(--ink); margin-bottom:4px}
+  .empty button{margin-top:10px; border:1px solid var(--accent); background:#fff; color:var(--accent);
+    font:inherit; font-size:13px; font-weight:700; padding:6px 14px; border-radius:7px; cursor:pointer}
+  .empty button:hover{background:var(--accent-soft)}
+  .demo-foot{font-size:12px; color:var(--sub); margin-top:12px}
+
+  /* 상세 모달 */
+  .backdrop{position:fixed; inset:0; background:rgba(31,41,51,.48); display:none; align-items:flex-start;
+    justify-content:center; padding:40px 16px; overflow:auto; z-index:50}
+  .backdrop.open{display:flex}
+  .modal{background:#fff; border-radius:10px; max-width:640px; width:100%; box-shadow:0 16px 48px rgba(0,0,0,.28);
+    overflow:hidden}
+  .modal-h{display:flex; align-items:flex-start; gap:12px; padding:18px 22px; border-bottom:1px solid var(--line)}
+  .modal-h h3{margin:0; font-size:18px}
+  .modal-h .sub{font-size:12.5px; color:var(--sub); margin-top:2px}
+  .x{margin-left:auto; border:none; background:var(--soft); width:32px; height:32px; border-radius:8px;
+    font-size:16px; cursor:pointer; color:var(--sub); flex:none}
+  .x:hover{background:#e4ebf1}
+  .modal-b{padding:16px 22px 6px}
+  .dl{display:grid; grid-template-columns:116px 1fr; gap:6px 12px; font-size:13.5px; margin-bottom:12px}
+  .dl dt{color:var(--sub)}
+  .dl dd{margin:0; font-weight:600}
+  .act{display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:12px 0 4px; border-top:1px solid var(--line); margin-top:10px}
+  .btn{font:inherit; font-size:13.5px; font-weight:700; padding:9px 16px; border-radius:8px; cursor:pointer;
+    border:1px solid var(--accent); background:var(--accent); color:#fff}
+  .btn:hover{filter:brightness(1.06)}
+  .btn.ghost{background:#fff; color:var(--accent)}
+  .btn.ghost:hover{background:var(--accent-soft); filter:none}
+  .btn[disabled]{background:#e4ebf1; border-color:#e4ebf1; color:#8a98a6; cursor:not-allowed}
+  .note{font-size:13px; background:var(--warn-bg); color:var(--warn); border:1px solid #f0d9a8;
+    border-radius:7px; padding:9px 12px; margin-top:10px; flex:1 1 100%}
+  .note.ok{background:var(--ok-bg); color:var(--ok); border-color:#a9d6bd}
+  .modal-f{padding:10px 22px 18px}
+
+  /* 토스트 */
+  .toast{position:fixed; left:50%; bottom:34px; transform:translateX(-50%) translateY(16px); background:#1f2933; color:#fff;
+    font-size:13.5px; padding:11px 18px; border-radius:9px; opacity:0; pointer-events:none; transition:.2s; z-index:80}
+  .toast.show{opacity:1; transform:translateX(-50%)}
+
+  /* 스펙 표 */
+  table{border-collapse:collapse; width:100%; margin:12px 0; font-size:13.5px}
+  th,td{border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top}
+  th{background:var(--soft); white-space:nowrap}
+  tbody tr:nth-child(even){background:#fbfcfd}
+  .q{counter-reset:q; list-style:none; padding-left:0; margin:10px 0}
+  .q li{counter-increment:q; position:relative; padding:11px 14px 11px 46px; border:1px solid var(--line);
+    border-radius:8px; margin:8px 0; background:#fff}
+  .q li::before{content:counter(q); position:absolute; left:14px; top:11px; width:22px; height:22px;
+    border-radius:50%; background:var(--accent); color:#fff; font-size:12px; font-weight:700; text-align:center; line-height:22px}
+  .tag{display:inline-block; padding:1px 7px; border-radius:4px; font-size:12px; font-weight:700; white-space:nowrap}
+  .tag.warn{background:#fff1cc; color:#7a4b00; border:1px solid #ecd28a}
+  .foot{margin-top:36px; padding-top:14px; border-top:1px solid var(--line); font-size:12.5px; color:var(--sub)}
+  @media print{
+    body{background:#fff}
+    .page{margin:0; padding:0; border:none; box-shadow:none; max-width:none}
+    nav,.demo-foot{display:none}
+    .backdrop{display:none !important}
+  }
+  @media (max-width:860px){
+    .grid.three,.zone{grid-template-columns:1fr 1fr}
+  }
+  @media (max-width:640px){
+    .page{margin:0; padding:26px 16px; border:none; border-radius:0}
+    header h1{font-size:21px}
+    .grid.three,.zone{grid-template-columns:1fr}
+    .demo-top .s{margin-left:0}
+    .dl{grid-template-columns:96px 1fr}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+<header>
+  <div class="badge-demo">프로토타입 · 모든 수치는 가상</div>
+  <h1>수방자재 선제 배치·회수 대시보드 — 기획안 기반 프로토타입</h1>
+  <div class="meta">
+    <span>바탕&nbsp; 「극한 호우 대응 수방 자재 선제 배치·회수 체계 구축 기획안」</span><br>
+    <span>버전&nbsp; v0.1 (2026. 12.)</span>
+    <span>외부 연결 없음 · 인터넷 없이 바로 열림</span>
+  </div>
+</header>
+
+<nav>
+  <a href="#s1">1. 사용자와 문제</a>
+  <a href="#s2">2. 첫 화면 (데모)</a>
+  <a href="#s3">3. 가상 자료 3건</a>
+  <a href="#s4">4. 누르면 나오는 결과</a>
+  <a href="#s5">5. 결과가 없을 때</a>
+  <a href="#s6">6. 확인할 질문</a>
+</nav>
+
+<!-- ====================== 1. 사용자와 문제 ====================== -->
+<section id="s1">
+  <h2>1. 사용자와 문제</h2>
+
+  <div class="grid three">
+    <div class="card primary">
+      <div class="k">주 사용자</div>
+      <div class="v">한국수자원공사 홍수 피해 담당 실무자</div>
+      <div class="d">이 화면을 보고 과장급 이상에게 보고한다. "어느 취약지점이 어느 단계이고, 자재가 얼마나 있고, 대여할 수 있는지"를 한눈에 답해야 한다.</div>
+    </div>
+    <div class="card">
+      <div class="k">함께 보는 사람</div>
+      <div class="v">지자체 재난·치수 담당자</div>
+      <div class="d">거점 운영·대여·회수를 맡는다. 공사의 방류 예보와 취약지점 목록을 받아 실제 배치를 한다.</div>
+    </div>
+    <div class="card">
+      <div class="k">현장</div>
+      <div class="v">주민·상인</div>
+      <div class="d">호우 임박 시 모래주머니가 필요하지만 어디에 얼마나 있는지 모른다. 지금은 사비로 메운다.</div>
+    </div>
+  </div>
+
+  <h3>문제</h3>
+  <ul>
+    <li>호우특보부터 호우까지 <b>90분 내외</b>인데, 자재 확보·운반·설치가 개인 부담이다.</li>
+    <li>공사는 <b>방류 1일 전·12시간 전·3시간 전</b> 예보를 보내지만, 그 정보가 <b>어느 취약지점의 어떤 자재</b>와 연결되는지 한 화면에서 보이지 않는다.</li>
+    <li>지자체는 자재를 비치하지만 <b>취약지점별 단계·물량·대여 가능 수량</b>이 한곳에 모여 있지 않다.</li>
+    <li>사용 후 <b>회수·재사용 기준</b>이 없다.</li>
+  </ul>
+
+  <div class="problem">
+    극한 호우 시 모래주머니 등 수방 자재의 설치와 회수가 개인의 자력·비용에 맡겨져 있어, 필요한 시점에 제대로 비치되지 못하고 사용 후에는 회수·재사용 체계 없이 방치된다.
+  </div>
+
+  <p><small>→ 이 데모는 위 문제 중 <b>“지금 어느 취약지점이 어느 단계이고, 자재가 얼마나 있고, 대여 가능한지 한 화면에서 보이지 않는다”</b>를 푸는 첫 화면입니다.</small></p>
+</section>
+
+<!-- ====================== 2. 첫 화면 (데모) ====================== -->
+<section id="s2">
+  <h2>2. 첫 화면 (데모 — 눌러 볼 수 있음)</h2>
+
+  <div class="demo">
+    <div class="demo-top">
+      <div class="t">수방자재 선제 배치 현황</div>
+      <div class="s">가상 자료 3건 · 데모용</div>
+    </div>
+    <div class="demo-banner">
+      <b>시나리오</b> · 호우 예비특보 발표, 대청댐 방류 예고(1일 전) — 오늘 14:30 기준.
+      데모에서는 3개 취약지점이 서로 다른 단계에 있는 상황을 보여 줍니다.
+    </div>
+    <div class="demo-body">
+      <div class="controls">
+        <label class="search" aria-label="취약지점 검색">
+          <span aria-hidden="true">🔍</span>
+          <input id="q" type="search" placeholder="지역·취약지점·담당 검색 (예: 관악, 대청댐, 순천)" autocomplete="off">
+        </label>
+        <div class="chips" id="chips" role="group" aria-label="단계 필터"></div>
+        <div class="count" id="count"></div>
+      </div>
+      <div class="zone" id="zone" aria-live="polite"></div>
+      <div class="demo-foot">카드를 누르면 상세가 열립니다. 검색어를 지우거나 「전체」를 누르면 처음 목록으로 돌아옵니다.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== 3. 가상 자료 3건 ====================== -->
+<section id="s3">
+  <h2>3. 가상 자료 3건</h2>
+  <p><small>모두 시연용 <b>가상 자료</b>입니다. 관악구의 실제 배치 물량(모래주머니 28,837개, 관악구 2026. 5. 보도자료)만 참고하고 나머지 수치는 임의로 만들었습니다.</small></p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>#</th><th>취약지점</th><th>유형 · 담당</th><th>현재 단계</th><th>발동 근거</th><th>비치 자재</th><th>대여 가능</th><th>갱신</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td><b>신림동 반지하 주택가</b><br><small>서울 관악구</small></td>
+        <td>지자체 지정 · 도심 저지대<br><small>관악구 치수과 · 동주민센터</small></td>
+        <td><span class="stage s2">경계</span></td>
+        <td>호우주의보(3시간 60mm 예상)</td>
+        <td>모래주머니 4,200<br>휴대용 물막이판 360<br>양수기 210</td>
+        <td>모래주머니 300개</td>
+        <td>오늘 14:20</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td><b>의당면 하천변 마을</b><br><small>충남 공주시</small></td>
+        <td>공사 조사 · 댐 방류 영향권<br><small>K-water 금강유역본부 · 공주시</small></td>
+        <td><span class="stage s1">주의</span></td>
+        <td>호우 예비특보 · 댐 방류 1일 전 예고(최대 1,200㎥/s)</td>
+        <td>모래주머니 1,800<br>물먹는 포대 600</td>
+        <td>모래주머니 120개</td>
+        <td>오늘 09:00</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td><b>송광면 댐 직하류 마을</b><br><small>전남 순천시</small></td>
+        <td>공사 조사 · 댐 방류 영향권<br><small>K-water 영·섬유역본부 · 순천시</small></td>
+        <td><span class="stage s0">사전 비치</span></td>
+        <td>홍수기 시작(6. 21.)</td>
+        <td>모래주머니 900</td>
+        <td class="zero">0개</td>
+        <td>어제 17:00</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>자료 한 건에 담는 항목</h3>
+  <table>
+    <thead><tr><th style="width:20%">항목</th><th>뜻</th><th style="width:30%">값 예시</th></tr></thead>
+    <tbody>
+      <tr><td>취약지점</td><td>이름과 지역</td><td>신림동 반지하 주택가 · 서울 관악구</td></tr>
+      <tr><td>유형</td><td>누가 지정했는지 — 공사(댐 방류 영향권) 또는 지자체(도심 저지대)</td><td>공사 조사 · 댐 방류 영향권</td></tr>
+      <tr><td>담당</td><td>거점을 운영·대여·회수하는 주체</td><td>관악구 치수과 · 동주민센터</td></tr>
+      <tr><td>현재 단계</td><td>사전 비치 → 주의 → 경계 → 해제</td><td>경계</td></tr>
+      <tr><td>발동 근거</td><td>그 단계가 된 이유(특보·방류예보·홍수기)</td><td>호우주의보(3시간 60mm 예상)</td></tr>
+      <tr><td>비치 자재</td><td>거점에 놓인 자재와 수량</td><td>모래주머니 4,200 / 물막이판 360 / 양수기 210</td></tr>
+      <tr><td>대여 가능</td><td>주민·상인이 지금 빌릴 수 있는 수량</td><td>모래주머니 300개</td></tr>
+      <tr><td>회수 상태</td><td>회수 전 → 회수 중 → 재포장 완료</td><td>회수 전</td></tr>
+      <tr><td>갱신</td><td>마지막으로 수량·단계를 고친 시각</td><td>오늘 14:20</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ====================== 4. 누르면 나오는 결과 ====================== -->
+<section id="s4">
+  <h2>4. 무엇을 누르면 어떤 결과가 나오는지</h2>
+  <table>
+    <thead>
+      <tr><th style="width:22%">누르는 것</th><th style="width:34%">결과</th><th>비고</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>취약지점 카드</b></td>
+        <td>상세 창이 열림 — 단계·발동 근거·담당·비치 자재·대여 가능 수량·회수 상태·갱신 시각</td>
+        <td>「닫기」·바깥 클릭·Esc로 닫힘. 「상세 보기」 버튼으로도 같은 창이 열림</td>
+      </tr>
+      <tr>
+        <td><b>검색어 입력</b></td>
+        <td>지역·취약지점·유형·담당·단계 중 하나라도 겹치는 카드만 남음(즉시)</td>
+        <td>0건이면 5장의 빈 화면</td>
+      </tr>
+      <tr>
+        <td><b>단계 칩</b> (전체 / 사전 비치 / 주의 / 경계 / 해제)</td>
+        <td>해당 단계의 카드만 남음</td>
+        <td>0건이면 5장의 빈 화면</td>
+      </tr>
+      <tr>
+        <td><b>대여 신청</b> (상세 안)</td>
+        <td>대여 가능 −1, 신청 누계 +1, “대여 신청 1건 완료 · 담당: ○○” 메시지</td>
+        <td>대여 가능 0이면 버튼 꺼짐 + 대안 안내(5장)</td>
+      </tr>
+      <tr>
+        <td><b>회수 시작</b> (상세 안)</td>
+        <td>회수 상태 “회수 중”으로 바뀌고 버튼이 「회수 완료」로 바뀜</td>
+        <td>「회수 완료」를 누르면 “재포장 완료 · 다음 홍수기 사전 비치에 재투입”</td>
+      </tr>
+      <tr>
+        <td><b>초기화</b> (상세 안)</td>
+        <td>그 자료의 대여 수량·회수 상태를 가상 자료 원래 값으로 되돌림</td>
+        <td>데모 반복용</td>
+      </tr>
+      <tr>
+        <td><b>전체 보기</b> (빈 화면 안)</td>
+        <td>검색어를 지우고 「전체」 필터로 되돌림</td>
+        <td>—</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ====================== 5. 결과가 없을 때 ====================== -->
+<section id="s5">
+  <h2>5. 결과가 없을 때 무엇이 보이는지</h2>
+  <table>
+    <thead>
+      <tr><th style="width:24%">상황</th><th>보이는 것</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>검색 결과 0건</b></td>
+        <td>카드 영역에 빈 상자 — “<b>검색 결과가 없습니다</b>”, 방금 입력한 검색어 표시, “지역·취약지점·담당 이름으로 다시 검색해 보세요”, <b>「전체 보기」</b> 버튼</td>
+      </tr>
+      <tr>
+        <td><b>단계 필터 결과 0건</b></td>
+        <td>빈 상자 — “<b>이 단계에 해당하는 취약지점이 없습니다</b>”, 현재 단계 이름 표시, <b>「전체 보기」</b> 버튼</td>
+      </tr>
+      <tr>
+        <td><b>대여 가능 0개</b> (3번 자료)</td>
+        <td>상세 창에서 「대여 신청」 버튼이 꺼지고, 노란 안내 상자 — “<b>대여 가능 물량이 없습니다.</b> 담당 거점에 문의하거나 다음 갱신을 확인하세요.” + 담당·연락처 자리 표시</td>
+      </tr>
+      <tr>
+        <td><b>대여 가능 1개에서 신청</b></td>
+        <td>1 → 0이 되며 같은 안내 상자로 바뀜</td>
+      </tr>
+      <tr>
+        <td><b>이미 회수 중인데 다시 회수 시작</b></td>
+        <td>버튼이 「회수 완료」로만 바뀌어 있어 중복 실행 없음. 회수 완료 후에는 초록 안내 — “재포장 완료 · 다음 홍수기 사전 비치에 재투입”</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ====================== 6. 확인할 질문 ====================== -->
+<section id="s6">
+  <h2>6. 확인할 내용 — 질문으로 남김</h2>
+  <ol class="q">
+    <li><b>첫 화면의 맨 위에 무엇을 둘까요?</b> 지금처럼 “현재 특보·방류예보 한 줄”을 먼저 보여 줄지, 취약지점 목록을 먼저 보여 줄지 정해야 합니다. 담당자는 어느 쪽을 먼저 봅니까?</li>
+    <li><b>단계(사전 비치·주의·경계·해제)는 누가 정합니까?</b> 특보·방류예보로 자동으로 바뀌게 할지, 담당자가 직접 바꿀지 정해야 합니다. 자동이면 댐별 방류량 임계값을 어느 수준까지 화면에 보여 줄까요?</li>
+    <li><b>대여 신청은 즉시 처리입니까, 승인입니까?</b> 데모는 누르면 바로 −1로 처리했습니다. 실제로는 담당자 승인이나 신분 확인이 필요합니까?</li>
+    <li><b>대여 가능이 0일 때 대안을 어떻게 보여 줄까요?</b> 인근 거점의 재고를 자동으로 보여 줄지, 담당자 연락처만 보여 줄지 정해야 합니다.</li>
+    <li><b>회수를 시작하는 권한은 누구에게 있습니까?</b> 거점 담당자(지자체)인지, 공사인지, 아니면 둘 다인지 정해야 합니다. 회수 기한(N일)도 함께 정해야 합니다.</li>
+    <li><b>이 화면의 주인은 누구입니까?</b> 공사 담당자가 보는 화면과 지자체 담당자가 보는 화면을 나눌지, 지금처럼 한 화면을 같이 볼지 정해야 합니다.</li>
+    <li><b>검색 범위는 어디까지입니까?</b> 지금은 지역·이름·담당·단계입니다. 자재 종류(모래주머니·물막이판)나 시설(빗물펌프장)까지 찾아야 합니까?</li>
+    <li><b>갱신 시각은 얼마나 자주 바뀝니까?</b> 데모는 “오늘 14:20” 같은 고정 값입니다. 실제로 몇 분 단위로 갱신되어야 합니까?</li>
+  </ol>
+</section>
+
+<div class="foot">
+  외부 연결 없음 — CSS·JS·이미지가 모두 이 파일 안에 들어 있어 인터넷 없이 브라우저에서 바로 열립니다.<br>
+  자료는 모두 가상이며, 실제 기획안의 수치·출처는 「수방자재_선제배치_회수_기획안.html」을 보세요.
+</div>
+
+</main>
+
+<!-- 상세 모달 -->
+<div class="backdrop" id="backdrop" role="dialog" aria-modal="true" aria-labelledby="m-title">
+  <div class="modal">
+    <div class="modal-h">
+      <div>
+        <h3 id="m-title">—</h3>
+        <div class="sub" id="m-sub">—</div>
+      </div>
+      <button class="x" id="m-close" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-b">
+      <dl class="dl" id="m-dl"></dl>
+      <div class="act" id="m-act"></div>
+    </div>
+    <div class="modal-f"><small>이 창의 수치는 모두 가상입니다.</small></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- 가상 자료 3건 ----------
+  var STAGES = [
+    {key:"사전 비치", cls:"s0"},
+    {key:"주의",     cls:"s1"},
+    {key:"경계",     cls:"s2"},
+    {key:"해제",     cls:"s3"}
+  ];
+
+  var RAW = [
+    {
+      id:"j1",
+      name:"신림동 반지하 주택가",
+      region:"서울 관악구",
+      type:"지자체 지정 · 도심 저지대",
+      owner:"관악구 치수과 · 동주민센터",
+      contact:"02-879-0000 (가상)",
+      stage:"경계",
+      trigger:"호우주의보(3시간 60mm 예상)",
+      stock:"모래주머니 4,200 · 휴대용 물막이판 360 · 양수기 210",
+      rentName:"모래주머니",
+      rentable:300,
+      updated:"오늘 14:20",
+      memo:"관악구 보도자료(2026. 5.) 배치 물량을 참고해 만든 가상 배분"
+    },
+    {
+      id:"j2",
+      name:"의당면 하천변 마을",
+      region:"충남 공주시",
+      type:"공사 조사 · 댐 방류 영향권",
+      owner:"K-water 금강유역본부 · 공주시",
+      contact:"041-000-0000 (가상)",
+      stage:"주의",
+      trigger:"호우 예비특보 · 댐 방류 1일 전 예고(최대 1,200㎥/s)",
+      stock:"모래주머니 1,800 · 물먹는 포대 600",
+      rentName:"모래주머니",
+      rentable:120,
+      updated:"오늘 09:00",
+      memo:"방류 예보 시각과 취약지점을 묶어 보여 주는 예시"
+    },
+    {
+      id:"j3",
+      name:"송광면 댐 직하류 마을",
+      region:"전남 순천시",
+      type:"공사 조사 · 댐 방류 영향권",
+      owner:"K-water 영·섬유역본부 · 순천시",
+      contact:"061-000-0000 (가상)",
+      stage:"사전 비치",
+      trigger:"홍수기 시작(6. 21.)",
+      stock:"모래주머니 900",
+      rentName:"모래주머니",
+      rentable:0,
+      updated:"어제 17:00",
+      memo:"대여 가능 0개일 때 보이는 화면을 확인하는 자료"
+    }
+  ];
+
+  // 작업 상태(데모에서 바뀌는 값)
+  var live = {};        // id -> {rentable, applied, collect}
+  RAW.forEach(function(d){ live[d.id] = {rentable:d.rentable, applied:0, collect:"idle"}; });
+
+  var state = {q:"", stage:"전체"};
+  var $ = function(sel){ return document.querySelector(sel); };
+
+  var zone   = $("#zone");
+  var chips  = $("#chips");
+  var count  = $("#count");
+  var qInput = $("#q");
+  var backdrop = $("#backdrop");
+  var toastEl  = $("#toast");
+  var toastTimer = null;
+  var lastFocus = null;
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function clsOf(stage){
+    for (var i=0;i<STAGES.length;i++) if (STAGES[i].key===stage) return STAGES[i].cls;
+    return "s0";
+  }
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2400);
+  }
+
+  // ---------- 필터 칩 ----------
+  var chipKeys = ["전체","사전 비치","주의","경계","해제"];
+  function renderChips(){
+    chips.innerHTML = "";
+    chipKeys.forEach(function(k){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip" + (state.stage===k ? " on" : "");
+      b.textContent = k;
+      b.setAttribute("aria-pressed", state.stage===k ? "true" : "false");
+      b.addEventListener("click", function(){ state.stage = k; renderChips(); render(); });
+      chips.appendChild(b);
+    });
+  }
+
+  // ---------- 목록 ----------
+  function matches(d){
+    if (state.stage !== "전체" && d.stage !== state.stage) return false;
+    var q = state.q.trim().toLowerCase();
+    if (!q) return true;
+    var hay = [d.name, d.region, d.type, d.owner, d.stage, d.trigger].join(" ").toLowerCase();
+    return hay.indexOf(q) !== -1;
+  }
+
+  function render(){
+    var list = RAW.filter(matches);
+    count.textContent = "표시 " + list.length + " / " + RAW.length + "건";
+    zone.innerHTML = "";
+
+    if (list.length === 0){
+      var box = document.createElement("div");
+      box.className = "empty";
+      var isSearch = state.q.trim() !== "";
+      box.innerHTML =
+        '<div class="big">' + (isSearch ? "검색 결과가 없습니다" : "이 단계에 해당하는 취약지점이 없습니다") + "</div>" +
+        (isSearch
+          ? '검색어 “<b>' + esc(state.q.trim()) + '</b>”와 맞는 취약지점이 없습니다.<br>지역·취약지점·담당 이름으로 다시 검색해 보세요.'
+          : '현재 표시 중인 단계: <b>' + esc(state.stage) + '</b>');
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "전체 보기";
+      btn.addEventListener("click", function(){
+        state.q = ""; state.stage = "전체"; qInput.value = "";
+        renderChips(); render(); qInput.focus();
+      });
+      box.appendChild(btn);
+      zone.appendChild(box);
+      return;
+    }
+
+    list.forEach(function(d){
+      var lv = live[d.id];
+      var card = document.createElement("button");
+      card.type = "button";
+      card.className = "zc";
+      card.setAttribute("data-id", d.id);
+      card.innerHTML =
+        '<div class="nm">' + esc(d.name) + '</div>' +
+        '<div class="rg">' + esc(d.region) + '</div>' +
+        '<div class="row"><span class="stage ' + clsOf(d.stage) + '">' + esc(d.stage) + '</span>' +
+          '<span class="lab">' + esc(d.owner.split(" · ")[0]) + '</span></div>' +
+        '<div class="row"><span class="lab">비치</span><span>' + esc(d.stock.split(" · ")[0]) + '</span></div>' +
+        '<div class="row"><span class="lab">대여 가능</span><span class="' + (lv.rentable>0 ? "" : "zero") + '">' +
+          (lv.rentable>0 ? lv.rentable + "개" : "0개") + '</span></div>' +
+        '<div class="more">상세 보기 →</div>';
+      card.addEventListener("click", function(){ openDetail(d.id); });
+      zone.appendChild(card);
+    });
+  }
+
+  // ---------- 상세 ----------
+  function collectText(c){
+    if (c === "idle") return "회수 전";
+    if (c === "collecting") return "회수 중";
+    return "재포장 완료 · 다음 홍수기 사전 비치에 재투입";
+  }
+
+  function openDetail(id){
+    var d = RAW.filter(function(x){ return x.id===id; })[0];
+    if (!d) return;
+    var lv = live[id];
+    lastFocus = document.activeElement;
+
+    $("#m-title").textContent = d.name;
+    $("#m-sub").textContent = d.region + " · " + d.type;
+
+    var dl = $("#m-dl");
+    dl.innerHTML =
+      "<dt>담당</dt><dd>" + esc(d.owner) + "</dd>" +
+      "<dt>현재 단계</dt><dd><span class='stage " + clsOf(d.stage) + "'>" + esc(d.stage) + "</span></dd>" +
+      "<dt>발동 근거</dt><dd>" + esc(d.trigger) + "</dd>" +
+      "<dt>비치 자재</dt><dd>" + esc(d.stock) + "</dd>" +
+      "<dt>대여 가능</dt><dd>" + (lv.rentable>0 ? lv.rentable + "개" : "<span class='zero'>0개</span>") +
+        (lv.applied>0 ? " <small>(오늘 신청 누계 " + lv.applied + "건)</small>" : "") + "</dd>" +
+      "<dt>회수 상태</dt><dd>" + esc(collectText(lv.collect)) + "</dd>" +
+      "<dt>갱신</dt><dd>" + esc(d.updated) + "</dd>" +
+      "<dt>비고</dt><dd>" + esc(d.memo) + "</dd>";
+
+    var act = $("#m-act");
+    act.innerHTML = "";
+
+    var bRent = document.createElement("button");
+    bRent.type = "button";
+    bRent.className = "btn";
+    bRent.textContent = lv.rentable > 0 ? ("대여 신청 (" + d.rentName + " 1개)") : "대여 가능 물량 없음";
+    bRent.disabled = lv.rentable <= 0;
+    bRent.addEventListener("click", function(){
+      if (live[id].rentable <= 0) return;
+      live[id].rentable -= 1;
+      live[id].applied  += 1;
+      toast("대여 신청 1건 완료 · " + d.rentName + " 1개 · 담당 " + d.owner.split(" · ")[0]);
+      openDetail(id); render();
+    });
+    act.appendChild(bRent);
+
+    var bCol = document.createElement("button");
+    bCol.type = "button";
+    bCol.className = "btn ghost";
+    if (lv.collect === "idle"){
+      bCol.textContent = "회수 시작";
+      bCol.addEventListener("click", function(){
+        live[id].collect = "collecting";
+        toast("회수 시작 · 담당 " + d.owner.split(" · ")[0]);
+        openDetail(id);
+      });
+    } else if (lv.collect === "collecting"){
+      bCol.textContent = "회수 완료";
+      bCol.addEventListener("click", function(){
+        live[id].collect = "done";
+        toast("회수 완료 · " + d.rentName + " 재포장 후 거점 보관");
+        openDetail(id);
+      });
+    } else {
+      bCol.textContent = "회수 완료됨";
+      bCol.disabled = true;
+    }
+    act.appendChild(bCol);
+
+    var bReset = document.createElement("button");
+    bReset.type = "button";
+    bReset.className = "btn ghost";
+    bReset.textContent = "초기화";
+    bReset.addEventListener("click", function(){
+      live[id] = {rentable:d.rentable, applied:0, collect:"idle"};
+      toast("가상 자료 원래 값으로 되돌림");
+      openDetail(id); render();
+    });
+    act.appendChild(bReset);
+
+    if (lv.rentable <= 0){
+      var note = document.createElement("div");
+      note.className = "note";
+      note.innerHTML = "<b>대여 가능 물량이 없습니다.</b> 담당 거점에 문의하거나 다음 갱신을 확인하세요. · " +
+        esc(d.owner) + " · " + esc(d.contact);
+      act.appendChild(note);
+    }
+    if (lv.collect === "done"){
+      var ok = document.createElement("div");
+      ok.className = "note ok";
+      ok.textContent = "재포장 완료 · 다음 홍수기 사전 비치에 재투입";
+      act.appendChild(ok);
+    }
+
+    backdrop.classList.add("open");
+    document.body.style.overflow = "hidden";
+    $("#m-close").focus();
+  }
+
+  function closeDetail(){
+    backdrop.classList.remove("open");
+    document.body.style.overflow = "";
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  $("#m-close").addEventListener("click", closeDetail);
+  backdrop.addEventListener("click", function(e){ if (e.target === backdrop) closeDetail(); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && backdrop.classList.contains("open")) closeDetail();
+  });
+
+  // ---------- 검색 ----------
+  qInput.addEventListener("input", function(){
+    state.q = qInput.value;
+    render();
+  });
+
+  // ---------- 시작 ----------
+  renderChips();
+  render();
+})();
+</script>
+</body>
+</html>
