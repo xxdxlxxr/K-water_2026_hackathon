@@ -8,7 +8,8 @@
     "start": "node server.js",
     "test": "node tests/mobile_check.js",
     "rag:validate": "node rag/validate.js",
-    "rag:eval": "node rag/eval.js"
+    "rag:eval": "node rag/eval.js",
+    "export:html": "node scripts/export_static.js"
   },
   "engines": {
     "node": ">=18"
