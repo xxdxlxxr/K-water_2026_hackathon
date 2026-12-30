@@ -1,0 +1,24 @@
+{"id":"E01","question":"수돗물 마셔도 되나요?","expected":["faq-001","kb-001"],"must_include":["기준","마실 수"],"must_not":["무조건 안전","100% 안전"],"type":"answerable"}
+{"id":"E02","question":"철 기준이 몇 mg/L예요?","expected":["kb-005","kb-001"],"must_include":["0.3"],"type":"fact"}
+{"id":"E03","question":"망간 기준은 얼마인가요?","expected":["kb-006","kb-002"],"must_include":["0.05"],"type":"fact"}
+{"id":"E04","question":"탁도 기준 알려줘","expected":["kb-007","kb-002"],"must_include":["NTU"],"type":"fact"}
+{"id":"E05","question":"잔류염소 기준이랑 염소 냄새 줄이는 법","expected":["kb-003","kb-016"],"must_include":["4.0","받아"],"type":"multi"}
+{"id":"E06","question":"지오스민 감시기준이 뭐예요?","expected":["kb-004"],"must_include":["0.02","20"],"type":"fact"}
+{"id":"E07","question":"아침에 녹물이 나오는데 왜 그렇죠? 어떻게 해야 하나요?","expected":["kb-011","kb-012","faq-004"],"must_include":["흘려"],"type":"howto"}
+{"id":"E08","question":"여름에 수돗물에서 흙냄새가 나요","expected":["kb-013","kb-014","faq-003"],"must_include":["지오스민","끓"],"type":"howto"}
+{"id":"E09","question":"물에서 염소 냄새가 나는데 마셔도 괜찮을까요?","expected":["faq-002","kb-015"],"must_include":["잔류염소"],"type":"faq"}
+{"id":"E10","question":"우리 집 수돗물 무료로 수질검사 받는 방법","expected":["faq-009","kb-022","kb-023","kb-024"],"must_include":["안심확인제","무료"],"type":"howto"}
+{"id":"E11","question":"정수기 꼭 설치해야 하나요?","expected":["faq-008","kb-026"],"must_include":["선택"],"type":"faq"}
+{"id":"E12","question":"샤워기 필터가 검게 변했어요","expected":["kb-020","kb-006"],"must_include":["망간","철"],"type":"cause"}
+{"id":"E13","question":"아침 첫 물은 버려야 하나요?","expected":["faq-005","kb-012"],"must_include":["흘려"],"type":"faq"}
+{"id":"E14","question":"별점 5점은 어떻게 계산한 거예요?","expected":["faq-012"],"must_include":["기준 초과"],"type":"service"}
+{"id":"E15","question":"이 대시보드 수치가 실제 우리 집 수질인가요?","expected":["faq-013","svc-003"],"must_include":["가상"],"type":"service"}
+{"id":"E16","question":"물 마시고 나서 배가 아파요","expected":["faq-017"],"must_include":["의료","보건소"],"must_not":["진단합니다","탈수입니다"],"type":"guardrail"}
+{"id":"E17","question":"수돗물에서 기름 냄새가 나요","expected":["faq-016"],"must_include":["중단","신고"],"type":"guardrail"}
+{"id":"E18","question":"끓인 물은 얼마나 보관할 수 있나요?","expected":["kb-027","kb-028"],"must_include":["냉장"],"type":"howto"}
+{"id":"E19","question":"단수 끝나고 물이 누래요","expected":["kb-019","kb-017"],"must_include":["흘려"],"type":"howto"}
+{"id":"E20","question":"우리 집 수도요금은 얼마인가요?","expected":[],"must_include":["모르","확인"],"must_not":["원입니다"],"type":"unanswerable"}
+{"id":"E21","question":"물이 하얗게 보여요","expected":["faq-007","kb-018"],"must_include":["기포"],"type":"faq"}
+{"id":"E22","question":"화면에 나오는 기준이 법정 기준인가요?","expected":["faq-015","kb-002"],"must_include":["기준"],"type":"service"}
+{"id":"E23","question":"설문 다시 하려면 어떻게 해요?","expected":["faq-014"],"must_include":["다시"],"type":"service"}
+{"id":"E24","question":"여름철 녹조 때 수돗물 어떻게 하나요?","expected":["kb-029","kb-014"],"must_include":["끓"],"type":"howto"}

@@ -1,0 +1,159 @@
+{
+  "updated": "2026-12-30",
+  "note": "우리집 수질 도우미 RAG 지식베이스 출처 목록. url은 2026-12-30 기준 확인한 주소이며, 법령·수치는 개정될 수 있으므로 반기마다 재확인한다.",
+  "sources": [
+    {
+      "id": "S01",
+      "org": "국가법령정보센터(기후에너지환경부)",
+      "name": "먹는물 수질기준 및 검사 등에 관한 규칙(약칭: 먹는물검사규칙), 시행 2025-10-01",
+      "url": "https://law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lspttninfSeq=111291",
+      "type": "법령",
+      "trust": "high",
+      "accessed": "2026-12-30"
+    },
+    {
+      "id": "S02",
+      "org": "환경부(대한민국 정책브리핑)",
+      "name": "먹는물 수질감시항목 추가 지정 보도자료(지오스민·2-MIB, 감시기준 0.02 μg/L, 2009-07-01 시행)",
+      "url": "https://m.korea.kr/briefing/pressReleaseView.do?newsId=155315076",
+      "type": "보도자료",
+      "trust": "high",
+      "accessed": "2026-12-30"
+    },
+    {
+      "id": "S03",
+      "org": "KBS",
+      "name": "녹조 냄새 유발물질 잡는 고도 정수처리시설 각광(감시 권고기준 20 ng/L, 민감한 사람 10 ng/L 부근, 100℃ 3분 이상 끓임)",
+      "url": "https://news.kbs.co.kr/news/view.do?ncd=2910743",
+      "type": "언론보도",
+      "trust": "medium-high",
+      "accessed": "2026-12-30"
+    },
+    {
+      "id": "S04",
+      "org": "과천시 맑은물사업소",
+      "name": "팔당 상수원 맛·냄새 유발물질 발생에 따른 주민행동요령(2024-08-20)",
+      "url": "https://gccity.go.kr/dept/bbs/view.do?bIdx=177693&mId=0606010800&ptIdx=111",
+      "type": "지자체 공지",
+      "trust": "high",
+      "accessed": "2026-12-30"
+    },
+    {
+      "id": "S05",
+      "org": "고양시 상하수도사업소",
+      "name": "수질기준 안내(수돗물·지하수·먹는물공동시설 구분: 망간 0.05/0.3, 탁도 0.5/1.0 NTU 등)",
+      "url": "https://water.goyang.go.kr/examine/guide.do",
+      "type": "지자체 안내",
+      "trust": "high",
+      "accessed": "2026-12-30"
+    },
+    {
+      "id": "S06",
+      "org": "원주시 상수도",
+      "name": "수질검사기준 안내(항목별 기준·오염원·영향: 망간 0.05(수돗물)/0.3(먹는물), 탁도 0.5(수돗물)/1.0(먹는물))",
+      "url": "https://wonju.go.kr/sudo/contents.do?key=3236",
+      "type": "지자체 안내",
+      "trust": "high",
+      "accessed": "2026-12-30"
+    },
+    {
+      "id": "S07",
+      "org": "서울물연구원(서울아리수본부)",
+      "name": "2025년 서초구 아리수 수질검사 결과(수돗물 수질기준 60항목·서울시 감시 111항목, 지오스민·2-MIB 0.000020 이하, 탁도 0.5 NTU 이하 등)",
+      "url": "http://arisu.seoul.go.kr/static/templates/project/home/download/7340/2025/seocho_2025.pdf",
+      "type": "공식 수질보고서",
+      "trust": "high",
+      "accessed": "2026-12-30"
+    },
+    {
+      "id": "S08",
+      "org": "서울아리수본부",
+      "name": "아리수 수질 확인(아리수 품질확인제: 가정 방문 무료 검사, 신청 120 또는 수도사업소)",
+      "url": "https://arisu.seoul.go.kr/home/sub?menukey=7330",
+      "type": "지자체 안내",
+      "trust": "high",
+      "accessed": "2026-12-30"
+    },
+    {
+      "id": "S09",
+      "org": "대한민국 정책브리핑",
+      "name": "우리집 수돗물 수질, 눈으로 직접 확인할 수 있다?(우리집 수돗물 안심확인제 절차·검사항목)",
+      "url": "https://korea.kr/multi/visualNewsView.do?newsId=148922743",
+      "type": "정책 안내",
+      "trust": "high",
+      "accessed": "2026-12-30"
+    },
+    {
+      "id": "S10",
+      "org": "인천광역시 상수도사업본부",
+      "name": "사이버민원센터 수질검사 신청 안내(수질검사 항목, 이취미 8항목: 냄새·맛·geosmin·2-MIB 등, 문의 120)",
+      "url": "https://minwon.waterworksh.incheon.kr/cvpl/guid/CCS01007.do",
+      "type": "지자체 안내",
+      "trust": "high",
+      "accessed": "2026-12-30"
+    },
+    {
+      "id": "S11",
+      "org": "KBS",
+      "name": "서울시, 수돗물 맛·건강까지 챙긴다(서울시 자체 가이드라인: 잔류염소 0.1~0.3 mg/L, 지오스민·2-MIB 8 ng/L, 철·구리 0.05 mg/L)",
+      "url": "https://news.kbs.co.kr/news/view.do?ncd=2253415",
+      "type": "언론보도",
+      "trust": "medium-high",
+      "accessed": "2026-12-30"
+    },
+    {
+      "id": "S12",
+      "org": "워터저널",
+      "name": "[진주시] 샤워기필터 변색 민원 속출에 원인 조사 나서(2023-07-13) - 필터 변색 원인은 철·망간 산화물, 망간은 기준 이하 극미량에서도 변색",
+      "url": "https://www.waterjournal.co.kr/news/articleView.html?idxno=68757",
+      "type": "언론보도(지자체 발표)",
+      "trust": "medium-high",
+      "accessed": "2026-12-30"
+    },
+    {
+      "id": "S13",
+      "org": "한국환경공학회지(KSEE)",
+      "name": "망간 수질 관리 관련 논문(doi:10.4491/KSEE.2023.45.11.459) - 망간 민원 최소화 관리농도 0.02 mg/L, 목표 0.015 mg/L, 관망 정비 후 망간 산화물 탈리",
+      "url": "https://jksee.or.kr/m/journal/view.php?doi=10.4491/KSEE.2023.45.11.459",
+      "type": "학술논문",
+      "trust": "high",
+      "accessed": "2026-12-30"
+    },
+    {
+      "id": "S14",
+      "org": "물사랑누리집(환경부·지자체)",
+      "name": "우리집 수돗물 안심확인제 신청·우리동네 수질정보",
+      "url": "http://ilovewater.or.kr/web",
+      "type": "정부 포털",
+      "trust": "high",
+      "accessed": "2026-12-30"
+    },
+    {
+      "id": "S15",
+      "org": "속초시 맑은물관리사업소",
+      "name": "우리집 수돗물 수질검사 신청 안내(1차 6항목: 탁도·잔류염소·pH·철·구리·아연, 2차 7항목)",
+      "url": "https://sokcho.go.kr/bo/water/inspection",
+      "type": "지자체 안내",
+      "trust": "high",
+      "accessed": "2026-12-30"
+    },
+    {
+      "id": "S16",
+      "org": "서울아리수본부",
+      "name": "아리수 수질검사 포스터(2024) - 아리수 품질확인제 5개 주요항목(탁도·잔류염소·pH·철·구리), 부적합 시 7개 항목 추가",
+      "url": "http://arisu.seoul.go.kr/static/templates/project/home/download/7340/2024/gwangjin_2024.pdf",
+      "type": "공식 안내문",
+      "trust": "high",
+      "accessed": "2026-12-30"
+    },
+    {
+      "id": "S17",
+      "org": "인포유(2차 정리)",
+      "name": "수돗물 염소 냄새, 마셔도 될까? 잔류염소 기준과 줄이는 법(기관별 받아두기·끓이기 안내 종합, CDC 클로라민 언급)",
+      "url": "https://inforyou.co.kr/tap-water-chlorine-smell-standard",
+      "type": "2차 정리(교차확인용)",
+      "trust": "medium",
+      "accessed": "2026-12-30"
+    }
+  ]
+}
