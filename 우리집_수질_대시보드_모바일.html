@@ -132,6 +132,16 @@
   .dash-head{margin-bottom:10px}
   .dash-head .where{font-size:12px; color:var(--sub)}
   .dash-head h2{margin:2px 0 0}
+
+  /* 다른 동네 대시보드 전환 탭 */
+  .dswitch{margin:0 0 12px}
+  .dswitch-lbl{font-size:12px; color:var(--sub); margin-bottom:6px}
+  .dswitch-row{display:flex; gap:8px}
+  .dtab{flex:1; border:1px solid #bcccdc; background:#fff; border-radius:12px; padding:9px 6px; font:inherit; font-size:13.5px; font-weight:700; color:var(--ink); cursor:pointer; line-height:1.3; text-align:center; min-height:46px}
+  .dtab:active{border-color:var(--accent)}
+  .dtab small{display:block; font-size:10.5px; font-weight:700; color:var(--blue); margin-top:1px}
+  .dtab.on{background:var(--accent); border-color:var(--accent); color:#fff}
+  .dtab.on small{color:#fff; opacity:.92}
   .verdict{border-radius:14px; padding:13px 14px; font-weight:700; font-size:14.5px; margin-bottom:12px; border:1px solid; line-height:1.5}
   .verdict.ok{background:var(--ok-bg); border-color:#a9c6e6; color:var(--ok)}
   .verdict.warn{background:var(--warn-bg); border-color:#f6c79c; color:var(--warn)}
@@ -577,7 +587,8 @@
   var state = {
     tab: 'citizen',      // citizen | admin
     step: 0,             // 0 문자, 1 주소/지역, 2 설문, 3 대시보드
-    district: null,
+    district: null,      // 현재 대시보드에서 보는 동네
+    myDistrict: null,    // 주소 선택·설문을 진행한 '내 동네'
     search: '',
     searchChecked: false,
     emptyDistrict: null,
@@ -832,19 +843,79 @@
     '</svg>';
   }
 
+  /* 다른 동네 보기: 설문하지 않은 동네는 측정값 기준 요약 진단을 보여 줍니다 */
+  var VIEWABLE_IDS = ['hanbit', 'saebom', 'malgeun'];
+
+  function measureDiagnosis(d, myName){
+    if (d.bad.length){
+      var syms = [];
+      [['맛', TASTE], ['냄새', SMELL], ['색깔', COLOR]].forEach(function(pair){
+        pair[1].forEach(function(o){
+          var hit = o.f.some(function(f){ return d.bad.indexOf(f) !== -1; });
+          if (hit) syms.push(pair[0] + ' ' + o.v);
+        });
+      });
+      var lines = ['기준 초과 항목: ' + d.bad.join('·')];
+      if (syms.length) lines.push('이 항목과 연결되는 증상: ' + uniq(syms).join(', '));
+      lines.push('설문은 ' + (myName || '내 동네') + ' 기준으로 진행되어 이 동네에는 설문 기반 원인 진단이 적용되지 않습니다. 측정값 기준 요약이에요.');
+      return { cls: '', title: '측정값 기준 — ' + d.bad.join('·') + ' 기준 초과', lines: lines };
+    }
+    return {
+      cls: 'muted',
+      title: '측정값 기준 — 기준 초과 없음',
+      lines: ['모든 항목이 기준 내예요(가상 판정).',
+        '설문은 ' + (myName || '내 동네') + ' 기준으로 진행되어 이 동네에는 설문 기반 원인 진단이 적용되지 않습니다.']
+    };
+  }
+
+  function currentDiagnosis(){
+    var d = DISTRICTS[state.district];
+    if (!d) return null;
+    if (d.id === state.myDistrict && state.diagnosis) return state.diagnosis;
+    var my = state.myDistrict ? DISTRICTS[state.myDistrict] : null;
+    return measureDiagnosis(d, my ? my.name : '');
+  }
+
+  function switchTabHtml(d){
+    var html = '<div class="dswitch" role="tablist" aria-label="다른 동네 대시보드 보기">' +
+      '<div class="dswitch-lbl">다른 동네도 확인해 보세요 (가상 자료)</div><div class="dswitch-row">';
+    VIEWABLE_IDS.forEach(function(id){
+      var dd = DISTRICTS[id];
+      if (!dd || dd.empty) return;
+      var on = (id === d.id);
+      html += '<button type="button" role="tab" aria-selected="' + on + '" class="dtab' + (on ? ' on' : '') + '" data-view="' + id + '">' +
+        esc(dd.name) + (id === state.myDistrict ? '<small>내 동네</small>' : '') + '</button>';
+    });
+    html += '</div></div>';
+    return html;
+  }
+
+  function switchDistrict(id){
+    var dd = DISTRICTS[id];
+    if (!dd || dd.empty || id === state.district) return;
+    state.district = id;
+    chatLog = [];
+    chatBusy = false;
+    render();
+    if (chatOpen) chatSeed();
+    window.scrollTo(0, 0);
+  }
+
   function renderStep3(){
     var d = DISTRICTS[state.district];
-    var dg = state.diagnosis || { cls: 'muted', title: '진단 없음', lines: ['설문 정보가 없습니다.'] };
+    var isMine = (d.id === state.myDistrict);
+    var dg = currentDiagnosis() || { cls: 'muted', title: '진단 없음', lines: ['설문 정보가 없습니다.'] };
     var exceed = d.bad.length;
     var score = Math.max(0, 5 - exceed);
     var starsHtml = '';
     for (var si = 1; si <= 5; si++) starsHtml += (si <= score ? '★' : '<span class="off">★</span>');
     var html = stepsHtml() +
       '<div class="dash-head">' +
-        '<div class="where">선택한 지역 · 가상 주소 "' + esc(d.name) + '"</div>' +
-        '<h2>' + esc(d.name) + ' 우리 동네 수질</h2>' +
+        '<div class="where">' + (isMine ? '내 동네' : '다른 동네') + ' · 가상 주소 "' + esc(d.name) + '"</div>' +
+        '<h2>' + esc(d.name) + (isMine ? ' 우리 동네 수질' : ' 동네 수질') + '</h2>' +
         '<div class="where">관할 ' + esc(d.plant.name) + ' · ' + esc(d.plant.dist) + '</div>' +
       '</div>' +
+      switchTabHtml(d) +
       '<div class="score-box" role="group" aria-label="종합점수 별 다섯 개 만점 중 ' + score + '개">' +
         '<div><div class="sl">종합점수</div><div class="stars" aria-hidden="true">' + starsHtml + '</div></div>' +
         '<div class="sv">' + score + ' / 5</div>' +
@@ -870,7 +941,7 @@
         '<div class="pv">' + esc(d.plant.name) + '</div>' +
         '<div class="pd">' + esc(d.plant.addr) + '<br>선택 지역 중심에서 ' + esc(d.plant.dist) + '<br><small>가상 위치 · 실제 지도 아님</small></div>' +
       '</div>' +
-      '<div class="stepnav"><button type="button" class="btn light sm" data-act="prev">← 이전</button></div>' +
+      (isMine ? '<div class="stepnav"><button type="button" class="btn light sm" data-act="prev">← 이전</button></div>' : '') +
       '<div class="dash-acts">' +
         '<button type="button" class="btn ghost" data-act="restart">← 다른 주소로 다시 하기</button>' +
         '<button type="button" class="btn primary" data-act="go-admin">K-water 담당자 화면 보기 →</button>' +
@@ -953,7 +1024,8 @@
   function render(){
     whoBtn.classList.toggle('on', state.tab === 'admin');
     whoBtn.textContent = state.tab === 'admin' ? '국민 화면으로' : 'K-water 화면';
-    var showFab = (state.tab === 'citizen' && state.step === 3);
+    // 챗봇(수질 도우미)은 첫 화면(문자)부터 대시보드까지 국민 화면 어디서나 사용 가능
+    var showFab = (state.tab === 'citizen');
     chatFab.hidden = !showFab || chatOpen;
     // 방울이는 문자(0)·지역 선택(1) 화면에서만 표시 — 설문·대시보드 화면에서는 숨김
     var showBottle = (state.tab === 'citizen' && (state.step === 0 || state.step === 1)) && !chatOpen;
@@ -975,6 +1047,7 @@
     state.tab = 'citizen';
     state.step = 0;
     state.district = null;
+    state.myDistrict = null;
     state.q1 = null;
     state.answers = { taste: [], smell: [], color: [], other: '' };
     state.surveyError = null;
@@ -998,6 +1071,7 @@
     }
     chatLog = [];
     state.district = id;
+    state.myDistrict = id;
     state.emptyDistrict = null;
     state.q1 = null;
     state.answers = { taste: [], smell: [], color: [], other: '' };
@@ -1129,6 +1203,7 @@
       var i3 = document.getElementById('addrInput'); if (i3) i3.focus();
       return;
     }
+    if (t.hasAttribute('data-view')){ switchDistrict(t.getAttribute('data-view')); return; }
     if (t.hasAttribute('data-pick')){ pickDistrict(t.getAttribute('data-pick')); return; }
     if (t.hasAttribute('data-q1')){
       var v = t.getAttribute('data-q1');
@@ -1223,8 +1298,24 @@
 
   function botReply(q){
     var d = DISTRICTS[state.district];
-    if (!d) return '먼저 지역을 선택해 주세요.';
-    var dg = state.diagnosis || { title: '진단 없음', lines: [] };
+    var t0 = q.replace(/\s+/g, '');
+    if (!d){
+      // 첫 화면 등 지역 선택 전: 일반 안내(서버 미연결 시 폴백)
+      if (hasWord(t0, ['설문다시', '다시설문', '처음부터', '다시하기'])){
+        return '알겠어요. 처음 화면(문자)으로 돌아갈게요. 「우리집 수질 확인하기」를 눌러 지역을 고르고 설문을 다시 진행해 주세요.';
+      }
+      if (hasWord(t0, ['안녕', '하이', 'hello', '반가'])){
+        return '안녕하세요! 우리집 수질 도우미예요. 수돗물 수질에 대해 궁금한 걸 물어보세요.\n주소로 지역을 고르고 설문을 마치면 우리 동네 수치도 함께 안내해 드려요.';
+      }
+      if (hasWord(t0, ['고마', '감사', 'thanks', 'thank'])){
+        return '도움이 되었다니 다행이에요. 궁금한 게 더 있으면 언제든 물어보세요.';
+      }
+      if (hasWord(t0, ['정수장', '어디', '위치', '우리동네', '우리지역'])){
+        return '아직 지역을 선택하지 않아서 우리 동네 정수장은 안내할 수 없어요.\n첫 화면의 「우리집 수질 확인하기」를 눌러 주소나 지도로 지역을 골라 주세요.';
+      }
+      return '아직 지역을 선택하지 않아서 우리 동네 수치에 대한 안내는 어려워요.\n첫 화면의 「우리집 수질 확인하기」를 눌러 지역을 고르면 우리 동네 수질을 확인할 수 있어요.';
+    }
+    var dg = currentDiagnosis() || { title: '진단 없음', lines: [] };
     var t = q.replace(/\s+/g, '');
     var badTxt = d.bad.length ? d.bad.join('·') : '없음';
 
@@ -1303,7 +1394,7 @@
 
   function chatRender(){
     var d = DISTRICTS[state.district];
-    chatWho.textContent = (d ? d.name + ' 자료 기준 · ' : '') + '가상 자료 · 시연용';
+    chatWho.textContent = (d ? d.name + ' 자료 기준 · ' : '수질 지식 기준 · ') + '가상 자료 · 시연용';
     chatMsgs.innerHTML = chatLog.map(function(m){
       var srcLine = '';
       if (m.who === 'bot' && m.sources && m.sources.length){
@@ -1323,12 +1414,28 @@
   function chatSeed(){
     var d = DISTRICTS[state.district];
     chatLog = [];
-    chatLog.push({
-      who: 'bot',
-      text: d.name + ' 대시보드를 보고 계시네요. 수질에 대해 궁금한 걸 물어보세요.\n' +
-        '· ' + d.verdict.text + '\n' +
-        '· 기준 초과 항목: ' + (d.bad.length ? d.bad.join('·') : '없음')
-    });
+    if (d && state.step === 3){
+      chatLog.push({
+        who: 'bot',
+        text: d.name + ' 대시보드를 보고 계시네요. 수질에 대해 궁금한 걸 물어보세요.\n' +
+          '· ' + d.verdict.text + '\n' +
+          '· 기준 초과 항목: ' + (d.bad.length ? d.bad.join('·') : '없음')
+      });
+    } else if (d){
+      chatLog.push({
+        who: 'bot',
+        text: '안녕하세요, 우리집 수질 도우미예요. 수돗물 수질에 대해 궁금한 걸 물어보세요.\n' +
+          '· ' + d.name + ' 자료를 기준으로 안내해 드려요.\n' +
+          '· 설문을 마치면 우리 동네 수치 대시보드도 보여드려요.'
+      });
+    } else {
+      chatLog.push({
+        who: 'bot',
+        text: '안녕하세요, 우리집 수질 도우미예요. 수돗물 수질이 궁금한 걸 물어보세요.\n' +
+          '· 기준·냄새·녹물·무료 수질검사 같은 일반 안내를 해드려요.\n' +
+          '· 주소로 지역을 고르고 설문을 마치면 우리 동네 수치도 함께 안내해 드려요.'
+      });
+    }
     chatRender();
   }
 
@@ -1337,8 +1444,13 @@
 
   function buildSystemPrompt(){
     var d = DISTRICTS[state.district];
-    if (!d) return '너는 “우리집 수질 도우미” 챗봇이다. 지역이 선택되지 않았으면 먼저 지역을 선택하라고 안내해라.';
-    var dg = state.diagnosis || {};
+    if (!d) return [
+      '너는 “우리집 수질 도우미” 챗봇이다. 아직 주소(지역)가 선택되지 않은 첫 화면에서 대화하고 있다.',
+      '수질 기준·원인·대처법·제도 같은 일반 안내는 서버가 덧붙이는 [참고 근거]로 답한다. 선택된 지역 데이터는 없다.',
+      '우리 동네 측정값·정수장·판정처럼 지역 정보가 필요한 질문에는 첫 화면의 「우리집 수질 확인하기」를 눌러 주소나 지도로 지역을 고르면 확인할 수 있다고 안내한다.',
+      '모든 수치는 시연용 가상 자료 기준이며 실제 수질 판정이 아니다.'
+    ].join('\n');
+    var dg = currentDiagnosis() || {};
     var items = d.items.map(function(it){
       return it.k + ' ' + it.v + (it.u ? ' ' + it.u : '') + ' (' + it.std + ', ' + it.note + ')';
     }).join('; ');
