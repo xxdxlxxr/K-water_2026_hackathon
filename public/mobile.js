@@ -317,7 +317,7 @@
 
   /* ---------------- 카카오맵: 정수장 위치 ----------------
      views/mobile.ejs 에서 카카오맵 JS SDK를 먼저 불러온다(키가 설정된 경우에만).
-     키가 없거나 SDK를 못 불러오면 지도 영역을 숨기고 안내 문구만 보여준다. 목록(.plant-grid)은 항상 그대로 사용 가능. */
+     키가 없거나 SDK를 못 불러오면 지도 영역 자체를 그리지 않고 목록(.plant-grid)만 보여준다. */
   let kmap = null;        // 현재 지도 인스턴스
   let kmapOverlay = null; // 선택한 정수장 말풍선(커스텀 오버레이)
 
@@ -344,18 +344,9 @@
   }
   function mountKakaoMap(){
     let el = document.getElementById('kakaoMap');
-    if (!el) return;
-    let msg = document.getElementById('kakaoMapMsg');
+    if (!el || !kakaoMapsReady()) return;
     kmap = null;
     kmapOverlay = null;
-    if (!kakaoMapsReady()){
-      el.hidden = true;
-      if (msg){
-        msg.hidden = false;
-        msg.textContent = '지도를 표시하려면 카카오맵 JavaScript 키가 필요해요. 아래 목록에서 정수장을 골라 주세요.';
-      }
-      return;
-    }
     window.kakao.maps.load(function(){
       // load 콜백이 오기 전에 화면이 바뀌었으면(다른 단계로 이동) 그리지 않는다
       let el2 = document.getElementById('kakaoMap');
@@ -392,7 +383,7 @@
     let total = Object.keys(DISTRICTS).length;
     let ex = PLANT_ROWS.slice(0, 2).map(function(p){ return p.name; }).join(', ');
     let html = stepsHtml() +
-      '<h2>주소로<br>우리 동네 정수장을 찾아보세요</h2>' +
+      '<h2 class="h2-one">주소로 우리 동네 정수장을 찾아보세요</h2>' +
       '<p><small>한국수자원공사가 운영하는 정수장 ' + total + '곳의 2025년 법정수질검사 결과입니다. 예: ' + esc(ex) + '</small></p>' +
       '<div class="addr-row">' +
         '<input id="addrInput" type="search" placeholder="예: 공주, 금산, 충청남도 부여군" value="' + esc(q) + '" autocomplete="off" enterkeyhint="search" aria-label="정수장 이름·주소 검색">' +
@@ -434,11 +425,14 @@
       }
     }
 
+    // 카카오맵 SDK(키)가 준비된 경우에만 지도 영역을 그린다. 준비되지 않으면 목록만 보여준다.
+    let hasKmap = kakaoMapsReady();
     html += '<div class="plant-picker" style="margin-top:10px">' +
-      '<div class="mockmap-top"><span>한국수자원공사 정수장 ' + total + '곳</span><span>지도를 눌러 선택</span></div>' +
-      '<div id="kakaoMap" class="kmap" role="region" aria-label="한국수자원공사 정수장 위치 지도"></div>' +
-      '<p id="kakaoMapMsg" class="kmap-msg" role="status" hidden></p>' +
-      '<div class="kmap-sub">목록에서 고르기</div>' +
+      '<div class="mockmap-top"><span>한국수자원공사 정수장 ' + total + '곳</span><span>' + (hasKmap ? '지도를 눌러 선택' : '눌러서 선택') + '</span></div>' +
+      (hasKmap
+        ? '<div id="kakaoMap" class="kmap" role="region" aria-label="한국수자원공사 정수장 위치 지도"></div>' +
+          '<div class="kmap-sub">목록에서 고르기</div>'
+        : '') +
       '<div class="plant-grid">' +
         Object.keys(DISTRICTS).map(function(id){
           let dd = DISTRICTS[id];
