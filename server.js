@@ -5,6 +5,7 @@
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const crypto = require('crypto');
 const express = require('express');
 const { loadPlants } = require('./lib/plants.js');
 
@@ -297,11 +298,116 @@ app.get('/plan', (req, res) => {
   res.sendFile(path.join(ROOT, '우리집_수질_대시보드_기획안.html'));
 });
 
-// K-water 담당자 화면(관리자 페이지) — admin/ 폴더의 단일 HTML 그대로 제공
+/* ---------------- 관리자 페이지(담당자 화면) — 승인된 담당자만 접속 ----------------
+   /admin 은 로그인 전에는 admin/login.html(시작 화면 + 로그인)만 보여 주고,
+   POST /api/admin/login 으로 아이디·비밀번호를 확인한 뒤에만 담당자 화면 HTML 을 내려준다.
+   로그인 상태는 HMAC 서명 쿠키(HttpOnly, 8시간)로 유지한다.
+   아이디·비밀번호는 환경변수 ADMIN_ID · ADMIN_PASSWORD 로 바꿀 수 있다. */
+const ADMIN_ID = process.env.ADMIN_ID || 'kwater';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'kwater2026';
+const ADMIN_COOKIE = 'mk_admin';
+const ADMIN_TTL_MS = 8 * 60 * 60 * 1000;
+const ADMIN_SECRET = process.env.ADMIN_SECRET || crypto.createHash('sha256').update('mulkil-admin|' + ADMIN_ID + '|' + ADMIN_PASSWORD).digest('hex');
 const ADMIN_FILE = path.join(ROOT, 'admin', '우리집_수질_담당자화면_PC.html');
+const ADMIN_LOGIN_FILE = path.join(ROOT, 'admin', 'login.html');
+const adminFails = new Map(); // IP별 연속 실패 { n, until } — 인메모리
+
+function adminSign(payload) {
+  const data = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', ADMIN_SECRET).update(data).digest('base64url');
+  return data + '.' + sig;
+}
+function adminVerify(token) {
+  if (!token || typeof token !== 'string') return null;
+  const i = token.indexOf('.');
+  if (i < 1) return null;
+  const data = token.slice(0, i);
+  const sig = Buffer.from(token.slice(i + 1));
+  const want = Buffer.from(crypto.createHmac('sha256', ADMIN_SECRET).update(data).digest('base64url'));
+  if (sig.length !== want.length || !crypto.timingSafeEqual(sig, want)) return null;
+  try {
+    const p = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
+    if (!p || p.u !== ADMIN_ID || typeof p.exp !== 'number' || Date.now() > p.exp) return null;
+    return p;
+  } catch (e) { return null; }
+}
+function adminCookies(req) {
+  const out = {};
+  String(req.headers.cookie || '').split(';').forEach(function (part) {
+    const k = part.indexOf('=');
+    if (k < 0) return;
+    try { out[part.slice(0, k).trim()] = decodeURIComponent(part.slice(k + 1).trim()); } catch (e) { /* ignore */ }
+  });
+  return out;
+}
+function adminSession(req) {
+  return adminVerify(adminCookies(req)[ADMIN_COOKIE]);
+}
+function adminCookieHeader(req, token, maxAgeMs) {
+  let c = ADMIN_COOKIE + '=' + encodeURIComponent(token) + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + Math.max(0, Math.floor(maxAgeMs / 1000));
+  if (req.secure || process.env.VERCEL) c += '; Secure';
+  return c;
+}
+function sameText(a, b) {
+  const x = Buffer.from(String(a)), y = Buffer.from(String(b));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
+// 앞으로 추가될 관리자 API 도 로그인 쿠키가 있어야만 통과한다 (/login, /session 제외)
+app.use('/api/admin', (req, res, next) => {
+  if (req.path === '/login' || req.path === '/session') return next();
+  if (!adminSession(req)) return res.status(401).json({ ok: false, error: '관리자 로그인이 필요합니다.' });
+  next();
+});
+
+app.post('/api/admin/login', express.json({ limit: '8kb' }), (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const b = (req.body && typeof req.body === 'object') ? req.body : {};
+  const id = String(b.id == null ? '' : b.id).trim().slice(0, 60);
+  const pw = String(b.password == null ? '' : b.password).slice(0, 200);
+  const ip = String((req.headers['x-forwarded-for'] || '').split(',')[0].trim() || (req.socket && req.socket.remoteAddress) || 'unknown');
+  const now = Date.now();
+  const rec = adminFails.get(ip) || { n: 0, until: 0 };
+  if (rec.until > now) {
+    const left = Math.ceil((rec.until - now) / 60000);
+    return res.status(429).json({ ok: false, error: '로그인 시도가 너무 많습니다. ' + left + '분 후 다시 시도해 주세요.' });
+  }
+  if (!sameText(id, ADMIN_ID) || !sameText(pw, ADMIN_PASSWORD)) {
+    rec.n = (rec.n || 0) + 1;
+    if (rec.n >= 5) { rec.until = now + 10 * 60 * 1000; rec.n = 0; }
+    adminFails.set(ip, rec);
+    if (adminFails.size > 500) adminFails.clear();
+    return res.status(401).json({ ok: false, error: '아이디 또는 비밀번호가 올바르지 않습니다.' });
+  }
+  adminFails.delete(ip);
+  const token = adminSign({ u: ADMIN_ID, exp: now + ADMIN_TTL_MS });
+  res.setHeader('Set-Cookie', adminCookieHeader(req, token, ADMIN_TTL_MS));
+  return res.json({ ok: true, id: ADMIN_ID });
+});
+
+app.post('/api/admin/logout', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.setHeader('Set-Cookie', adminCookieHeader(req, '', 0));
+  res.json({ ok: true });
+});
+
+app.get('/api/admin/session', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const s = adminSession(req);
+  res.json({ authed: !!s, id: s ? s.u : null });
+});
+
+// K-water 담당자 화면 — 로그인 전에는 시작 화면(로그인) 페이지만, 로그인 후에만 담당자 화면 제공
 app.get(['/admin', '/admin/'], (req, res) => {
-  res.set('Cache-Control', 'no-cache');
-  res.sendFile(ADMIN_FILE);
+  res.set('Cache-Control', 'no-store');
+  res.set('X-Robots-Tag', 'noindex, nofollow');
+  if (!adminSession(req)) return res.sendFile(ADMIN_LOGIN_FILE);
+  return res.sendFile(ADMIN_FILE);
+});
+app.get('/admin/login', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (adminSession(req)) return res.redirect(302, '/admin');
+  return res.sendFile(ADMIN_LOGIN_FILE);
 });
 
 // 정적 파일: /public (CSS·브라우저 JS) + 루트의 나머지 자료(이미지·문서·기존 HTML)
