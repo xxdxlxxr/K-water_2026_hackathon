@@ -1526,6 +1526,8 @@
     if (!cmpSel.length){ cmpShowError('민원 유형을 하나 이상 골라 주세요.', cmpTypes.querySelector('.cmp-type')); return; }
     if (addr.length < 2){ cmpShowError('발생 주소를 입력해 주세요.', cmpAddr); return; }
     if (content.length < 10){ cmpShowError('민원 내용을 10자 이상 입력해 주세요.', cmpContent); return; }
+    let name = cmpName.value.trim();
+    if (!name){ cmpShowError('성명을 입력해 주세요.', cmpName); return; }
     let contact = cmpContact.value.trim();
     if (!contact){ cmpShowError('연락처를 입력해 주세요.', cmpContact); return; }
     let cdig = contact.replace(/[^0-9]/g, '');
@@ -1535,7 +1537,7 @@
     let d = DISTRICTS[state.district];
     let payload = {
       types: cmpSel.slice(), type: cmpSel.join(', '), address: addr, content: content,
-      name: cmpName.value.trim(), contact: contact, agree: true,
+      name: name, contact: contact, agree: true,
       plantId: d ? d.id : '', plant: d ? d.name : '', plantAddr: d ? (d.plant.addr || '') : '',
       verdict: d ? d.verdict.text : '', bad: d ? d.bad : [], date: d ? (d.plant.date || '') : '',
       survey: { q1: state.q1 || '', taste: state.answers.taste || [], smell: state.answers.smell || [], color: state.answers.color || [], other: state.answers.other || '' }
