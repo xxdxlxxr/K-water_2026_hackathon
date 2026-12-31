@@ -4,6 +4,7 @@ tests
 scripts
 node_modules
 data/complaints.json
+data/surveys.json
 kakao.key
 *.md
 *.xlsx

@@ -1050,11 +1050,30 @@
     window.scrollTo(0, 0);
   }
 
+  /* 설문 응답을 서버(/api/surveys)로 보내 담당자 화면의 응답·불만 집계에 반영한다.
+     서버에 못 보내도 화면 진행은 그대로 막지 않는다. */
+  function sendSurveyResult(d){
+    if (!d || typeof window.fetch !== 'function') return;
+    let payload = {
+      plantId: d.id, plant: d.name, plantAddr: (d.plant && d.plant.addr) || '',
+      verdict: d.verdict ? d.verdict.text : '', bad: d.bad || [], date: (d.plant && d.plant.date) || '',
+      survey: svSnapshot()
+    };
+    try {
+      state.surveySent = null;
+      window.fetch('/api/surveys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+        .then(function(r){ return r.json().catch(function(){ return {}; }); })
+        .then(function(j){ if (j && j.ok) state.surveySent = { id: j.id, at: j.at }; })
+        .catch(function(){ /* 오프라인 등 전송 실패는 무시 */ });
+    } catch (e) { /* ignore */ }
+  }
+
   function finishSurvey(){
     let d = DISTRICTS[state.district];
     state.diagnosis = diagnose(d, state.sv);
     state.surveyError = null;
     saveSurvey();
+    sendSurveyResult(d);
     state.step = 3;
     render();
     window.scrollTo(0, 0);
