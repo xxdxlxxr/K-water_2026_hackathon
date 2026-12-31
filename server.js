@@ -17,6 +17,15 @@ app.disable('x-powered-by');
 app.set('views', path.join(ROOT, 'views'));
 app.set('view engine', 'ejs');
 
+// 모든 응답에 기본 보안 헤더 (MIME 스니핑·다른 사이트의 프레임 삽입·불필요한 권한 요청 차단)
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()');
+  next();
+});
+
 /* ---------------- SEIAX LLM 프록시 (/api/chat) ---------------- */
 const SEIAX_URL = 'https://seiax.xyz/v1/chat/completions';
 const SEIAX_MODEL = process.env.SEIAX_MODEL || 'seiax-agent-v2';
@@ -218,6 +227,7 @@ const IS_SERVERLESS = !!process.env.VERCEL;
 const DATA_DIR = IS_SERVERLESS ? path.join(os.tmpdir(), 'mulkil-data') : path.join(ROOT, 'data');
 const SURVEY_FILE = path.join(DATA_DIR, 'surveys.json');
 const COMPLAINT_FILE = path.join(DATA_DIR, 'complaints.json');
+const CASES_FILE = path.join(DATA_DIR, 'cases.json');   // 담당자 화면의 조치 진행 상태(단계·이력·이관)
 
 let blobSdk = null;
 if (IS_SERVERLESS && process.env.BLOB_READ_WRITE_TOKEN) {
@@ -236,7 +246,27 @@ function writeJsonFile(file, arr) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(arr, null, 2), 'utf8');
 }
-function emptyFeed() { return { surveys: [], complaints: [] }; }
+function readJsonObjFile(file) {
+  try {
+    const o = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+  } catch (e) { return {}; }
+}
+function writeJsonObjFile(file, obj) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(obj || {}, null, 2), 'utf8');
+}
+function emptyFeed() { return { surveys: [], complaints: [], cases: {} }; }
+/* feed.cases: 조치 건 id('sv-…' · 'cm-…') → 저장된 진행 상태 */
+function normCases(v) {
+  const out = {};
+  if (v && typeof v === 'object' && !Array.isArray(v)) {
+    Object.keys(v).forEach(function (k) {
+      if (/^(sv|cm)-[A-Za-z0-9_-]{1,60}$/.test(k) && v[k] && typeof v[k] === 'object') out[k] = v[k];
+    });
+  }
+  return out;
+}
 
 /* Blob에서 feed.json 읽기 → { feed, etag } 또는 null(아직 없음) */
 async function readFeedBlob() {
@@ -248,7 +278,8 @@ async function readFeedBlob() {
     const j = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
     const feed = {
       surveys: Array.isArray(j.surveys) ? j.surveys : [],
-      complaints: Array.isArray(j.complaints) ? j.complaints : []
+      complaints: Array.isArray(j.complaints) ? j.complaints : [],
+      cases: normCases(j.cases)
     };
     return { feed: feed, etag: (g.blob && g.blob.etag) ? g.blob.etag : null };
   } catch (e) {
@@ -262,7 +293,7 @@ async function loadFeed() {
     const cur = await readFeedBlob();
     return cur ? cur.feed : emptyFeed();
   }
-  return { surveys: readJsonFile(SURVEY_FILE), complaints: readJsonFile(COMPLAINT_FILE) };
+  return { surveys: readJsonFile(SURVEY_FILE), complaints: readJsonFile(COMPLAINT_FILE), cases: normCases(readJsonObjFile(CASES_FILE)) };
 }
 
 /* feed를 읽어 mutate(feed)로 고친 뒤 저장하고, mutate의 반환값을 돌려준다.
@@ -274,6 +305,7 @@ async function saveFeed(mutate) {
     const result = await mutate(feed);
     writeJsonFile(SURVEY_FILE, feed.surveys);
     writeJsonFile(COMPLAINT_FILE, feed.complaints);
+    writeJsonObjFile(CASES_FILE, feed.cases);
     return result;
   }
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -321,15 +353,21 @@ app.post('/api/complaints', express.json({ limit: '64kb' }), async (req, res) =>
   const cdig = contact.replace(/[^0-9]/g, '');
   if (cdig.length < 9 || cdig.length > 11 || cdig.charAt(0) !== '0') return res.status(400).json({ ok: false, error: '연락처는 전화번호를 정확히 입력해 주세요. (예: 010-1234-5678)' });
   if (b.agree !== true) return res.status(400).json({ ok: false, error: '개인정보 수집·이용 동의가 필요합니다.' });
+  /* 같은 접수 요청이 두 번 도착해도(응답 유실 후 재시도 등) 한 건으로만 저장되게 하는 요청 식별자 */
+  const clientId = cut(b.clientId, 60).replace(/[^A-Za-z0-9_-]/g, '');
   try {
     const now = new Date();
     const pad = n => String(n).padStart(2, '0');
     const ymd = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate());
     const receivedAt = now.toISOString();
-    const receivedAtText = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
     const sv = (b.survey && typeof b.survey === 'object') ? b.survey : {};
     const ev = (sv.etc && typeof sv.etc === 'object') ? sv.etc : {};
     const row = await saveFeed(function(feed){
+      if (clientId) {
+        for (let i = 0; i < feed.complaints.length; i++) {
+          if (feed.complaints[i] && feed.complaints[i].clientId === clientId) return feed.complaints[i];
+        }
+      }
       const seq = feed.complaints.filter(c => String(c.id || '').indexOf('WQ-' + ymd + '-') === 0).length + 1;
       const id = 'WQ-' + ymd + '-' + String(seq).padStart(3, '0');
       const row = {
@@ -343,9 +381,13 @@ app.post('/api/complaints', express.json({ limit: '64kb' }), async (req, res) =>
           etc: { 2: cut(ev[2], 500), 4: cut(ev[4], 500), 8: cut(ev[8], 500), 9: cut(ev[9], 500), 10: cut(ev[10], 500) }
         }
       };
+      if (clientId) row.clientId = clientId;
       feed.complaints.push(row);
       return row;
     });
+    const rdt = new Date(row.receivedAt || receivedAt);
+    const receivedAtText = rdt.getFullYear() + '-' + pad(rdt.getMonth() + 1) + '-' + pad(rdt.getDate()) + ' ' + pad(rdt.getHours()) + ':' + pad(rdt.getMinutes());
+    if (Array.isArray(row.types)){ types.length = 0; row.types.forEach(t => types.push(t)); }   // 이미 접수된 건이면 그 건의 유형을 그대로 돌려준다
     return res.status(201).json({ ok: true, id: row.id, receivedAt: row.receivedAt, receivedAtText, types });
   } catch (e) {
     return res.status(500).json({ ok: false, error: '접수 내용을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.' });
@@ -384,11 +426,18 @@ app.post('/api/surveys', express.json({ limit: '64kb' }), async (req, res) => {
   const color = q4.indexOf(SURVEY_Q4.color) !== -1;
   const hadTrouble = q4.some(x => x !== SURVEY_Q4_NONE);
   const dissat = survey.q1 === SURVEY_Q1.no || SURVEY_DISSAT_Q6.indexOf(survey.q6) !== -1 || hadTrouble;
+  /* 모바일이 만든 요청 식별자: 응답을 못 받아 다시 보내도 같은 설문이 두 번 저장되지 않는다 */
+  const clientId = cut(b.clientId, 60).replace(/[^A-Za-z0-9_-]/g, '');
   try {
     const now = new Date();
     const pad = n => String(n).padStart(2, '0');
     const ymd = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate());
     const row = await saveFeed(function(feed){
+      if (clientId) {
+        for (let i = 0; i < feed.surveys.length; i++) {
+          if (feed.surveys[i] && feed.surveys[i].clientId === clientId) return feed.surveys[i];
+        }
+      }
       const seq = feed.surveys.filter(s => String(s.id || '').indexOf('SV-' + ymd + '-') === 0).length + 1;
       const id = 'SV-' + ymd + '-' + String(seq).padStart(3, '0');
       const row = {
@@ -397,6 +446,7 @@ app.post('/api/surveys', express.json({ limit: '64kb' }), async (req, res) => {
         verdict: cut(b.verdict, 120), bad: cutList(b.bad, 20, 30), date: cut(b.date, 20),
         dissat, taste, smell, color, survey
       };
+      if (clientId) row.clientId = clientId;
       feed.surveys.push(row);
       return row;
     });
@@ -535,9 +585,72 @@ app.get('/api/admin/feed', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   try {
     const feed = await loadFeed();
-    res.json({ ok: true, surveys: feed.surveys, complaints: feed.complaints });
+    res.json({ ok: true, surveys: feed.surveys, complaints: feed.complaints, cases: feed.cases || {} });
   } catch (e) {
     res.status(500).json({ ok: false, error: '연동 데이터를 불러오지 못했어요.' });
+  }
+});
+
+/* 담당자 화면의 조치 진행 상태 저장: 처리 단계(stage)·처리일(doneAt)·이력(history)·이관(transfer).
+   모바일에서 접수된 조치 건(sv-설문id · cm-민원id)에 대해서만 저장한다.
+   → 담당자 화면을 새로고침하거나 다른 브라우저로 열어도 진행 중인 조치가 그대로 이어진다. */
+const CASE_STAGE_MAX = 4;   // 접수(0) ~ 완료(4)
+const TRANSFER_STATUSES = ['요청', '접수됨', '조치 중', '반려', '회신'];
+function isoOrNull(v) {
+  if (!v) return null;
+  const t = new Date(v);
+  return isNaN(t.getTime()) ? null : t.toISOString();
+}
+function cleanCaseState(s) {
+  if (!s || typeof s !== 'object') return null;
+  const stage = Math.max(0, Math.min(CASE_STAGE_MAX, parseInt(s.stage, 10) || 0));
+  const history = (Array.isArray(s.history) ? s.history.slice(-200) : []).map(function (h) {
+    if (!h || typeof h !== 'object') return null;
+    const item = { at: isoOrNull(h.at) || new Date().toISOString(), stage: cut(h.stage, 20), text: cut(h.text, 1000) };
+    if (h.from) item.from = cut(h.from, 120);
+    if (h.to) item.to = cut(h.to, 120);
+    return item;
+  }).filter(Boolean);
+  let transfer = null;
+  if (s.transfer && typeof s.transfer === 'object') {
+    const st = cut(s.transfer.status, 20);
+    if (TRANSFER_STATUSES.indexOf(st) !== -1) {
+      transfer = {
+        status: st, target: cut(s.transfer.target, 20), reason: cut(s.transfer.reason, 200),
+        content: cut(s.transfer.content, 2000), materials: cutList(s.transfer.materials, 12, 60),
+        at: isoOrNull(s.transfer.at), acceptedAt: isoOrNull(s.transfer.acceptedAt),
+        workingAt: isoOrNull(s.transfer.workingAt), rejectAt: isoOrNull(s.transfer.rejectAt),
+        rejectReason: cut(s.transfer.rejectReason, 500), replyAt: isoOrNull(s.transfer.replyAt),
+        reply: cut(s.transfer.reply, 2000)
+      };
+    }
+  }
+  return { stage: stage, doneAt: isoOrNull(s.doneAt), history: history, transfer: transfer, updatedAt: new Date().toISOString() };
+}
+
+app.post('/api/admin/cases', express.json({ limit: '256kb' }), async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const b = (req.body && typeof req.body === 'object') ? req.body : {};
+    const raw = (b.cases && typeof b.cases === 'object' && !Array.isArray(b.cases)) ? b.cases : {};
+    const ids = Object.keys(raw).slice(0, 50);
+    const applied = await saveFeed(function (feed) {
+      const valid = {};
+      feed.surveys.forEach(function (s) { if (s && s.id) valid['sv-' + s.id] = true; });
+      feed.complaints.forEach(function (c) { if (c && c.id) valid['cm-' + c.id] = true; });
+      const out = [];
+      ids.forEach(function (id) {
+        if (!valid[id]) return;
+        const st = cleanCaseState(raw[id]);
+        if (!st) return;
+        feed.cases[id] = st;
+        out.push(id);
+      });
+      return out;
+    });
+    return res.json({ ok: true, ids: applied });
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: '조치 내용을 저장하지 못했습니다.' });
   }
 });
 
@@ -554,14 +667,21 @@ app.get('/admin/login', (req, res) => {
   return res.sendFile(ADMIN_LOGIN_FILE);
 });
 
-// 정적 파일: /public (CSS·브라우저 JS) + 루트의 나머지 자료(이미지·문서·기존 HTML)
+// 정적 파일: /public 자산(이미지·CSS·브라우저 JS)만 공개한다.
+// 예전에는 프로젝트 루트 전체를 공개해서 /server.js(관리자 기본 비밀번호·환경변수 이름·키 파일 경로),
+// /package.json, /lib·/rag·/views 소스, /admin/담당자화면.html(로그인 없이 원본 HTML)까지 내려갔다.
+// 화면은 각각 라우트(/ · /mobile · /plan · /admin)로만 제공한다.
 const staticOpts = {
   index: false,
   etag: false,
   setHeaders: (res) => res.setHeader('Cache-Control', 'no-store, max-age=0')
 };
 app.use('/public', express.static(path.join(ROOT, 'public'), staticOpts));
-app.use(express.static(ROOT, staticOpts));
+app.get('/admin/login.html', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (adminSession(req)) return res.redirect(302, '/admin');
+  return res.sendFile(ADMIN_LOGIN_FILE);
+});
 
 /* ---------------- 404 · 오류 처리 ---------------- */
 app.use((req, res) => {

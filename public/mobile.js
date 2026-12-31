@@ -292,6 +292,66 @@
   function clearSavedSurvey(){
     try { if (window.localStorage) window.localStorage.removeItem(SURVEY_KEY); } catch (e) { /* ignore */ }
   }
+
+  /* ---------------- 설문 응답 전송 대기열 ----------------
+     설문 제출 시 응답을 바로 서버로 보내고, 네트워크 오류·응답 유실로 실패하면
+     브라우저에 남겨 두었다가 다시 연결되었을 때(온라인·다음 방문·15초 간격) 자동으로 다시 보낸다.
+     요청마다 clientId를 붙여 서버가 같은 응답을 두 번 저장하지 않도록 한다. */
+  let SURVEY_QUEUE_KEY = 'woorijip_survey_queue_v1';
+  let svQueueMem = null;
+  let svQueueBusy = false;
+  let svQueueTimer = 0;
+  function newClientId(){
+    try { if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID().replace(/-/g, ''); } catch (e) { /* ignore */ }
+    return 'c' + Date.now().toString(36) + Math.random().toString(36).replace(/[^a-z0-9]/g, '').slice(0, 12);
+  }
+  function loadSurveyQueue(){
+    if (svQueueMem) return svQueueMem;
+    let a = [];
+    try {
+      let raw = window.localStorage && window.localStorage.getItem(SURVEY_QUEUE_KEY);
+      let p = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(p)) a = p.filter(function(x){ return x && x.clientId && x.payload; });
+    } catch (e) { a = []; }
+    svQueueMem = a;
+    return svQueueMem;
+  }
+  function saveSurveyQueue(){
+    try {
+      if (!window.localStorage) return;
+      if (svQueueMem && svQueueMem.length) window.localStorage.setItem(SURVEY_QUEUE_KEY, JSON.stringify(svQueueMem));
+      else window.localStorage.removeItem(SURVEY_QUEUE_KEY);
+    } catch (e) { /* 저장 불가 환경은 메모리 대기열로만 재시도 */ }
+  }
+  function flushSurveyQueue(){
+    if (svQueueBusy || typeof window.fetch !== 'function') return;
+    let q = loadSurveyQueue();
+    if (!q.length) return;
+    svQueueBusy = true;
+    let item = q[0];
+    let finish = function(ok){
+      svQueueBusy = false;
+      if (ok){
+        svQueueMem = loadSurveyQueue().filter(function(x){ return x.clientId !== item.clientId; });
+        saveSurveyQueue();
+        if (svQueueMem.length){ setTimeout(flushSurveyQueue, 400); }
+        else announce('설문 응답이 저장되었습니다.');
+      } else if (!svQueueTimer){
+        svQueueTimer = setTimeout(function(){ svQueueTimer = 0; flushSurveyQueue(); }, 15000);
+      }
+    };
+    try {
+      window.fetch('/api/surveys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item.payload) })
+        .then(function(r){
+          return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok && j && j.ok === true, j: j }; });
+        })
+        .then(function(res){
+          if (res.ok && res.j) state.surveySent = { id: res.j.id, at: res.j.at };
+          finish(res.ok);
+        })
+        .catch(function(){ finish(false); });
+    } catch (e) { finish(false); }
+  }
   function resumeSurvey(){
     let s = loadSavedSurvey();
     if (!s){ render(); return; }
@@ -1062,20 +1122,24 @@
   }
 
   /* 설문 응답을 서버(/api/surveys)로 보내 담당자 화면의 응답·불만 집계에 반영한다.
-     서버에 못 보내도 화면 진행은 그대로 막지 않는다. */
+     서버에 못 보내도 화면 진행은 그대로 막지 않고, 대기열에 남겨 두었다가 자동으로 다시 보낸다. */
   function sendSurveyResult(d){
     if (!d || typeof window.fetch !== 'function') return;
+    let clientId = newClientId();
     let payload = {
+      clientId: clientId,
       plantId: d.id, plant: d.name, plantAddr: (d.plant && d.plant.addr) || '',
       verdict: d.verdict ? d.verdict.text : '', bad: d.bad || [], date: (d.plant && d.plant.date) || '',
       survey: svSnapshot()
     };
     try {
       state.surveySent = null;
-      window.fetch('/api/surveys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-        .then(function(r){ return r.json().catch(function(){ return {}; }); })
-        .then(function(j){ if (j && j.ok) state.surveySent = { id: j.id, at: j.at }; })
-        .catch(function(){ /* 오프라인 등 전송 실패는 무시 */ });
+      let q = loadSurveyQueue();
+      if (q.length >= 20) q = q.slice(-19);
+      q.push({ clientId: clientId, payload: payload, at: Date.now() });
+      svQueueMem = q;
+      saveSurveyQueue();
+      flushSurveyQueue();
     } catch (e) { /* ignore */ }
   }
 
@@ -1636,6 +1700,7 @@
   let cmpDoneNote = document.getElementById('cmpDoneNote');
   let cmpDoneClose = document.getElementById('cmpDoneClose');
   let cmpOpen = false, cmpBusy = false, cmpSel = [], cmpSent = false, cmpLastFocus = null;
+  let cmpClientId = '';   // 민원 1건당 하나 — 응답 유실 후 다시 눌러도 접수번호가 두 번 생기지 않게 한다
 
   // 설문(문항 1·4·6·7) 요약 — 민원 접수 창의 '함께 접수되는 정보'에 표시
   function cmpSurveyText(){
@@ -1689,6 +1754,7 @@
     cmpError.hidden = true;
     cmpError.textContent = '';
     cmpSent = false;
+    cmpClientId = '';
   }
   function openComplaint(){
     if (cmpOpen) return;
@@ -1696,6 +1762,7 @@
     cmpOpen = true;
     cmpSent = false;
     cmpBusy = false;
+    if (!cmpClientId) cmpClientId = newClientId();
     cmpError.hidden = true;
     cmpError.textContent = '';
     cmpForm.hidden = false;
@@ -1748,6 +1815,7 @@
     cmpError.hidden = true;
     let d = DISTRICTS[state.district];
     let payload = {
+      clientId: cmpClientId,
       types: cmpSel.slice(), type: cmpSel.join(', '), address: addr, content: content,
       name: name, contact: contact, agree: true,
       plantId: d ? d.id : '', plant: d ? d.name : '', plantAddr: d ? (d.plant.addr || '') : '',
@@ -1777,6 +1845,7 @@
   }
   function showComplaintDone(j){
     cmpSent = true;
+    cmpClientId = '';   // 다음 민원은 새 접수번호로
     cmpForm.hidden = true;
     cmpDone.hidden = false;
     let d = DISTRICTS[state.district];
@@ -1966,4 +2035,7 @@
   }
 
   render();
+  /* 이전에 전송하지 못한 설문 응답이 있으면 다시 보낸다 (온라인으로 바뀔 때도) */
+  flushSurveyQueue();
+  window.addEventListener('online', function(){ flushSurveyQueue(); });
 })();
