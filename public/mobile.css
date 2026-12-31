@@ -250,7 +250,14 @@
   .dfac-r{display:flex; align-items:center; gap:6px; flex:0 0 auto}
   .dfac-v{font-size:13px; font-weight:700; color:var(--ink); white-space:nowrap}
   .dfac.bad .dfac-v{color:var(--val-bad)}
-  .diag-notes{margin-top:10px; padding-top:10px; border-top:1px solid var(--line)}
+  /* 진단 해설 토글 — 요약 문장·각주는 접어 두고, 누르면 펼쳐진다 */
+  .diag-more{margin-top:10px; border-top:1px solid var(--line)}
+  .diag-more > summary{display:inline-flex; align-items:center; gap:4px; list-style:none; cursor:pointer; margin:10px 0 0; font-size:12.5px; font-weight:700; color:var(--blue-dark); background:var(--blue-soft); border-radius:99px; padding:6px 12px; min-height:36px; line-height:1.3}
+  .diag-more > summary::-webkit-details-marker{display:none}
+  .diag-more > summary::after{content:'▾'; font-size:10px; transition:transform .15s}
+  .diag-more[open] > summary::after{transform:rotate(180deg)}
+  .diag-more > summary:focus-visible{outline:3px solid var(--blue-dark); outline-offset:2px}
+  .diag-more .diag-notes{margin-top:8px; padding-top:0; border-top:none}
   .diag-notes p{margin:0 0 4px; font-size:13px; color:var(--sub); line-height:1.6}
   .diag-notes p:last-child{margin-bottom:0}
   .diag-foot{margin-top:6px; font-size:12px; color:var(--muted); line-height:1.5}

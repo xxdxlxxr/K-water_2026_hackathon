@@ -607,12 +607,18 @@
         '</div>';
     }
 
+    // 요약 문장·각주는 '진단 해설 보기' 토글 안에 넣어 카드를 한눈에 보이게 한다
     if (dg.lines && dg.lines.length){
-      html += '<div class="diag-notes">' +
-        dg.lines.map(function(l){ return '<p>' + esc(l) + '</p>'; }).join('') +
-      '</div>';
+      html += '<details class="diag-more">' +
+        '<summary>진단 해설 보기</summary>' +
+        '<div class="diag-notes">' +
+          dg.lines.map(function(l){ return '<p>' + esc(l) + '</p>'; }).join('') +
+        '</div>' +
+        (dg.foot ? '<div class="diag-foot">' + esc(dg.foot) + '</div>' : '') +
+      '</details>';
+    } else if (dg.foot){
+      html += '<div class="diag-foot">' + esc(dg.foot) + '</div>';
     }
-    if (dg.foot) html += '<div class="diag-foot">' + esc(dg.foot) + '</div>';
     html += '</div>';
     return html;
   }
