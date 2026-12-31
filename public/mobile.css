@@ -126,24 +126,30 @@
   .empty-box.plain{background:var(--soft); color:var(--sub); box-shadow:none}
   .empty-box .acts{display:flex; gap:6px; flex-wrap:wrap; margin-top:10px}
 
-  /* ---------- 설문 ---------- */
-  .qcard{background:#fff; border:none; border-radius:20px; padding:20px; margin-bottom:12px; box-shadow:var(--shadow)}
-  .qno{font-size:12.5px; color:var(--blue-dark); font-weight:700; margin-bottom:4px}
-  .qtext{font-size:19px; font-weight:800; margin-bottom:16px; line-height:1.4; letter-spacing:-.02em}
-  .yn{display:flex; gap:10px}
-  .yn button{flex:1; min-height:56px; padding:12px; border-radius:16px; border:none; background:var(--soft); font:inherit; font-size:17px; font-weight:700; cursor:pointer; color:var(--ink)}
-  .yn button:active{background:var(--blue-soft)}
-  .yn button.sel{border:none; background:var(--blue); color:#fff}
-
-  .detail-block{border-top:1px solid var(--line); margin-top:18px; padding-top:16px}
-  .detail-row{margin-bottom:18px}
-  .detail-row .lbl{font-size:15px; font-weight:700; margin-bottom:10px}
-  .detail-row .lbl small{font-weight:400; margin-left:4px; color:var(--sub)}
+  /* ---------- 설문 (9문항 · 모두 필수) ---------- */
+  .sv-intro{background:var(--blue-soft); border-radius:16px; padding:12px 14px; margin:0 0 12px; display:flex; flex-direction:column; gap:2px}
+  .sv-intro b{font-size:14.5px; font-weight:800; color:var(--blue-dark); letter-spacing:-.01em}
+  .sv-intro span{font-size:12.5px; color:var(--sub); line-height:1.5}
+  .qcard{background:#fff; border:none; border-radius:20px; padding:18px 18px 16px; margin-bottom:12px; box-shadow:var(--shadow)}
+  .qhead{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px}
+  .qno{font-size:12.5px; color:var(--blue-dark); font-weight:700; margin:0}
+  .qtype{font-size:12px; font-weight:700; color:var(--sub); background:var(--soft); border-radius:99px; padding:3px 9px; line-height:1.4}
+  .qtext{font-size:17px; font-weight:800; margin:0 0 12px; line-height:1.45; letter-spacing:-.02em; word-break:keep-all}
+  .qnote{font-size:13px; color:var(--sub); margin:-4px 0 10px; line-height:1.5}
+  .qlock{margin:0 0 10px; padding:9px 12px; border-radius:12px; background:var(--blue-soft); color:var(--blue-dark); font-size:13px; font-weight:600; line-height:1.5}
+  .qlock[hidden]{display:none}
   .chips{display:flex; gap:8px; flex-wrap:wrap}
-  .chip{border:none; background:var(--soft); border-radius:14px; padding:10px 16px; font:inherit; font-size:14.5px; font-weight:600; cursor:pointer; color:var(--ink); min-height:44px}
+  .chip{border:none; background:var(--soft); border-radius:14px; padding:10px 16px; font:inherit; font-size:14.5px; font-weight:600; cursor:pointer; color:var(--ink); min-height:44px; text-align:left; line-height:1.4}
   .chip:active{background:var(--blue-soft)}
   .chip.sel{background:var(--blue); color:#fff; font-weight:700}
-  .hint-err{color:var(--danger); font-size:13px; font-weight:600; margin-top:6px; line-height:1.55}
+  .chip[disabled]{opacity:.55; cursor:default}
+  .sv-etc{margin-top:12px}
+  .sv-etc[hidden]{display:none}
+  .q-errmsg{margin-top:10px; color:var(--danger); font-size:13px; font-weight:600; line-height:1.55}
+  .q-errmsg[hidden]{display:none}
+  .svcard.invalid{box-shadow:0 0 0 2px var(--danger)}
+  .sv-err{background:var(--danger-bg); color:var(--danger); border-radius:12px; padding:10px 12px; font-size:13px; font-weight:600; line-height:1.5; margin-bottom:12px}
+  .sv-err[hidden]{display:none}
   .q-submit{margin-top:6px; display:flex; flex-direction:column; gap:8px}
 
   /* ---------- 대시보드 (세로 길이를 줄인 컴팩트 레이아웃) ---------- */
@@ -320,21 +326,10 @@
   .center{text-align:center}
   .mt8{margin-top:8px}
   .mt12{margin-top:12px}
-  /* 설문 안내 문구: 어절(띄어쓰기) 단위로만 줄바꿈되도록 */
-  .two-line{display:block; word-break:keep-all}
   .stepnav{display:flex; justify-content:flex-start; margin:16px 0 4px}
   .stepnav .btn{width:auto}
 
-  /* 설문 문항 수 배지 */
-  .qcard{position:relative}
-  .qcount{
-    position:absolute; top:18px; right:18px;
-    font-size:12px; font-weight:700; color:var(--blue-dark);
-    background:var(--blue-soft); border:none;
-    padding:4px 10px; border-radius:99px; line-height:1.4;
-  }
-
-  .other-label{font-size:15px; font-weight:700; margin:2px 0 8px}
+  .other-label{font-size:14.5px; font-weight:700; margin:2px 0 8px}
   .other-label small{font-weight:400; margin-left:4px}
   .other-input{width:100%; min-height:88px; border:none; background:var(--soft); border-radius:14px; padding:13px 14px; font:inherit; font-size:14.5px; resize:vertical; line-height:1.5; color:var(--ink)}
   .other-input::placeholder{color:var(--muted)}

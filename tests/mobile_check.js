@@ -76,7 +76,7 @@ check('#srStatus 상태 알림 영역 (role=status, aria-live=polite)', /id="srS
 check('챗봇 패널 role="dialog" + aria-modal="true"', /id="chatPanel"[^>]*role="dialog"[^>]*aria-modal="true"/.test(bodyHtml));
 check('챗봇 대화상자 aria-labelledby=chatTitle / aria-describedby=chatWho', /aria-labelledby="chatTitle"/.test(bodyHtml) && /aria-describedby="chatWho"/.test(bodyHtml) && /id="chatTitle"/.test(bodyHtml));
 check('채팅 입력창 aria-label', /id="chatInput"[^>]*aria-label="질문 입력"/.test(bodyHtml));
-check('기타 의견 textarea에 연결된 <label for="otherInput">', /<label[^>]*for="otherInput"/.test(script) && /id="otherInput"/.test(script));
+check('기타 의견 textarea에 연결된 <label for="svEtcN"> (문항별 기타 입력란)', /<label class="other-label" for="svEtc' \+ q\.id \+ '">/.test(script) && /id="svEtc' \+ q\.id \+ '" data-sv-etc="/.test(script));
 check('드롭다운 토글 aria-haspopup + aria-controls + aria-expanded', /aria-haspopup="listbox"[^>]*aria-controls="districtMenu"[^>]*aria-expanded=/.test(script));
 check('드롭다운 메뉴 role=listbox / id=districtMenu', /id="districtMenu"[^>]*role="listbox"|role="listbox"[^>]*id="districtMenu"/.test(script));
 check('드롭다운 키보드 이동 (ArrowDown/ArrowUp/Home/End) 구현', /'ArrowDown'/.test(script) && /'ArrowUp'/.test(script) && /'Home'/.test(script) && /'End'/.test(script));
@@ -106,7 +106,19 @@ check('방울이 동작: 걷기=첫 번째 이미지, 멈추면 두 번째 이�
 check('단일 HTML 내보내기: 방울이 이미지 2장도 data URI로 인라인', /char-walk/.test(fs.readFileSync(path.join(ROOT, 'scripts', 'export_static.js'), 'utf8')) && /char-stop/.test(fs.readFileSync(path.join(ROOT, 'scripts', 'export_static.js'), 'utf8')));
 check('민원 신청 배너 제목(b.rt) 글씨 확대: 20~25px 반응형(clamp) · 캐릭터와 겹치지 않게 여백 조정', /\.report-card \.rt\{[^}]*font-size:clamp\(20px, 5\.7vw, 25px\)/.test(style) && /\.report-card \.rhead\{[^}]*min-height:140px; padding-right:clamp\(100px, 28\.4vw, 122px\)/.test(style));
 check('민원 신청 배너 캐릭터(방울이) 확대: 높이 108~138px 반응형(clamp, 기존 116px보다 큼) · 버튼과 겹치지 않게 rhead 높이 확보', /\.report-card \.rchar\{[^}]*height:clamp\(108px, 31vw, 138px\)/.test(style) && /\.report-card \.rhead\{[^}]*min-height:140px/.test(style));
-check('설문 안내 문구 두 줄: 어절 단위 줄바꿈(<br>) + keep-all (글자 중간에서 끊기지 않음)', /<small class="two-line">‘아니오’를 누르면 맛·냄새·색깔 항목이 펼쳐집니다<br>\(복수 선택 가능\)\. ‘예’는 바로 대시보드로 이동합니다\.<\/small>/.test(script) && /\.two-line\{display:block; word-break:keep-all\}/.test(style));
+check('설문 9문항 정의: 문항 제목·보기 전체 포함(1·3·7·9 복수 선택 / 2·4·5·6·8 단일 선택)', [
+  '평소 가정에서 수돗물을 어떤 용도로 사용하시나요?', '평소 수돗물을 직접 마시는 것에 대해 어떻게 생각하시나요?',
+  '수돗물 사용 중 불편을 경험한 적이 있습니까?', '수돗물 사용 중 불편을 경험한 빈도는 어느 정도인가요?',
+  '현재 거주 지역의 수돗물 품질에 전반적으로 얼마나 만족하시나요?', '현재 거주 지역에서 공급되는 수돗물이 안전하다고 신뢰하시나요?',
+  '수돗물의 안전성과 품질을 확인하기 위해 가장 알고 싶은 정보는 무엇인가요?', '수돗물에 대한 신뢰도를 높이기 위해 K-water가 가장 우선적으로 개선해야 할 사항은 무엇이라고 생각하시나요?',
+  '수돗물 수질 정보를 확인할 때 가장 중요하게 생각하는 요소는 무엇인가요?'
+].every(t => script.indexOf(t) !== -1) &&
+  ['{ id: 1, multi: true', '{ id: 3, multi: true', '{ id: 7, multi: true', '{ id: 9, multi: true'].every(s => script.indexOf(s) !== -1) &&
+  ['{ id: 2, multi: false', '{ id: 4, multi: false', '{ id: 5, multi: false', '{ id: 6, multi: false', '{ id: 8, multi: false'].every(s => script.indexOf(s) !== -1) &&
+  ['직접 음용', '정수기를 이용한 음용', '끓여서 음용', '음식 조리', '세면 및 샤워', '세탁 및 청소'].every(o => script.indexOf(o) !== -1) &&
+  ['녹물 또는 이물질 발생', '수돗물에서 이상한 냄새 발생', '수돗물의 색깔 또는 탁도 이상', '수돗물 맛의 이상', '수압 저하 또는 단수', '수도관 및 배관 관련 문제', '기타 불편 사항', '불편 경험 없음'].every(o => script.indexOf(o) !== -1) &&
+  ['최근 6개월간의 경험을 기준으로 선택한다.', '주 3회 이상', '주 1~2회', '월 2~3회', '월 1회', '2~3개월에 1회', '6개월에 1회 이하'].every(o => script.indexOf(o) !== -1) &&
+  ['매우 만족한다.', '매우 불만족한다.', '매우 신뢰한다.', '전혀 신뢰하지 않는다.'].every(o => script.indexOf(o) !== -1));
 check('실데이터 내장: 한국수자원공사 정수장 · 2025년 법정수질검사', /PLANT_ROWS/.test(script) && script.indexOf('한국수자원공사가 운영하는 정수장') !== -1 && script.indexOf('2025년 12월 법정수질검사') !== -1);
 check('주소·지역·정수장 이름 검색(급수지역 인덱스) + 후보 카드 목록(.result-list)', /function findPlants\(/.test(script) && /function findRegionInQuery\(/.test(script) && /let AREA_INDEX = \{\}/.test(script) && /class="result-list"/.test(script) && /class="cand-note"/.test(script));
 check('정수장 정보 카드 + 다른 검사 항목 보기(<details class="more-items">)', /class="plantcard"/.test(script) && /<details class="more-items">/.test(script) && /extraItemsHtml\(/.test(script));
@@ -204,7 +216,7 @@ function minHeightPx(block) {
 }
 [
   ['.btn.sm', 44], ['.dselect-btn', 44], ['.chat-close', 44], ['.chat-quick button', 44],
-  ['.dopt', 44], ['.chip', 44], ['.yn button', 44], ['.chat-form button', 44], ['.btn', 44]
+  ['.dopt', 44], ['.chip', 44], ['.chat-form button', 44], ['.btn', 44]
 ].forEach(([sel, min]) => {
   const h = minHeightPx(ruleBlock(sel));
   check('터치 타깃 ' + sel + ' ≥ ' + min + 'px (현재 ' + h + 'px)', h >= min);
@@ -242,6 +254,14 @@ check("server.js: /mobile 은 res.render('mobile', …)", /res\.render\('mobile'
 check('server.js: 고정 무응답 문구(정확히) 포함', serverJs.indexOf(NO_INFO) !== -1);
 check('server.js: 답변 규칙 4 — 실데이터 고지 문구', serverJs.indexOf('한국수자원공사가 운영하는 정수장의 2025년 법정수질검사 결과(정수장 채수)이며 댁 수도꼭지 수질과 다를 수 있다') !== -1);
 check('server.js: API 키는 서버에서만 읽음 (클라이언트 노출 없음)', /process\.env\.SEIAX_API_KEY/.test(serverJs) && !/SEIAX_API_KEY|Bearer\s/i.test(script));
+
+/* ---------- 설문 (9문항) ---------- */
+console.log('\n[7-1] 설문 (9문항)');
+check('설문 렌더: 9개 문항 카드(.svcard) + 문항 번호/유형 배지 + 복수·단일 선택 칩(data-sv)', /function renderStep2\(\)\{[\s\S]{0,1600}SV\.forEach\(function\(q\)\{/.test(script) && /class="qcard svcard" data-q="' \+ q\.id \+ '"/.test(script) && /class="qhead"><span class="qno">문항 ' \+ q\.id \+ ' \/ ' \+ SV\.length/.test(script) && /class="qtype">' \+ \(q\.multi \? '복수 선택' : '단일 선택'\)/.test(script) && /data-sv="' \+ q\.id \+ '" data-val="' \+ esc\(o\) \+ '" aria-pressed="' \+ on \+ '"'/.test(script) && /모든 문항에 답해 주세요\. ‘복수 선택’ 문항은 여러 개를 고를 수 있어요\./.test(script));
+check('기타 의견 입력: 문항 1·3·7·8·9 에 ‘기타’ 선택 시 textarea("기타 의견을 작성해 주세요.") 표시 · 해제 시 숨기고 내용 초기화', /let SV_ETC_TITLE = '기타 의견을 작성해 주세요\.';/.test(script) && /\{ id: 1, multi: true, etc: true/.test(script) && /\{ id: 3, multi: true, etc: true, etcOpt: '기타 불편 사항'/.test(script) && /\{ id: 7, multi: true, etc: true/.test(script) && /\{ id: 8, multi: false, etc: true/.test(script) && /\{ id: 9, multi: true, etc: true/.test(script) && /<textarea class="other-input" id="svEtc' \+ q\.id \+ '" data-sv-etc="' \+ q\.id \+ '"/.test(script) && /if \(!on\)\{\s*let ta = etcWrap\.querySelector\('textarea'\);\s*if \(ta\) ta\.value = '';\s*if \(state\.sv\.etc\) state\.sv\.etc\[q\.id\] = '';\s*\}/.test(script));
+check('문항 3 "불편 경험 없음" 단독 선택(다른 항목 자동 해제) + 문항 4 자동 처리(잠금·안내·자동 선택)', /exclusive: SV_Q3_NONE/.test(script) && /arr = \(idx === -1\) \? \[q\.exclusive\] : \[\];/.test(script) && /if \(q\.exclusive\)\{ let ni = arr\.indexOf\(q\.exclusive\); if \(ni !== -1\) arr\.splice\(ni, 1\); \}/.test(script) && /if \(none\) state\.sv\.q4 = SV_Q3_NONE;/.test(script) && /if \(qid === 4 && state\.sv\.q3\.indexOf\(SV_Q3_NONE\) !== -1\) return;/.test(script) && /문항 3에서 ‘불편 경험 없음’을 선택해 문항 4는 ‘불편 경험 없음’으로 자동 처리됩니다\./.test(script) && /b\.disabled = lockedQ4 && v !== SV_Q3_NONE;/.test(script) && /else if \(state\.sv\.q4 === SV_Q3_NONE\) state\.sv\.q4 = '';/.test(script));
+check('필수 검증: 응답 누락 문항·기타 의견 미작성 안내(문항별 오류 표시 + 첫 오류 문항으로 이동 + 요약)', /function svMissing\(\)\{/.test(script) && /missing\.push\(\{ id: q\.id, msg: '문항 ' \+ q\.id \+ '에 응답해 주세요\.', focus: 'chip' \}\);/.test(script) && /기타 의견을 작성해 주세요\./.test(script) && /function svSetError\(qid, msg\)\{/.test(script) && /card\.classList\.toggle\('invalid', !!msg\);/.test(script) && /state\.surveyError = '응답하지 않았거나 의견을 작성해야 하는 문항이 있어요: '/.test(script) && /if \(!missing\.length\)\{\s*state\.surveyError = null;\s*finishSurvey\(\);/.test(script));
+check('설문 CSS: 안내 상자·문항 유형 배지·잠금 안내·기타 입력란 숨김·문항 오류 표시·제출 오류 상자', /\.sv-intro\{/.test(style) && /\.qtype\{/.test(style) && /\.qlock\{/.test(style) && /\.qlock\[hidden\]\{display:none\}/.test(style) && /\.sv-etc\[hidden\]\{display:none\}/.test(style) && /\.q-errmsg\[hidden\]\{display:none\}/.test(style) && /\.q-errmsg\{[^}]*color:var\(--danger\)/.test(style) && /\.svcard\.invalid\{box-shadow:0 0 0 2px var\(--danger\)\}/.test(style) && /\.sv-err\{background:var\(--danger-bg\); color:var\(--danger\)/.test(style) && /\.chip\[disabled\]\{opacity:\.55/.test(style) && /\.chip\{[^}]*min-height:44px/.test(style));
 
 /* ---------- 민원 접수 폼 ---------- */
 console.log('\n[7-2] 민원 접수 폼');

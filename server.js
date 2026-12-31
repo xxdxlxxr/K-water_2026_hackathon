@@ -254,12 +254,17 @@ app.post('/api/complaints', express.json({ limit: '64kb' }), (req, res) => {
     const receivedAt = now.toISOString();
     const receivedAtText = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
     const sv = (b.survey && typeof b.survey === 'object') ? b.survey : {};
+    const ev = (sv.etc && typeof sv.etc === 'object') ? sv.etc : {};
     const row = {
       id, receivedAt, status: '접수',
       types, type: types.join(', '), address, content, name, contact, agree: true,
       plantId: cut(b.plantId, 40), plant: cut(b.plant, 60), plantAddr: cut(b.plantAddr, 160),
       verdict: cut(b.verdict, 120), bad: cutList(b.bad, 20, 30), date: cut(b.date, 20),
-      survey: { q1: cut(sv.q1, 10), taste: cutList(sv.taste, 10, 30), smell: cutList(sv.smell, 10, 30), color: cutList(sv.color, 10, 30), other: cut(sv.other, 200) }
+      survey: {
+        q1: cutList(sv.q1, 10, 40), q2: cut(sv.q2, 60), q3: cutList(sv.q3, 10, 40), q4: cut(sv.q4, 40),
+        q5: cut(sv.q5, 40), q6: cut(sv.q6, 40), q7: cutList(sv.q7, 10, 60), q8: cut(sv.q8, 60), q9: cutList(sv.q9, 10, 60),
+        etc: { 1: cut(ev[1], 500), 3: cut(ev[3], 500), 7: cut(ev[7], 500), 8: cut(ev[8], 500), 9: cut(ev[9], 500) }
+      }
     };
     list.push(row);
     fs.mkdirSync(path.dirname(COMPLAINT_FILE), { recursive: true });

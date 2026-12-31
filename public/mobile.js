@@ -158,6 +158,83 @@
     { v: '해당 없음', f: [] }
   ];
 
+  /* ---------------- 설문 (9문항) ----------------
+     문항 1·3·7·9 복수 선택 · 2·4·5·6·8 단일 선택. 9문항 모두 필수입니다.
+     '기타'가 있는 문항(1·3·7·8·9)은 '기타'를 고르면 의견 입력란(필수)이 펼쳐지고,
+     선택을 해제하면 입력란을 숨기고 내용을 지웁니다.
+     문항 3의 '불편 경험 없음'은 다른 항목과 함께 고를 수 없고, 고르면 문항 4는 '불편 경험 없음'으로 자동 처리됩니다. */
+  let SV_Q3_NONE = '불편 경험 없음';
+  let SV_ETC_TITLE = '기타 의견을 작성해 주세요.';
+  let SV = [
+    { id: 1, multi: true, etc: true, title: '평소 가정에서 수돗물을 어떤 용도로 사용하시나요?',
+      opts: ['직접 음용', '정수기를 이용한 음용', '끓여서 음용', '음식 조리', '세면 및 샤워', '세탁 및 청소', '기타'] },
+    { id: 2, multi: false, etc: false, title: '평소 수돗물을 직접 마시는 것에 대해 어떻게 생각하시나요?',
+      opts: ['전혀 거부감 없이 마실 수 있다.', '대체로 마실 수 있다.', '보통이다.', '가급적 마시고 싶지 않다.', '절대 마시고 싶지 않다.'] },
+    { id: 3, multi: true, etc: true, etcOpt: '기타 불편 사항', exclusive: SV_Q3_NONE,
+      title: '수돗물 사용 중 불편을 경험한 적이 있습니까?',
+      opts: ['녹물 또는 이물질 발생', '수돗물에서 이상한 냄새 발생', '수돗물의 색깔 또는 탁도 이상', '수돗물 맛의 이상', '수압 저하 또는 단수', '수도관 및 배관 관련 문제', '기타 불편 사항', '불편 경험 없음'] },
+    { id: 4, multi: false, etc: false, note: '최근 6개월간의 경험을 기준으로 선택한다.', title: '수돗물 사용 중 불편을 경험한 빈도는 어느 정도인가요?',
+      opts: ['주 3회 이상', '주 1~2회', '월 2~3회', '월 1회', '2~3개월에 1회', '6개월에 1회 이하', '불편 경험 없음'] },
+    { id: 5, multi: false, etc: false, title: '현재 거주 지역의 수돗물 품질에 전반적으로 얼마나 만족하시나요?',
+      opts: ['매우 만족한다.', '만족한다.', '보통이다.', '불만족한다.', '매우 불만족한다.'] },
+    { id: 6, multi: false, etc: false, title: '현재 거주 지역에서 공급되는 수돗물이 안전하다고 신뢰하시나요?',
+      opts: ['매우 신뢰한다.', '신뢰한다.', '보통이다.', '신뢰하지 않는다.', '전혀 신뢰하지 않는다.'] },
+    { id: 7, multi: true, etc: true, title: '수돗물의 안전성과 품질을 확인하기 위해 가장 알고 싶은 정보는 무엇인가요?',
+      opts: ['해당 지역 정수장의 수질 검사 결과', '잔류염소, 탁도 등 세부 수질 항목', '수질 검사 실시 시기 및 검사 기관', '정수장별 수질 관리 현황', '수질 이상 발생 및 조치 이력', '우리 지역의 수돗물 공급 및 관리 정보', '기타'] },
+    { id: 8, multi: false, etc: true, title: '수돗물에 대한 신뢰도를 높이기 위해 K-water가 가장 우선적으로 개선해야 할 사항은 무엇이라고 생각하시나요?',
+      opts: ['수질 검사 결과 및 관련 데이터의 투명한 공개', '수질 이상 발생 시 신속한 안내 및 대응', '노후 수도관 및 배관 관리 강화', '수돗물 관련 민원 처리 속도 개선', '민원 처리 과정 및 결과 공개', '수돗물 안전성에 대한 홍보 및 정보 제공', '기타'] },
+    { id: 9, multi: true, etc: true, title: '수돗물 수질 정보를 확인할 때 가장 중요하게 생각하는 요소는 무엇인가요?',
+      opts: ['최신 수질 검사 결과', '검사 항목별 기준치와 측정값 비교', '검사 결과의 업데이트 날짜', '검사 기관 및 검사 방법', '과거 수질 데이터와의 변화 추이', '수질 이상 발생 시 조치 내역', '기타'] }
+  ];
+  /* 문항 3에서 고른 불편 항목 → 원인 진단의 증상 칩·영향 인자 (측정 항목: 철·망간·탁도·지오스민·2-MIB·잔류염소) */
+  let Q3_SYMPTOM = {
+    '녹물 또는 이물질 발생': { cat: '이물질', val: '녹물·이물질 발생', f: ['철', '망간', '탁도'] },
+    '수돗물에서 이상한 냄새 발생': { cat: '냄새', val: '이상한 냄새', f: ['지오스민', '2-MIB', '잔류염소'] },
+    '수돗물의 색깔 또는 탁도 이상': { cat: '색깔', val: '색깔·탁도 이상', f: ['철', '망간', '탁도'] },
+    '수돗물 맛의 이상': { cat: '맛', val: '맛의 이상', f: ['철', '망간', '지오스민', '2-MIB', '잔류염소'] },
+    '수압 저하 또는 단수': { cat: '수압', val: '저하·단수', f: [] },
+    '수도관 및 배관 관련 문제': { cat: '배관', val: '수도관·배관 문제', f: [] },
+    '기타 불편 사항': { cat: '기타', val: '기타 불편 사항', f: [] }
+  };
+  function svQuestion(id){
+    for (let i = 0; i < SV.length; i++) if (SV[i].id === id) return SV[i];
+    return null;
+  }
+  function emptySurvey(){
+    let sv = { etc: {} };
+    SV.forEach(function(q){ sv['q' + q.id] = q.multi ? [] : ''; });
+    return sv;
+  }
+  function svEtcOpt(q){ return q.etcOpt || '기타'; }
+  function svEtcOn(q){
+    let v = state.sv['q' + q.id];
+    return q.multi ? (v || []).indexOf(svEtcOpt(q)) !== -1 : v === svEtcOpt(q);
+  }
+  // 저장(localStorage)·민원 전송용으로 검증된 형태로 정리
+  function normalizeSurvey(raw){
+    let out = emptySurvey();
+    if (!raw || typeof raw !== 'object') return out;
+    SV.forEach(function(q){
+      let v = raw['q' + q.id];
+      if (q.multi) out['q' + q.id] = Array.isArray(v) ? q.opts.filter(function(o){ return v.indexOf(o) !== -1; }) : [];
+      else out['q' + q.id] = (typeof v === 'string' && q.opts.indexOf(v) !== -1) ? v : '';
+      if (q.etc && raw.etc && typeof raw.etc === 'object' && typeof raw.etc[q.id] === 'string') out.etc[q.id] = raw.etc[q.id].slice(0, 500);
+    });
+    if (out.q3.indexOf(SV_Q3_NONE) !== -1) out.q4 = SV_Q3_NONE;
+    return out;
+  }
+  function svSnapshot(){
+    let out = {};
+    SV.forEach(function(q){
+      let v = state.sv['q' + q.id];
+      out['q' + q.id] = q.multi ? (v || []).slice() : (v || '');
+      if (q.etc) out.etc = out.etc || {};
+      if (q.etc) out.etc[q.id] = String((state.sv.etc && state.sv.etc[q.id]) || '');
+    });
+    if (!out.etc) out.etc = {};
+    return out;
+  }
+
   /* ---------------- 상태 ---------------- */
   let state = {
     step: 0,             // 0 문자, 1 주소/지역, 2 설문, 3 대시보드
@@ -165,8 +242,7 @@
     myDistrict: null,    // 주소 선택·설문을 진행한 '내 동네'
     search: '',
     searchChecked: false,
-    q1: null,
-    answers: { taste: [], smell: [], color: [], other: '' },
+    sv: emptySurvey(),   // 설문 응답(9문항) + 기타 의견(sv.etc)
     surveyError: null,
     diagnosis: null,
     geo: null,          // GPS '현 위치로 찾기' 결과 { ok, lat, lng, acc, region, ids, addr, display } 또는 { ok:false, msg, addr? }
@@ -193,7 +269,7 @@
       if (!raw) return null;
       let s = JSON.parse(raw);
       if (!s || !s.districtId || !DISTRICTS[s.districtId]) return null;
-      if (!s.answers || typeof s.answers !== 'object' || !s.savedAt) return null;
+      if (!s.sv || typeof s.sv !== 'object' || !s.savedAt) return null;
       return s;
     } catch (e) { return null; }
   }
@@ -203,8 +279,7 @@
       if (!d || !window.localStorage) return;
       window.localStorage.setItem(SURVEY_KEY, JSON.stringify({
         districtId: d.id,
-        q1: state.q1 || '예',
-        answers: state.answers,
+        sv: svSnapshot(),
         savedAt: Date.now()
       }));
     } catch (e) { /* 저장 불가 환경(시크릿 모드 등)은 무시 */ }
@@ -216,17 +291,10 @@
     let s = loadSavedSurvey();
     if (!s){ render(); return; }
     let d = DISTRICTS[s.districtId];
-    let ans = s.answers || {};
     state.myDistrict = d.id;
     state.district = d.id;
-    state.q1 = s.q1 || '예';
-    state.answers = {
-      taste: Array.isArray(ans.taste) ? ans.taste.slice() : [],
-      smell: Array.isArray(ans.smell) ? ans.smell.slice() : [],
-      color: Array.isArray(ans.color) ? ans.color.slice() : [],
-      other: typeof ans.other === 'string' ? ans.other : ''
-    };
-    state.diagnosis = diagnose(d, state.q1 === '예' ? '예' : '아니오', state.answers);
+    state.sv = normalizeSurvey(s.sv);
+    state.diagnosis = diagnose(d, state.sv);
     state.surveyError = null;
     state.ddOpen = false;
     state.step = 3;
@@ -234,13 +302,10 @@
     render();
     window.scrollTo(0, 0);
   }
-  function optionOf(list, value){
-    for (let i = 0; i < list.length; i++) if (list[i].v === value) return list[i];
-    return null;
-  }
 
-  /* ---------------- 설문 → 영향 인자 판단 ---------------- */
-  function diagnose(d, q1, ans){
+  /* ---------------- 설문(문항 3 불편 경험) → 영향 인자 판단 ---------------- */
+  function diagnose(d, sv){
+    sv = sv || {};
     if (!d.hasData){
       return {
         cls: 'muted',
@@ -248,37 +313,34 @@
         lines: ['이 정수장은 2025년 법정수질검사 결과가 없어 설문 응답과 대조할 측정값이 없습니다. 수치 기반 원인 진단을 할 수 없어요.']
       };
     }
-    if (q1 === '예'){
-      return {
-        cls: 'muted',
-        title: '설문상 불만 없음',
-        lines: ['현재 수질에 만족으로 응답하셔서 맛·냄새·색깔 항목은 묻지 않았습니다. 아래 수치와 판정은 측정값만 기준으로 한 결과입니다.']
-      };
-    }
-    let picked = [], labels = [], factors = [];
-    function add(label, list, vals){
-      if (!vals || !vals.length) return;
-      vals.forEach(function(val){
-        if (val === '해당 없음') return;
-        let o = optionOf(list, val);
-        if (!o) return;
-        picked.push({ label: label, value: val, f: o.f });
-        labels.push(label + ' ' + val);
-        o.f.forEach(function(f){ factors.push(f); });
-      });
-    }
-    add('맛', TASTE, ans.taste);
-    add('냄새', SMELL, ans.smell);
-    add('색깔', COLOR, ans.color);
+    let q3 = Array.isArray(sv.q3) ? sv.q3 : [];
+    let noExp = q3.indexOf(SV_Q3_NONE) !== -1;
+    let picked = [], factors = [];
+    q3.forEach(function(v){
+      let m = Q3_SYMPTOM[v];
+      if (!m) return;
+      picked.push({ label: m.cat, value: m.val, f: m.f });
+      m.f.forEach(function(f){ factors.push(f); });
+    });
+    factors = uniq(factors);
 
     if (picked.length === 0){
       return {
         cls: 'muted',
-        title: '영향 인자를 판단하지 못했습니다',
-        lines: ['불만족으로 응답하셨지만 맛·냄새·색깔 항목이 모두 ‘해당 없음’이어서 영향 인자를 좁히지 못했습니다. 수치 카드와 판정만 표시합니다.']
+        title: noExp ? '설문상 불편 경험 없음' : '측정 항목과 연결되는 증상 없음',
+        lines: [ noExp
+          ? '수돗물 사용 중 불편 경험 없음으로 응답하셔서 측정값과 대조할 증상이 없습니다. 아래 수치와 판정은 측정값만 기준으로 한 결과입니다.'
+          : '불편 경험으로 고르신 항목이 수압·배관·기타 등 수질 측정 항목(맛·냄새·색깔)과 직접 연결되지 않아 영향 인자를 좁히지 못했습니다. 아래 수치와 판정은 측정값만 기준으로 한 결과입니다.' ]
       };
     }
-    factors = uniq(factors);
+    if (factors.length === 0){
+      return {
+        cls: 'muted',
+        title: '측정 항목과 연결되는 증상 없음',
+        lines: ['불편 경험으로 고르신 항목이 수압·배관·기타 등 수질 측정 항목(맛·냄새·색깔)과 직접 연결되지 않아 영향 인자를 좁히지 못했습니다. 아래 수치와 판정은 측정값만 기준으로 한 결과입니다.'],
+        symptoms: picked.map(function(p){ return { label: p.label, value: p.value }; })
+      };
+    }
     let matched = factors.filter(function(f){ return d.bad.indexOf(f) !== -1; });
     let unmatched = factors.filter(function(f){ return d.bad.indexOf(f) === -1; });
     let lines = [];
@@ -286,7 +348,7 @@
     let title = matched.length ? ('유력 영향 인자: ' + matched.join('·')) : '측정값에서 일치하는 초과 항목 없음';
 
     if (matched.length){
-      lines.push('설문에서 고르신 증상의 영향 인자 중 ' + matched.join('·') + '이(가) 이 정수장 측정값에서 기준을 넘었어요.');
+      lines.push('설문에서 고르신 불편 항목의 영향 인자 중 ' + matched.join('·') + '이(가) 이 정수장 측정값에서 기준을 넘었어요.');
     }
     if (unmatched.length){
       if (matched.length){
@@ -298,7 +360,7 @@
     if (!matched.length && d.bad.length === 0){
       lines.push('이 정수장 측정값은 모든 항목이 기준 내예요.');
     }
-    // 화면 시각화용 데이터: 고른 증상(맛·냄새·색깔) → 영향 인자 → 측정값 비교
+    // 화면 시각화용 데이터: 고른 불편 항목(증상) → 영향 인자 → 측정값 비교
     let symptoms = picked.map(function(p){ return { label: p.label, value: p.value }; });
     return { cls: cls, title: title, lines: lines, symptoms: symptoms, factors: factors, matched: matched,
       foot: '(2025년 12월 법정수질검사 결과 기준 진단)' };
@@ -460,54 +522,162 @@
     return html;
   }
 
-  function chipRow(title, sub, list, key){
-    let cur = state.answers[key] || [];
-    let html = '<div class="detail-row"><div class="lbl">' + title + '<small>' + sub + ' (복수 선택 가능)</small></div><div class="chips">';
-    list.forEach(function(o){
-      let on = cur.indexOf(o.v) !== -1;
-      html += '<button type="button" class="chip ' + (on ? 'sel' : '') + '" data-answer="' + key + '" data-value="' + esc(o.v) + '" aria-pressed="' + on + '">' + esc(o.v) + '</button>';
-    });
-    html += '</div></div>';
-    return html;
+  /* ---------------- 설문 화면 (9문항 · 모두 필수 · 기타 의견 입력) ---------------- */
+  function svEtcHtml(q){
+    if (!q.etc) return '';
+    let showEtc = svEtcOn(q);
+    let ta = (state.sv.etc && state.sv.etc[q.id]) || '';
+    return '<div class="sv-etc" data-etc="' + q.id + '"' + (showEtc ? '' : ' hidden') + '>' +
+      '<label class="other-label" for="svEtc' + q.id + '">' + SV_ETC_TITLE + '<small>(필수)</small></label>' +
+      '<textarea class="other-input" id="svEtc' + q.id + '" data-sv-etc="' + q.id + '" rows="3" maxlength="500" placeholder="‘' + esc(svEtcOpt(q)) + '’에 대한 의견을 적어 주세요.">' + esc(ta) + '</textarea>' +
+    '</div>';
   }
-
   function renderStep2(){
     let d = DISTRICTS[state.district];
-    let qNum = state.q1 === '아니오' ? 2 : 1;
     let html = stepsHtml() +
       '<p class="center" style="margin-top:0"><small>선택한 정수장: <b>' + esc(d.name) + '</b>' + (d.plant.addr ? ' · ' + esc(d.plant.addr) : '') + '</small></p>' +
-      '<div class="qcard">' +
-        '<div class="qcount">문항 ' + qNum + ' / 2</div>' +
-        '<div class="qno">설문 1 / 2</div>' +
-        '<div class="qtext">현재 수질에 대해 만족하십니까?</div>' +
-        '<div class="yn">' +
-          '<button type="button" data-q1="예" class="' + (state.q1 === '예' ? 'sel' : '') + '" aria-pressed="' + (state.q1 === '예') + '">예</button>' +
-          '<button type="button" data-q1="아니오" class="' + (state.q1 === '아니오' ? 'sel' : '') + '" aria-pressed="' + (state.q1 === '아니오') + '">아니오</button>' +
-        '</div>';
+      '<div class="sv-intro"><b>수돗물 사용 설문 · ' + SV.length + '문항</b>' +
+        '<span>모든 문항에 답해 주세요. ‘복수 선택’ 문항은 여러 개를 고를 수 있어요.</span></div>';
 
-    if (state.q1 === '아니오'){
-      html += '<div class="detail-block">' +
-        '<div class="qno" style="margin-bottom:10px">설문 2 / 2 — 불만 항목을 골라 주세요</div>' +
-        chipRow('맛', '어떤 맛이 나나요?', TASTE, 'taste') +
-        chipRow('냄새', '어떤 냄새가 나나요?', SMELL, 'smell') +
-        chipRow('색깔', '물 색은 어떤가요?', COLOR, 'color') +
-        '<div class="detail-row">' +
-          '<label class="other-label" for="otherInput">기타 의견<small>(선택 · 자유 입력)</small></label>' +
-          '<textarea class="other-input" id="otherInput" maxlength="200" placeholder="그 밖에 느낀 점이 있으면 적어 주세요 (예: 아침에만 쇠맛이 나요)">' + esc(state.answers.other || '') + '</textarea>' +
-        '</div>' +
-        (state.surveyError ? '<div class="hint-err" role="alert">' + esc(state.surveyError) + '</div>' : '') +
-        '<div class="q-submit">' +
-          '<button type="button" class="btn primary" data-act="submit-survey">설문 제출하고 대시보드 보기</button>' +
-        '</div>' +
-      '</div>';
-    } else if (state.q1 === '예'){
-      html += '<div class="detail-block"><div class="empty-box plain" style="margin:0">‘예’를 누르면 맛·냄새·색깔 항목을 묻지 않고 바로 대시보드로 이동합니다.</div></div>';
-    } else {
-      html += '<p class="mt12"><small class="two-line">‘아니오’를 누르면 맛·냄새·색깔 항목이 펼쳐집니다<br>(복수 선택 가능). ‘예’는 바로 대시보드로 이동합니다.</small></p>';
-    }
-    html += '</div>';
+    SV.forEach(function(q){
+      let val = state.sv['q' + q.id];
+      let lockedQ4 = q.id === 4 && state.sv.q3.indexOf(SV_Q3_NONE) !== -1;
+      html += '<section class="qcard svcard" data-q="' + q.id + '" aria-labelledby="svt' + q.id + '">' +
+        '<div class="qhead"><span class="qno">문항 ' + q.id + ' / ' + SV.length + '</span>' +
+          '<span class="qtype">' + (q.multi ? '복수 선택' : '단일 선택') + '</span></div>' +
+        '<h3 class="qtext" id="svt' + q.id + '">' + esc(q.title) + '</h3>' +
+        (q.note ? '<p class="qnote">' + esc(q.note) + '</p>' : '');
+      if (q.id === 4){
+        html += '<p class="qlock" role="status"' + (lockedQ4 ? '' : ' hidden') + '>문항 3에서 ‘불편 경험 없음’을 선택해 문항 4는 ‘불편 경험 없음’으로 자동 처리됩니다.</p>';
+      }
+      html += '<div class="chips" role="group" aria-labelledby="svt' + q.id + '">';
+      q.opts.forEach(function(o){
+        let on = q.multi ? val.indexOf(o) !== -1 : val === o;
+        let dis = lockedQ4 && o !== SV_Q3_NONE;
+        html += '<button type="button" class="chip' + (on ? ' sel' : '') + '" data-sv="' + q.id + '" data-val="' + esc(o) + '" aria-pressed="' + on + '"' + (dis ? ' disabled' : '') + '>' + esc(o) + '</button>';
+      });
+      html += '</div>' + svEtcHtml(q) +
+        '<div class="q-errmsg" data-qerr="' + q.id + '" role="alert" hidden></div>' +
+      '</section>';
+    });
+
+    html += '<div class="qcard sv-submit-card">' +
+      '<div class="sv-err" id="svErr" role="alert"' + (state.surveyError ? '' : ' hidden') + '>' + (state.surveyError ? esc(state.surveyError) : '') + '</div>' +
+      '<div class="q-submit">' +
+        '<button type="button" class="btn primary" data-act="submit-survey">설문 제출하고 대시보드 보기</button>' +
+      '</div>' +
+    '</div>';
     html += '<div class="stepnav"><button type="button" class="btn light sm" data-act="prev">← 이전</button></div>';
     return html;
+  }
+  // 설문 화면을 다시 그리지 않고 칩·잠금·기타 입력란만 갱신 (스크롤 위치·포커스 유지)
+  function svPaint(){
+    let none = state.sv.q3.indexOf(SV_Q3_NONE) !== -1;
+    if (none) state.sv.q4 = SV_Q3_NONE;
+    SV.forEach(function(q){
+      let card = view.querySelector('.svcard[data-q="' + q.id + '"]');
+      if (!card) return;
+      let val = state.sv['q' + q.id];
+      let lockedQ4 = q.id === 4 && none;
+      [].slice.call(card.querySelectorAll('.chip[data-sv]')).forEach(function(b){
+        let v = b.getAttribute('data-val');
+        let on = q.multi ? val.indexOf(v) !== -1 : val === v;
+        b.classList.toggle('sel', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        if (q.id === 4) b.disabled = lockedQ4 && v !== SV_Q3_NONE;
+      });
+      let lockEl = card.querySelector('.qlock');
+      if (lockEl) lockEl.hidden = !lockedQ4;
+      let etcWrap = card.querySelector('.sv-etc');
+      if (etcWrap){
+        let on = svEtcOn(q);
+        if (!on){
+          let ta = etcWrap.querySelector('textarea');
+          if (ta) ta.value = '';
+          if (state.sv.etc) state.sv.etc[q.id] = '';
+        }
+        etcWrap.hidden = !on;
+      }
+    });
+  }
+  // 선택 클릭: 복수 선택은 토글, 단일 선택은 교체. 문항 3 '불편 경험 없음'은 단독 선택
+  function svPick(qid, val){
+    let q = svQuestion(qid);
+    if (!q) return;
+    let key = 'q' + qid;
+    if (q.multi){
+      let arr = (state.sv[key] || []).slice();
+      let idx = arr.indexOf(val);
+      if (q.exclusive && val === q.exclusive){
+        arr = (idx === -1) ? [q.exclusive] : [];
+      } else {
+        if (q.exclusive){ let ni = arr.indexOf(q.exclusive); if (ni !== -1) arr.splice(ni, 1); }
+        if (idx !== -1) arr.splice(idx, 1); else arr.push(val);
+      }
+      state.sv[key] = arr;
+    } else {
+      if (qid === 4 && state.sv.q3.indexOf(SV_Q3_NONE) !== -1) return; // 잠긴 문항 4
+      state.sv[key] = val;
+    }
+    if (qid === 3){
+      // 불편 경험 없음 → 문항 4 자동 처리 / 해제하면 문항 4 다시 선택
+      if (state.sv.q3.indexOf(SV_Q3_NONE) !== -1) state.sv.q4 = SV_Q3_NONE;
+      else if (state.sv.q4 === SV_Q3_NONE) state.sv.q4 = '';
+    }
+    svClearError(qid);
+    svPaint();
+  }
+  function svSetError(qid, msg){
+    let card = view.querySelector('.svcard[data-q="' + qid + '"]');
+    if (!card) return;
+    let e = card.querySelector('[data-qerr]');
+    if (e){ e.textContent = msg || ''; e.hidden = !msg; }
+    card.classList.toggle('invalid', !!msg);
+  }
+  function svClearError(qid){
+    svSetError(qid, '');
+    if (!view.querySelector('.svcard.invalid')){
+      state.surveyError = null;
+      let sum = document.getElementById('svErr');
+      if (sum){ sum.textContent = ''; sum.hidden = true; }
+    }
+  }
+  function svEtcValue(qid){
+    return String((state.sv.etc && state.sv.etc[qid]) || '').trim();
+  }
+  // 필수 검증: 응답 누락 문항 + 기타 선택 시 의견 미작성
+  function svMissing(){
+    let missing = [];
+    SV.forEach(function(q){
+      let val = state.sv['q' + q.id];
+      let ok = q.multi ? (val && val.length > 0) : !!val;
+      if (!ok){ missing.push({ id: q.id, msg: '문항 ' + q.id + '에 응답해 주세요.', focus: 'chip' }); return; }
+      if (q.etc && svEtcOn(q) && !svEtcValue(q.id)){
+        missing.push({ id: q.id, msg: '문항 ' + q.id + '에서 ‘' + svEtcOpt(q) + '’를 고르셨습니다. 기타 의견을 작성해 주세요.', focus: 'etc' });
+      }
+    });
+    return missing;
+  }
+  function submitSurvey(){
+    let missing = svMissing();
+    SV.forEach(function(q){ svSetError(q.id, ''); });
+    if (!missing.length){
+      state.surveyError = null;
+      finishSurvey();
+      return;
+    }
+    missing.forEach(function(m){ svSetError(m.id, m.msg); });
+    state.surveyError = '응답하지 않았거나 의견을 작성해야 하는 문항이 있어요: ' + missing.map(function(m){ return '문항 ' + m.id; }).join(', ') + '번. 표시된 문항을 확인해 주세요.';
+    let sum = document.getElementById('svErr');
+    if (sum){ sum.textContent = state.surveyError; sum.hidden = false; }
+    let first = missing[0];
+    let card = view.querySelector('.svcard[data-q="' + first.id + '"]');
+    if (card){
+      card.scrollIntoView({ block: 'center' });
+      let target = (first.focus === 'etc') ? card.querySelector('.sv-etc textarea') : card.querySelector('.chip[data-sv]');
+      if (target) target.focus({ preventScroll: true });
+    }
+    announce('설문 응답이 필요합니다. ' + missing.map(function(m){ return '문항 ' + m.id; }).join(', ') + '번을 확인해 주세요.');
   }
 
   /* 다른 동네 보기: 설문하지 않은 동네는 측정값 기준 요약 진단을 보여 줍니다 */
@@ -789,11 +959,7 @@
   function stepAnnouncement(){
     if (state.step === 0) return '첫 화면입니다. 물길 확인하기 버튼을 누르면 시작합니다.';
     if (state.step === 1) return '정수장 선택 단계입니다. 주소·지역이나 정수장 이름으로 검색하거나, 현 위치로 찾기를 눌러 주세요.';
-    if (state.step === 2){
-      return state.q1 === '아니오'
-        ? '설문 2단계입니다. 맛·냄새·색깔에서 해당하는 항목을 골라 주세요.'
-        : '설문 1단계입니다. 현재 수질에 대해 만족하시나요? 예 또는 아니오를 골라 주세요.';
-    }
+    if (state.step === 2) return '설문 단계입니다. 수돗물 사용 설문 ' + SV.length + '문항입니다. 모든 문항에 답한 뒤 설문 제출 버튼을 눌러 주세요.';
     let dd = DISTRICTS[state.district];
     if (!dd) return '수질 대시보드입니다.';
     if (!dd.hasData) return dd.name + ' 대시보드입니다. 2025년 법정수질검사 결과 자료가 없어 측정값을 표시하지 않습니다.';
@@ -824,8 +990,7 @@
     state.step = 0;
     state.district = null;
     state.myDistrict = null;
-    state.q1 = null;
-    state.answers = { taste: [], smell: [], color: [], other: '' };
+    state.sv = emptySurvey();
     state.surveyError = null;
     state.diagnosis = null;
     state.search = '';
@@ -842,8 +1007,7 @@
     state.geo = null;
     state.district = id;
     state.myDistrict = id;
-    state.q1 = null;
-    state.answers = { taste: [], smell: [], color: [], other: '' };
+    state.sv = emptySurvey();
     state.surveyError = null;
     state.diagnosis = null;
     state.step = 2;
@@ -851,29 +1015,14 @@
     window.scrollTo(0, 0);
   }
 
-  function finishSurvey(satisfied){
+  function finishSurvey(){
     let d = DISTRICTS[state.district];
-    let ans = state.answers;
-    let dg = diagnose(d, satisfied ? '예' : '아니오', ans);
-    state.diagnosis = dg;
+    state.diagnosis = diagnose(d, state.sv);
+    state.surveyError = null;
     saveSurvey();
     state.step = 3;
     render();
     window.scrollTo(0, 0);
-  }
-
-  function submitDetail(){
-    let missing = [];
-    if (!state.answers.taste.length) missing.push('맛');
-    if (!state.answers.smell.length) missing.push('냄새');
-    if (!state.answers.color.length) missing.push('색깔');
-    if (missing.length){
-      state.surveyError = '각 항목을 하나 이상 골라 주세요(복수 선택 가능). 불만이 없으면 ‘해당 없음’을 고르면 됩니다. (아직 안 고른 항목: ' + missing.join(', ') + ')';
-      render();
-      return;
-    }
-    state.surveyError = null;
-    finishSurvey(false);
   }
 
   function goPrev(){
@@ -886,7 +1035,6 @@
     }
     if (state.step === 2){
       state.step = 1;
-      state.q1 = null;
       state.surveyError = null;
       render();
       window.scrollTo(0, 0);
@@ -934,40 +1082,25 @@
     }
     if (t.hasAttribute('data-view')){ switchDistrict(t.getAttribute('data-view')); return; }
     if (t.hasAttribute('data-pick')){ pickDistrict(t.getAttribute('data-pick')); return; }
-    if (t.hasAttribute('data-q1')){
-      let v = t.getAttribute('data-q1');
-      state.q1 = v; state.surveyError = null;
-      if (v === '예') finishSurvey(true); else render();
-      return;
-    }
-    if (t.hasAttribute('data-answer')){
-      let key = t.getAttribute('data-answer');
-      let val = t.getAttribute('data-value');
-      let arr = state.answers[key] || [];
-      if (val === '해당 없음'){
-        state.answers[key] = (arr.indexOf(val) !== -1) ? [] : [val];
-      } else {
-        let noneIdx = arr.indexOf('해당 없음');
-        if (noneIdx !== -1) arr.splice(noneIdx, 1);
-        let idx = arr.indexOf(val);
-        if (idx !== -1) arr.splice(idx, 1); else arr.push(val);
-        state.answers[key] = arr;
-      }
-      state.surveyError = null;
-      render();
+    if (t.hasAttribute('data-sv')){
+      svPick(Number(t.getAttribute('data-sv')), t.getAttribute('data-val'));
       return;
     }
     if (act === 'prev'){ goPrev(); return; }
     if (act === 'locate'){ locateMe(t); return; }
-    if (act === 'submit-survey'){ submitDetail(); return; }
+    if (act === 'submit-survey'){ submitSurvey(); return; }
     if (act === 'resume-survey'){ resumeSurvey(); return; }
     if (act === 'restart'){ resetToStart(); window.scrollTo(0, 0); return; }
     if (act === 'open-complaint'){ openComplaint(); return; }
   });
 
   view.addEventListener('input', function(ev){
-    if (ev.target && ev.target.id === 'otherInput'){
-      state.answers.other = ev.target.value;
+    let et = ev.target;
+    if (et && et.getAttribute && et.getAttribute('data-sv-etc')){
+      let qid = Number(et.getAttribute('data-sv-etc'));
+      if (!state.sv.etc) state.sv.etc = {};
+      state.sv.etc[qid] = et.value;
+      svClearError(qid);
     }
   });
 
@@ -1427,15 +1560,15 @@
   let cmpDoneClose = document.getElementById('cmpDoneClose');
   let cmpOpen = false, cmpBusy = false, cmpSel = [], cmpSent = false, cmpLastFocus = null;
 
+  // 설문(문항 3·5·6) 요약 — 민원 접수 창의 '함께 접수되는 정보'에 표시
   function cmpSurveyText(){
-    let ans = state.answers || {};
-    if (state.q1 === '예') return '설문상 불만 없음(만족)';
-    if (state.q1 !== '아니오') return '설문 응답 없음';
-    let syms = [];
-    [['맛', ans.taste], ['냄새', ans.smell], ['색깔', ans.color]].forEach(function(pair){
-      (pair[1] || []).forEach(function(v){ if (v && v !== '해당 없음') syms.push(pair[0] + ' ' + v); });
-    });
-    return syms.length ? syms.join(' · ') : '해당 없음';
+    let sv = state.sv || {};
+    let q3 = Array.isArray(sv.q3) ? sv.q3 : [];
+    let parts = [];
+    parts.push('불편 경험: ' + (q3.length ? q3.join(', ') : '응답 없음'));
+    if (sv.q5) parts.push('품질 만족도: ' + sv.q5);
+    if (sv.q6) parts.push('안전 신뢰: ' + sv.q6);
+    return parts.join(' · ');
   }
   function cmpTargetHtml(){
     let d = DISTRICTS[state.district];
@@ -1446,14 +1579,15 @@
       '<div class="cmp-trow"><span>설문 응답</span><b>' + esc(cmpSurveyText()) + '</b></div>' +
       '<div class="cmp-trow"><span>검사 시기</span><b>' + (d.hasData ? '2025년 12월 법정수질검사 (채수일 ' + esc(d.plant.date) + ')' : '자료 없음') + '</b></div>';
   }
-  // 설문 응답으로 기본 선택할 민원 유형 (여러 개 해당되면 모두 선택)
+  // 설문 문항 3(불편 경험) 응답으로 기본 선택할 민원 유형 (여러 개 해당되면 모두 선택)
   function cmpDefaultTypes(){
-    let ans = state.answers || {};
-    let has = function(arr){ return (arr || []).some(function(v){ return v && v !== '해당 없음'; }); };
+    let q3 = (state.sv && Array.isArray(state.sv.q3)) ? state.sv.q3 : [];
     let out = [];
-    if (state.q1 !== '아니오') return out;
-    if (has(ans.taste) || has(ans.smell)) out.push('맛·냄새');
-    if (has(ans.color)) out.push('색깔·탁도');
+    if (q3.indexOf('수돗물 맛의 이상') !== -1 || q3.indexOf('수돗물에서 이상한 냄새 발생') !== -1) out.push('맛·냄새');
+    if (q3.indexOf('수돗물의 색깔 또는 탁도 이상') !== -1) out.push('색깔·탁도');
+    if (q3.indexOf('녹물 또는 이물질 발생') !== -1) out.push('이물질');
+    if (q3.indexOf('수압 저하 또는 단수') !== -1) out.push('수압·단수');
+    if (q3.indexOf('기타 불편 사항') !== -1 || q3.indexOf('수도관 및 배관 관련 문제') !== -1) out.push('기타');
     return out;
   }
   // 칩 버튼 순서대로 유형을 정렬 (화면 순서 = 저장 순서)
@@ -1540,7 +1674,7 @@
       name: name, contact: contact, agree: true,
       plantId: d ? d.id : '', plant: d ? d.name : '', plantAddr: d ? (d.plant.addr || '') : '',
       verdict: d ? d.verdict.text : '', bad: d ? d.bad : [], date: d ? (d.plant.date || '') : '',
-      survey: { q1: state.q1 || '', taste: state.answers.taste || [], smell: state.answers.smell || [], color: state.answers.color || [], other: state.answers.other || '' }
+      survey: svSnapshot()
     };
     cmpSetBusy(true);
     fetch('/api/complaints', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
