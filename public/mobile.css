@@ -162,6 +162,12 @@
   .sv-err{background:var(--danger-bg); color:var(--danger); border-radius:12px; padding:10px 12px; font-size:13px; font-weight:600; line-height:1.5; margin-bottom:12px}
   .sv-err[hidden]{display:none}
   .q-submit{margin-top:6px; display:flex; flex-direction:column; gap:8px}
+  /* 한 문항씩 진행: 진행 막대 + 다음/이전 버튼 카드 */
+  .sv-prog{height:6px; border-radius:99px; background:#e3e9f2; overflow:hidden; margin-top:8px}
+  .sv-prog i{display:block; height:100%; border-radius:99px; background:var(--blue); transition:width .2s}
+  .sv-navcard{background:#fff; border-radius:20px; padding:14px 16px 12px; box-shadow:var(--shadow)}
+  .sv-navcard .sv-err{margin-bottom:10px}
+  .sv-navcard .stepnav{margin:10px 0 0; text-align:center}
 
   /* ---------- 대시보드 (세로 길이를 줄인 컴팩트 레이아웃) ---------- */
   .dash-head{position:relative; margin-bottom:8px; padding-right:122px; min-height:44px}

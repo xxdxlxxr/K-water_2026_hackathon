@@ -243,6 +243,7 @@
     search: '',
     searchChecked: false,
     sv: emptySurvey(),   // 설문 응답(9문항) + 기타 의견(sv.etc)
+    svQ: 1,              // 설문 현재 문항 번호(1~9) — 한 화면에 한 문항씩
     surveyError: null,
     diagnosis: null,
     geo: null,          // GPS '현 위치로 찾기' 결과 { ok, lat, lng, acc, region, ids, addr, display } 또는 { ok:false, msg, addr? }
@@ -532,43 +533,51 @@
       '<textarea class="other-input" id="svEtc' + q.id + '" data-sv-etc="' + q.id + '" rows="3" maxlength="500" placeholder="‘' + esc(svEtcOpt(q)) + '’에 대한 의견을 적어 주세요.">' + esc(ta) + '</textarea>' +
     '</div>';
   }
+  function svCardHtml(q){
+    let val = state.sv['q' + q.id];
+    let lockedQ4 = q.id === 4 && state.sv.q3.indexOf(SV_Q3_NONE) !== -1;
+    let html = '<section class="qcard svcard' + (q.multi ? ' sv-multi' : '') + '" data-q="' + q.id + '" aria-labelledby="svt' + q.id + '">' +
+      '<div class="qhead"><span class="qno">문항 ' + q.id + ' / ' + SV.length + '</span>' +
+        '<span class="qtype">' + (q.multi ? '복수 선택' : '단일 선택') + '</span></div>' +
+      '<h3 class="qtext" id="svt' + q.id + '">' + esc(q.title) + '</h3>' +
+      (q.note ? '<p class="qnote">' + esc(q.note) + '</p>' : '');
+    if (q.id === 4){
+      html += '<p class="qlock" role="status"' + (lockedQ4 ? '' : ' hidden') + '>문항 3에서 ‘불편 경험 없음’을 선택해 문항 4는 ‘불편 경험 없음’으로 자동 처리됩니다.</p>';
+    }
+    html += '<div class="chips" role="group" aria-labelledby="svt' + q.id + '">';
+    q.opts.forEach(function(o){
+      let on = q.multi ? val.indexOf(o) !== -1 : val === o;
+      let dis = lockedQ4 && o !== SV_Q3_NONE;
+      html += '<button type="button" class="chip' + (on ? ' sel' : '') + '" data-sv="' + q.id + '" data-val="' + esc(o) + '" aria-pressed="' + on + '"' + (dis ? ' disabled' : '') + '>' + esc(o) + '</button>';
+    });
+    html += '</div>' + svEtcHtml(q) +
+      '<div class="q-errmsg" data-qerr="' + q.id + '" role="alert" hidden></div>' +
+    '</section>';
+    return html;
+  }
+  // 설문 화면: 한 화면에 한 문항씩 (문항 1 → 9), 다음/이전 버튼으로 이동
   function renderStep2(){
     let d = DISTRICTS[state.district];
-    let html = stepsHtml() +
+    if (!(state.svQ >= 1 && state.svQ <= SV.length)) state.svQ = 1;
+    let q = SV[state.svQ - 1];
+    let isLast = state.svQ === SV.length;
+    let pct = Math.round(state.svQ / SV.length * 100);
+    return stepsHtml() +
       '<p class="center" style="margin-top:0"><small>선택한 정수장: <b>' + esc(d.name) + '</b>' + (d.plant.addr ? ' · ' + esc(d.plant.addr) : '') + '</small></p>' +
       '<div class="sv-intro"><b>수돗물 사용 설문 · ' + SV.length + '문항</b>' +
-        '<span>모든 문항에 답해 주세요. ‘복수 선택’ 문항은 여러 개를 고를 수 있어요.</span></div>';
-
-    SV.forEach(function(q){
-      let val = state.sv['q' + q.id];
-      let lockedQ4 = q.id === 4 && state.sv.q3.indexOf(SV_Q3_NONE) !== -1;
-      html += '<section class="qcard svcard' + (q.multi ? ' sv-multi' : '') + '" data-q="' + q.id + '" aria-labelledby="svt' + q.id + '">' +
-        '<div class="qhead"><span class="qno">문항 ' + q.id + ' / ' + SV.length + '</span>' +
-          '<span class="qtype">' + (q.multi ? '복수 선택' : '단일 선택') + '</span></div>' +
-        '<h3 class="qtext" id="svt' + q.id + '">' + esc(q.title) + '</h3>' +
-        (q.note ? '<p class="qnote">' + esc(q.note) + '</p>' : '');
-      if (q.id === 4){
-        html += '<p class="qlock" role="status"' + (lockedQ4 ? '' : ' hidden') + '>문항 3에서 ‘불편 경험 없음’을 선택해 문항 4는 ‘불편 경험 없음’으로 자동 처리됩니다.</p>';
-      }
-      html += '<div class="chips" role="group" aria-labelledby="svt' + q.id + '">';
-      q.opts.forEach(function(o){
-        let on = q.multi ? val.indexOf(o) !== -1 : val === o;
-        let dis = lockedQ4 && o !== SV_Q3_NONE;
-        html += '<button type="button" class="chip' + (on ? ' sel' : '') + '" data-sv="' + q.id + '" data-val="' + esc(o) + '" aria-pressed="' + on + '"' + (dis ? ' disabled' : '') + '>' + esc(o) + '</button>';
-      });
-      html += '</div>' + svEtcHtml(q) +
-        '<div class="q-errmsg" data-qerr="' + q.id + '" role="alert" hidden></div>' +
-      '</section>';
-    });
-
-    html += '<div class="qcard sv-submit-card">' +
-      '<div class="sv-err" id="svErr" role="alert"' + (state.surveyError ? '' : ' hidden') + '>' + (state.surveyError ? esc(state.surveyError) : '') + '</div>' +
-      '<div class="q-submit">' +
-        '<button type="button" class="btn primary" data-act="submit-survey">설문 제출하고 대시보드 보기</button>' +
+        '<span>한 화면에 한 문항씩 진행해요. 답을 고른 뒤 다음 버튼을 눌러 주세요.</span>' +
+        '<div class="sv-prog" role="progressbar" aria-label="설문 진행" aria-valuemin="1" aria-valuemax="' + SV.length + '" aria-valuenow="' + state.svQ + '"><i style="width:' + pct + '%"></i></div>' +
       '</div>' +
-    '</div>';
-    html += '<div class="stepnav"><button type="button" class="btn light sm" data-act="prev">← 이전</button></div>';
-    return html;
+      svCardHtml(q) +
+      '<div class="sv-navcard">' +
+        (state.surveyError ? '<div class="sv-err" id="svErr" role="alert">' + esc(state.surveyError) + '</div>' : '') +
+        '<div class="q-submit">' +
+          (isLast
+            ? '<button type="button" class="btn primary" data-act="submit-survey">설문 제출하고 대시보드 보기</button>'
+            : '<button type="button" class="btn primary" data-act="sv-next">다음 문항 →</button>') +
+        '</div>' +
+        '<div class="stepnav"><button type="button" class="btn light sm" data-act="prev">← ' + (state.svQ > 1 ? '이전 문항' : '이전') + '</button></div>' +
+      '</div>';
   }
   // 설문 화면을 다시 그리지 않고 칩·잠금·기타 입력란만 갱신 (스크롤 위치·포커스 유지)
   function svPaint(){
@@ -645,38 +654,62 @@
   function svEtcValue(qid){
     return String((state.sv.etc && state.sv.etc[qid]) || '').trim();
   }
-  // 필수 검증: 응답 누락 문항 + 기타 선택 시 의견 미작성
+  // 필수 검증(문항 하나): 응답 누락 + 기타 선택 시 의견 미작성
+  function svCheck(q){
+    let val = state.sv['q' + q.id];
+    let ok = q.multi ? (val && val.length > 0) : !!val;
+    if (!ok) return { id: q.id, msg: '문항 ' + q.id + '에 응답해 주세요.', focus: 'chip' };
+    if (q.etc && svEtcOn(q) && !svEtcValue(q.id)){
+      return { id: q.id, msg: '문항 ' + q.id + '에서 ‘' + svEtcOpt(q) + '’를 고르셨습니다. 기타 의견을 작성해 주세요.', focus: 'etc' };
+    }
+    return null;
+  }
   function svMissing(){
     let missing = [];
-    SV.forEach(function(q){
-      let val = state.sv['q' + q.id];
-      let ok = q.multi ? (val && val.length > 0) : !!val;
-      if (!ok){ missing.push({ id: q.id, msg: '문항 ' + q.id + '에 응답해 주세요.', focus: 'chip' }); return; }
-      if (q.etc && svEtcOn(q) && !svEtcValue(q.id)){
-        missing.push({ id: q.id, msg: '문항 ' + q.id + '에서 ‘' + svEtcOpt(q) + '’를 고르셨습니다. 기타 의견을 작성해 주세요.', focus: 'etc' });
-      }
-    });
+    SV.forEach(function(q){ let m = svCheck(q); if (m) missing.push(m); });
     return missing;
+  }
+  function svFocusCardError(m){
+    let card = view.querySelector('.svcard[data-q="' + m.id + '"]');
+    if (!card) return;
+    svSetError(m.id, m.msg);
+    let target = (m.focus === 'etc') ? card.querySelector('.sv-etc textarea') : card.querySelector('.chip[data-sv]');
+    if (target) target.focus({ preventScroll: true });
+    card.scrollIntoView({ block: 'nearest' });
+    announce(m.msg);
+  }
+  // 다음 문항: 현재 문항만 검증하고 통과하면 다음 문항으로 (마지막 문항이면 제출)
+  function svNext(){
+    let q = SV[state.svQ - 1];
+    if (!q) return;
+    let m = svCheck(q);
+    if (m){ svFocusCardError(m); return; }
+    svSetError(q.id, '');
+    if (state.svQ < SV.length){
+      state.svQ = state.svQ + 1;
+      state.surveyError = null;
+      render();
+      window.scrollTo(0, 0);
+      let first = view.querySelector('.svcard .chip[data-sv]');
+      if (first) first.focus({ preventScroll: true });
+      announce('문항 ' + state.svQ + ' / ' + SV.length + '.');
+    } else {
+      submitSurvey();
+    }
   }
   function submitSurvey(){
     let missing = svMissing();
-    SV.forEach(function(q){ svSetError(q.id, ''); });
     if (!missing.length){
       state.surveyError = null;
       finishSurvey();
       return;
     }
-    missing.forEach(function(m){ svSetError(m.id, m.msg); });
-    state.surveyError = '응답하지 않았거나 의견을 작성해야 하는 문항이 있어요: ' + missing.map(function(m){ return '문항 ' + m.id; }).join(', ') + '번. 표시된 문항을 확인해 주세요.';
-    let sum = document.getElementById('svErr');
-    if (sum){ sum.textContent = state.surveyError; sum.hidden = false; }
     let first = missing[0];
-    let card = view.querySelector('.svcard[data-q="' + first.id + '"]');
-    if (card){
-      card.scrollIntoView({ block: 'center' });
-      let target = (first.focus === 'etc') ? card.querySelector('.sv-etc textarea') : card.querySelector('.chip[data-sv]');
-      if (target) target.focus({ preventScroll: true });
-    }
+    state.surveyError = '응답하지 않았거나 의견을 작성해야 하는 문항이 있어요: ' + missing.map(function(m){ return '문항 ' + m.id; }).join(', ') + '번. 표시된 문항을 확인해 주세요.';
+    state.svQ = first.id;
+    render();
+    window.scrollTo(0, 0);
+    svFocusCardError(first);
     announce('설문 응답이 필요합니다. ' + missing.map(function(m){ return '문항 ' + m.id; }).join(', ') + '번을 확인해 주세요.');
   }
 
@@ -959,7 +992,7 @@
   function stepAnnouncement(){
     if (state.step === 0) return '첫 화면입니다. 물길 확인하기 버튼을 누르면 시작합니다.';
     if (state.step === 1) return '정수장 선택 단계입니다. 주소·지역이나 정수장 이름으로 검색하거나, 현 위치로 찾기를 눌러 주세요.';
-    if (state.step === 2) return '설문 단계입니다. 수돗물 사용 설문 ' + SV.length + '문항입니다. 모든 문항에 답한 뒤 설문 제출 버튼을 눌러 주세요.';
+    if (state.step === 2) return '설문 단계입니다. 수돗물 사용 설문 ' + SV.length + '문항 중 ' + state.svQ + '번 문항입니다. 답을 고른 뒤 다음 문항 버튼을 눌러 주세요.';
     let dd = DISTRICTS[state.district];
     if (!dd) return '수질 대시보드입니다.';
     if (!dd.hasData) return dd.name + ' 대시보드입니다. 2025년 법정수질검사 결과 자료가 없어 측정값을 표시하지 않습니다.';
@@ -991,6 +1024,7 @@
     state.district = null;
     state.myDistrict = null;
     state.sv = emptySurvey();
+    state.svQ = 1;
     state.surveyError = null;
     state.diagnosis = null;
     state.search = '';
@@ -1008,6 +1042,7 @@
     state.district = id;
     state.myDistrict = id;
     state.sv = emptySurvey();
+    state.svQ = 1;
     state.surveyError = null;
     state.diagnosis = null;
     state.step = 2;
@@ -1034,6 +1069,16 @@
       return;
     }
     if (state.step === 2){
+      if (state.svQ > 1){
+        state.svQ = state.svQ - 1;
+        state.surveyError = null;
+        render();
+        window.scrollTo(0, 0);
+        let c = view.querySelector('.svcard .chip[data-sv]');
+        if (c) c.focus({ preventScroll: true });
+        announce('문항 ' + state.svQ + ' / ' + SV.length + '.');
+        return;
+      }
       state.step = 1;
       state.surveyError = null;
       render();
@@ -1043,6 +1088,7 @@
     if (state.step === 3){
       state.step = 2;
       state.diagnosis = null;
+      state.svQ = 1;
       render();
       window.scrollTo(0, 0);
     }
@@ -1087,6 +1133,7 @@
       return;
     }
     if (act === 'prev'){ goPrev(); return; }
+    if (act === 'sv-next'){ svNext(); return; }
     if (act === 'locate'){ locateMe(t); return; }
     if (act === 'submit-survey'){ submitSurvey(); return; }
     if (act === 'resume-survey'){ resumeSurvey(); return; }
