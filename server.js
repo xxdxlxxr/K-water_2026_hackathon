@@ -239,6 +239,7 @@ app.post('/api/complaints', express.json({ limit: '64kb' }), (req, res) => {
   if (!types.length) return res.status(400).json({ ok: false, error: '민원 유형을 하나 이상 골라 주세요.' });
   if (address.length < 2) return res.status(400).json({ ok: false, error: '발생 주소를 입력해 주세요.' });
   if (content.length < 10) return res.status(400).json({ ok: false, error: '민원 내용을 10자 이상 입력해 주세요.' });
+  if (!contact) return res.status(400).json({ ok: false, error: '연락처를 입력해 주세요.' });
   if (b.agree !== true) return res.status(400).json({ ok: false, error: '개인정보 수집·이용 동의가 필요합니다.' });
   try {
     const list = loadComplaints();

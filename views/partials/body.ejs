@@ -60,7 +60,7 @@
             <input id="cmpName" type="text" maxlength="40" placeholder="홍길동" autocomplete="name">
           </div>
           <div class="cmp-field">
-            <label for="cmpContact">연락처 <small>선택</small></label>
+            <label for="cmpContact">연락처 <span class="req">필수</span></label>
             <input id="cmpContact" type="text" maxlength="80" placeholder="전화번호 또는 이메일" autocomplete="tel">
           </div>
         </div>
@@ -70,7 +70,6 @@
         </label>
         <div class="cmp-err" id="cmpError" role="alert" hidden></div>
         <button type="submit" class="btn primary cmp-submit" id="cmpSubmit">민원 접수하기</button>
-        <a class="cmp-official" href="https://www.kwater.or.kr/cust/sub02/sub01/infoPage.do?s_mid=699" target="_blank" rel="noopener noreferrer">K-water 공식 민원 페이지에서 직접 접수하기 →</a>
       </form>
       <div class="cmp-done" id="cmpDone" hidden>
         <div class="cmp-done-ic" aria-hidden="true">✓</div>
