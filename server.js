@@ -484,9 +484,10 @@ app.get('/plan', (req, res) => {
    /admin 은 로그인 전에는 admin/login.html(시작 화면 + 로그인)만 보여 주고,
    POST /api/admin/login 으로 아이디·비밀번호를 확인한 뒤에만 담당자 화면 HTML 을 내려준다.
    로그인 상태는 HMAC 서명 쿠키(HttpOnly, 8시간)로 유지한다.
-   아이디·비밀번호는 환경변수 ADMIN_ID · ADMIN_PASSWORD 로 바꿀 수 있다. */
-const ADMIN_ID = process.env.ADMIN_ID || 'admin';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin';
+   아이디·비밀번호는 환경변수 ADMIN_ID · ADMIN_PASSWORD 로 바꿀 수 있다.
+   운영(Vercel)에서는 환경변수가 없으면 로그인할 수 없다(기본 계정 없음). 로컬 개발에서만 admin/admin 허용. */
+const ADMIN_ID = process.env.ADMIN_ID || (IS_SERVERLESS ? '' : 'admin');
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || (IS_SERVERLESS ? '' : 'admin');
 const ADMIN_COOKIE = 'mk_admin';
 const ADMIN_TTL_MS = 8 * 60 * 60 * 1000;
 const ADMIN_SECRET = process.env.ADMIN_SECRET || crypto.createHash('sha256').update('mulkil-admin|' + ADMIN_ID + '|' + ADMIN_PASSWORD).digest('hex');

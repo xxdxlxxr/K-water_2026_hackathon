@@ -2,3 +2,4 @@ node_modules/
 kakao.key
 data/complaints.json
 data/surveys.json
+data/cases.json
