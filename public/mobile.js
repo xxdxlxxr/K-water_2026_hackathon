@@ -577,11 +577,6 @@
             }).join('') +
           '</div>' +
         '</div>' +
-        '<div class="ds-arrow" aria-hidden="true">' +
-          '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">' +
-            '<path d="M12 4v14M6 12l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
-          '</svg>' +
-        '</div>' +
         '<div class="diag-sec">' +
           '<div class="ds-lab">측정값과 비교한 영향 인자</div>' +
           '<div class="dfacs">' +
