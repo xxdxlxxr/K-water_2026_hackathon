@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>물길 — 우리집에 오는 물</title>
-<link rel="stylesheet" href="/public/mobile.css">
+<link rel="stylesheet" href="/public/mobile.css?v=<%= assetV.css %>">
 </head>
 <body>
 <%- include('partials/body') %>
 <script>window.__PLANT_DATA__ = <%- JSON.stringify(plants).replace(/</g, '\\u003c') %>;</script>
-<script src="/public/mobile.js"></script>
+<script src="/public/mobile.js?v=<%= assetV.js %>"></script>
 </body>
 </html>

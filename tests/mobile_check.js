@@ -62,8 +62,8 @@ check('<html lang="ko">', /<html lang="ko">/.test(html));
 check('viewport 메타 (viewport-fit=cover)', /name="viewport"[^>]*width=device-width/.test(html) && /viewport-fit=cover/.test(html));
 check('<title> 존재', /<title>[^<]+<\/title>/.test(html));
 check('<h1> 존재 (스크린리더용)', /<h1[^>]*>/.test(bodyHtml));
-check('브라우저 로직 분리: /public/mobile.js (템플릿은 셸 + 데이터 주입만)', /<script src="\/public\/mobile\.js"><\/script>/.test(templateHtml) && /window\.__PLANT_DATA__/.test(templateHtml));
-check('스타일 분리: /public/mobile.css 링크', /<link rel="stylesheet" href="\/public\/mobile\.css">/.test(templateHtml) && !/<style>/.test(templateHtml));
+check('브라우저 로직 분리: /public/mobile.js (템플릿은 셸 + 데이터 주입만)', /<script src="\/public\/mobile\.js(\?v=[^"]*)?"><\/script>/.test(templateHtml) && /window\.__PLANT_DATA__/.test(templateHtml));
+check('스타일 분리: /public/mobile.css 링크', /<link rel="stylesheet" href="\/public\/mobile\.css(\?v=[^"]*)?">/.test(templateHtml) && !/<style>/.test(templateHtml));
 check('데이터 리터럴이 브라우저 JS에 직접 박혀 있지 않음 (data/plants.json 주입)', !/PLANT_ROWS\s*=\s*\[/.test(script) && /PLANT_ROWS = PD\.rows/.test(script));
 check('onclick 등 인라인 핸들러 없음', !/\son(click|change|input|submit)=/i.test(html));
 const extLinks = [...html.matchAll(/<a\b[^>]*href="(https?:[^"]+)"[^>]*>/g)];
@@ -252,7 +252,7 @@ console.log('\n[7] Node 구조 (Express + EJS)');
 check('package.json: express·ejs 의존성 + start 스크립트', !!(pkg.dependencies && pkg.dependencies.express && pkg.dependencies.ejs && pkg.scripts && /node server\.js/.test(pkg.scripts.start || '')));
 check('server.js: Express 앱 + EJS 뷰 엔진', /require\('express'\)/.test(serverJs) && /app\.set\('view engine', 'ejs'\)/.test(serverJs));
 check('server.js: 라우트 /mobile·/api/plants·/api/rag/search·/api/chat', /app\.get\('\/mobile'/.test(serverJs) && /app\.get\('\/api\/plants'/.test(serverJs) && /app\.get\('\/api\/rag\/search'/.test(serverJs) && /app\.post\('\/api\/chat'/.test(serverJs));
-check("server.js: /mobile 은 res.render('mobile', …)", /res\.render\('mobile', \{ plants: loadPlants\(\) \}\)/.test(serverJs));
+check("server.js: /mobile 은 res.render('mobile', …)", /res\.render\('mobile', \{ plants: loadPlants\(\), assetV: \{/.test(serverJs));
 check('server.js: 관리자 페이지 접근 제어 — 로그인 전 /admin 은 admin/login.html(고정 시작 화면 + 로그인 카드), 로그인 후에만 담당자 화면 HTML · /api/admin/login·logout·session · HttpOnly 쿠키', /process\.env\.ADMIN_ID/.test(serverJs) && /process\.env\.ADMIN_PASSWORD/.test(serverJs) && /ADMIN_COOKIE = 'mk_admin'/.test(serverJs) && /HttpOnly; SameSite=Lax/.test(serverJs) && /app\.post\('\/api\/admin\/login'/.test(serverJs) && /app\.post\('\/api\/admin\/logout'/.test(serverJs) && /app\.get\('\/api\/admin\/session'/.test(serverJs) && /if \(!adminSession\(req\)\) return res\.sendFile\(ADMIN_LOGIN_FILE\);\s*return res\.sendFile\(ADMIN_FILE\);/.test(serverJs) && fs.existsSync(path.join(ROOT, 'admin', 'login.html')) && fs.existsSync(path.join(ROOT, 'admin', '우리집_수질_담당자화면_PC.html')) && /승인된 담당자만 이용할 수 있습니다/.test(fs.readFileSync(path.join(ROOT, 'admin', 'login.html'), 'utf8')) && !/3초 후 자동으로 열립니다|showIntro\(\)/.test(fs.readFileSync(path.join(ROOT, 'admin', '우리집_수질_담당자화면_PC.html'), 'utf8') + fs.readFileSync(path.join(ROOT, 'admin', 'login.html'), 'utf8')) && /includeFiles": "\{public,views,data,rag,lib,admin\}\/\*\*"/.test(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')));
 check('server.js: 고정 무응답 문구(정확히) 포함', serverJs.indexOf(NO_INFO) !== -1);
 check('server.js: 답변 규칙 4 — 실데이터 고지 문구', serverJs.indexOf('한국수자원공사가 운영하는 정수장의 2025년 법정수질검사 결과(정수장 채수)이며 댁 수도꼭지 수질과 다를 수 있다') !== -1);
@@ -311,7 +311,7 @@ check('원인 진단 카드 CSS: 배지·상태 플래그·증상 칩·인자 �
 check('원인 진단 해설·각주는 토글(<details class="diag-more">) 안에 — 기본 접힘, 누르면 펼쳐짐', /'<details class="diag-more">' \+\s*'<summary>진단 해설 보기<\/summary>' \+/.test(script) && /\.diag-more > summary\{[^}]*list-style:none; cursor:pointer; margin:6px 0 0; font-size:12px; font-weight:700; color:var\(--blue-dark\); background:var\(--blue-soft\); border-radius:99px; padding:3px 9px; min-height:28px/.test(style) && /\.diag-more > summary::-webkit-details-marker\{display:none\}/.test(style) && /\.diag-more > summary::after\{content:'▾'/.test(style) && /\.diag-more\[open\] > summary::after\{transform:rotate\(180deg\)\}/.test(style) && /\.diag-more > summary:focus-visible\{outline:3px solid var\(--blue-dark\)/.test(style) && !/<details class="diag-more" open/.test(script));
 check('EJS 템플릿 렌더 성공 (include + 데이터 주입)', (() => {
   try {
-    const out = require('ejs').render(templateHtml, { plants: plantsData }, { filename: FILES.template });
+    const out = require('ejs').render(templateHtml, { plants: plantsData, assetV: { css: '1', js: '1' } }, { filename: FILES.template });
     return out.indexOf('<div class="bottle-friend"') !== -1 && out.indexOf('window.__PLANT_DATA__ = {') !== -1 &&
       out.indexOf('<main id="view"></main>') !== -1 && out.indexOf('id="chatPanel"') !== -1 && out.indexOf('<%') === -1;
   } catch (e) { return false; }
