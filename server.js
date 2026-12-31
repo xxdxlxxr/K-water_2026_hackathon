@@ -297,6 +297,13 @@ app.get('/plan', (req, res) => {
   res.sendFile(path.join(ROOT, '우리집_수질_대시보드_기획안.html'));
 });
 
+// K-water 담당자 화면(관리자 페이지) — admin/ 폴더의 단일 HTML 그대로 제공
+const ADMIN_FILE = path.join(ROOT, 'admin', '우리집_수질_담당자화면_PC.html');
+app.get(['/admin', '/admin/'], (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.sendFile(ADMIN_FILE);
+});
+
 // 정적 파일: /public (CSS·브라우저 JS) + 루트의 나머지 자료(이미지·문서·기존 HTML)
 const staticOpts = {
   index: false,

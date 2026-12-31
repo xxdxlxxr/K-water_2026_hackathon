@@ -251,6 +251,7 @@ check('package.json: express·ejs 의존성 + start 스크립트', !!(pkg.depend
 check('server.js: Express 앱 + EJS 뷰 엔진', /require\('express'\)/.test(serverJs) && /app\.set\('view engine', 'ejs'\)/.test(serverJs));
 check('server.js: 라우트 /mobile·/api/plants·/api/rag/search·/api/chat', /app\.get\('\/mobile'/.test(serverJs) && /app\.get\('\/api\/plants'/.test(serverJs) && /app\.get\('\/api\/rag\/search'/.test(serverJs) && /app\.post\('\/api\/chat'/.test(serverJs));
 check("server.js: /mobile 은 res.render('mobile', …)", /res\.render\('mobile', \{ plants: loadPlants\(\) \}\)/.test(serverJs));
+check('server.js: 관리자 페이지 /admin → admin/우리집_수질_담당자화면_PC.html 제공 (파일 존재)', /app\.get\(\['\/admin', '\/admin\/'\],/.test(serverJs) && /admin', '우리집_수질_담당자화면_PC\.html'/.test(serverJs) && fs.existsSync(path.join(ROOT, 'admin', '우리집_수질_담당자화면_PC.html')) && /includeFiles": "\{public,views,data,rag,lib,admin\}\/\*\*"/.test(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')));
 check('server.js: 고정 무응답 문구(정확히) 포함', serverJs.indexOf(NO_INFO) !== -1);
 check('server.js: 답변 규칙 4 — 실데이터 고지 문구', serverJs.indexOf('한국수자원공사가 운영하는 정수장의 2025년 법정수질검사 결과(정수장 채수)이며 댁 수도꼭지 수질과 다를 수 있다') !== -1);
 check('server.js: API 키는 서버에서만 읽음 (클라이언트 노출 없음)', /process\.env\.SEIAX_API_KEY/.test(serverJs) && !/SEIAX_API_KEY|Bearer\s/i.test(script));
