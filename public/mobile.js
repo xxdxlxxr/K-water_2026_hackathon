@@ -286,20 +286,22 @@
     let title = matched.length ? ('유력 영향 인자: ' + matched.join('·')) : '측정값에서 일치하는 초과 항목 없음';
 
     if (matched.length){
-      lines.push('설문 응답(' + labels.join(', ') + ')과 이 정수장 측정값의 기준 초과 항목(' + matched.join('·') + ')이 일치합니다.');
+      lines.push('설문에서 고르신 증상의 영향 인자 중 ' + matched.join('·') + '이(가) 이 정수장 측정값에서 기준을 넘었어요.');
     }
     if (unmatched.length){
       if (matched.length){
-        lines.push(unmatched.join('·') + '은(는) 이 정수장 측정값에서 기준 초과로 나타나지 않았습니다. 댁 내부 배관(노후 수도관)이나 일시적 요인일 수 있습니다.');
+        lines.push(unmatched.join('·') + '은(는) 기준을 넘지 않았어요. 댁 내부 배관(노후 수도관)이나 일시적 요인도 함께 살펴보세요.');
       } else {
-        lines.push('설문에서 고르신 항목(' + labels.join(', ') + ')의 영향 인자(' + factors.join('·') + ')는 이 정수장 법정검사 결과에서 기준을 넘지 않았습니다. 댁 내부 배관(노후 수도관)이나 일시적 요인일 수 있어요.');
+        lines.push('영향 인자가 이 정수장 법정검사 결과에서는 모두 기준 이내예요. 댁 내부 배관(노후 수도관)이나 일시적 요인일 수 있어요.');
       }
     }
     if (!matched.length && d.bad.length === 0){
-      lines.push('이 정수장 측정값은 모든 항목이 기준 내입니다.');
+      lines.push('이 정수장 측정값은 모든 항목이 기준 내예요.');
     }
-    lines.push('(2025년 12월 법정수질검사 결과 기준 진단)');
-    return { cls: cls, title: title, lines: lines, factors: factors, matched: matched, labels: labels };
+    // 화면 시각화용 데이터: 고른 증상(맛·냄새·색깔) → 영향 인자 → 측정값 비교
+    let symptoms = picked.map(function(p){ return { label: p.label, value: p.value }; });
+    return { cls: cls, title: title, lines: lines, symptoms: symptoms, factors: factors, matched: matched,
+      foot: '(2025년 12월 법정수질검사 결과 기준 진단)' };
   }
 
   /* ---------------- 단계 표시 ---------------- */
@@ -547,6 +549,74 @@
     return measureDiagnosis(d, my ? my.name : '');
   }
 
+  /* 원인 진단 카드 — 한눈에 들어오도록 시각화:
+     [설문 증상 칩] → (화살표) → [영향 인자별 측정값·기준 비교 행] → [요약 문장] */
+  function diagItemOf(d, k){
+    let all = d.items.concat(d.more || []);
+    for (let i = 0; i < all.length; i++) if (all[i].k === k) return all[i];
+    return null;
+  }
+  function diagHtml(d, dg){
+    let hasFlow = !!(dg.factors && dg.factors.length);
+    let hitAny = !!(dg.matched && dg.matched.length);
+    let html = '<div class="diag ' + (dg.cls || '') + '" role="note">' +
+      '<div class="diag-head"><span class="diag-badge">원인 진단</span>' +
+        (hasFlow ? (hitAny
+          ? '<span class="diag-flag hit">기준 초과 항목과 일치</span>'
+          : '<span class="diag-flag none">기준 초과 항목 없음</span>') : '') +
+      '</div>' +
+      '<b class="t">' + esc(dg.title) + '</b>';
+
+    if (hasFlow){
+      html +=
+        '<div class="diag-sec">' +
+          '<div class="ds-lab">설문에서 고르신 증상</div>' +
+          '<div class="dchips">' +
+            (dg.symptoms || []).map(function(s){
+              return '<span class="dchip"><span class="dc-cat">' + esc(s.label) + '</span>' + esc(s.value) + '</span>';
+            }).join('') +
+          '</div>' +
+        '</div>' +
+        '<div class="ds-arrow" aria-hidden="true">' +
+          '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">' +
+            '<path d="M12 4v14M6 12l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '</svg>' +
+        '</div>' +
+        '<div class="diag-sec">' +
+          '<div class="ds-lab">측정값과 비교한 영향 인자</div>' +
+          '<div class="dfacs">' +
+            dg.factors.map(function(k){
+              let it = diagItemOf(d, k);
+              let hit = (dg.matched || []).indexOf(k) !== -1;
+              let st = hit ? 'bad' : (it ? it.st : 'na');
+              let valTxt = it ? (it.v + (it.u && it.v !== '–' ? ' ' + it.u : '')) : '–';
+              let pillTxt = hit ? '기준 초과' : (st === 'na' ? '자료 없음' : '기준 내');
+              let pillCls = hit ? 'bad' : (st === 'na' ? 'na' : 'ok');
+              return '<div class="dfac ' + (hit ? 'bad' : 'ok') + '">' +
+                '<div class="dfac-l">' +
+                  '<span class="dfac-k">' + esc(k) + '</span>' +
+                  (it && it.std ? '<span class="dfac-s">' + esc(it.std) + '</span>' : '') +
+                '</div>' +
+                '<div class="dfac-r">' +
+                  '<span class="dfac-v">' + esc(valTxt) + '</span>' +
+                  '<span class="rpill ' + pillCls + '">' + pillTxt + '</span>' +
+                '</div>' +
+              '</div>';
+            }).join('') +
+          '</div>' +
+        '</div>';
+    }
+
+    if (dg.lines && dg.lines.length){
+      html += '<div class="diag-notes">' +
+        dg.lines.map(function(l){ return '<p>' + esc(l) + '</p>'; }).join('') +
+      '</div>';
+    }
+    if (dg.foot) html += '<div class="diag-foot">' + esc(dg.foot) + '</div>';
+    html += '</div>';
+    return html;
+  }
+
   function districtSelectHtml(d){
     let open = !!state.ddOpen;
     let html = '<div class="dselect">' +
@@ -624,7 +694,7 @@
                 '<span class="rrow-top">' +
                   '<span class="rk-name">' + esc(it.k) + '</span>' +
                   '<span class="rk-std">' + esc(it.std) + '</span>' +
-                  '<span class="rinfo-chip">설명</span>' +
+                  rinfoChipHtml() +
                 '</span>' +
                 '<span class="rbar" aria-hidden="true"><i style="width:' + it.pct + '%"></i></span>' +
               '</span>' +
@@ -644,9 +714,7 @@
           '<span>‘동네 선택’에서 다른 정수장을 고르거나, 아래 「다른 주소로 다시 하기」로 주소를 다시 찾아 주세요.</span>' +
         '</div>' +
       '</div>') +
-      '<div class="diag ' + dg.cls + '" role="note"><b class="t">원인 진단 — ' + esc(dg.title) + '</b>' +
-        dg.lines.map(function(l){ return '<div>' + esc(l) + '</div>'; }).join('') +
-      '</div>' +
+      diagHtml(d, dg) +
       '<div class="report-card">' +
         '<div class="rhead"><span class="rk">민원 신청</span><b class="rt">물이 이상할 땐<br>민원으로 알려주세요</b></div>' +
         '<span class="rchar" aria-hidden="true"><img src="/public/banner-char.png" alt="" width="210" height="268" decoding="async"></span>' +
@@ -680,6 +748,18 @@
     '</div>';
   }
 
+  /* 항목 쉬운 설명 아이콘 — 모든 행에 똑같은 정보(ⓘ) 아이콘. 스크린리더용으로 '설명' 라벨을 함께 둔다 */
+  function rinfoChipHtml(){
+    return '<span class="rinfo-chip">' +
+      '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">' +
+        '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>' +
+        '<path d="M12 11v5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
+        '<circle cx="12" cy="7.8" r="1.2" fill="currentColor"/>' +
+      '</svg>' +
+      '<span class="sr-only">설명</span>' +
+    '</span>';
+  }
+
   /* 정수장 정보 카드 안 '다른 검사 항목 보기' (접었다 펼침) — 항목을 누르면 쉬운 설명도 펼쳐진다 */
   function extraItemsHtml(d){
     return '<details class="more-items"><summary>다른 검사 항목 보기 (' + d.more.length + '개)</summary><div class="more-list">' +
@@ -688,7 +768,7 @@
         let pcls = it.st === 'bad' ? 'bad' : (it.st === 'na' ? 'na' : 'ok');
         let ptxt = it.st === 'bad' ? '주의' : (it.st === 'na' ? '자료 없음' : '적합');
         return '<details class="mrow"><summary>' +
-          '<span class="mk"><span class="mkn">' + esc(it.k) + '</span><small>' + esc(it.std) + '</small><span class="rinfo-chip">설명</span></span>' +
+          '<span class="mk"><span class="mkn">' + esc(it.k) + '</span><small>' + esc(it.std) + '</small>' + rinfoChipHtml() + '</span>' +
           '<span class="mv">' + esc(it.v) + (it.u && it.v !== '–' ? ' ' + esc(it.u) : '') + '</span>' +
           '<span class="rpill ' + pcls + '">' + ptxt + '</span>' +
           '</summary>' + infoBodyHtml(it) + '</details>';
