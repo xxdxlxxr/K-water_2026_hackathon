@@ -1528,7 +1528,8 @@
     if (content.length < 10){ cmpShowError('민원 내용을 10자 이상 입력해 주세요.', cmpContent); return; }
     let contact = cmpContact.value.trim();
     if (!contact){ cmpShowError('연락처를 입력해 주세요.', cmpContact); return; }
-    if (!/^[0-9+\-\s()]{8,20}$/.test(contact) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)){ cmpShowError('연락처는 전화번호 또는 이메일 형식으로 입력해 주세요.', cmpContact); return; }
+    let cdig = contact.replace(/[^0-9]/g, '');
+    if (cdig.length < 9 || cdig.length > 11 || cdig.charAt(0) !== '0'){ cmpShowError('연락처는 전화번호를 정확히 입력해 주세요. (예: 010-1234-5678)', cmpContact); return; }
     if (!cmpAgree.checked){ cmpShowError('개인정보 수집·이용에 동의해 주세요.', cmpAgree); return; }
     cmpError.hidden = true;
     let d = DISTRICTS[state.district];
@@ -1587,6 +1588,34 @@
   });
   cmpContent.addEventListener('input', function(){
     cmpCount.textContent = (cmpContent.value || '').length + ' / 500';
+  });
+  // 연락처: 숫자만 남기고 전화번호 형식에 맞춰 하이픈 자동 입력 (010-1234-5678, 02-123-4567 등)
+  function fmtPhone(v){
+    let d = String(v || '').replace(/[^0-9]/g, '').slice(0, 11);
+    if (!d) return '';
+    if (d.slice(0, 2) === '02'){                     // 서울: 02-XXX-XXXX / 02-XXXX-XXXX
+      if (d.length <= 2) return d;
+      if (d.length <= 5) return d.slice(0, 2) + '-' + d.slice(2);
+      if (d.length <= 9) return d.slice(0, 2) + '-' + d.slice(2, 5) + '-' + d.slice(5);
+      return d.slice(0, 2) + '-' + d.slice(2, 6) + '-' + d.slice(6);
+    }
+    if (d.slice(0, 2) === '01'){                     // 휴대전화: 010-XXXX-XXXX
+      if (d.length <= 3) return d;
+      if (d.length <= 7) return d.slice(0, 3) + '-' + d.slice(3);
+      return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+    }
+    if (d.charAt(0) !== '0'){                        // 대표번호 등: XXXX-XXXX
+      if (d.length <= 4) return d;
+      return d.slice(0, 4) + '-' + d.slice(4);
+    }
+    if (d.length <= 3) return d;                     // 지역번호: 0XX-XXX-XXXX / 0XX-XXXX-XXXX
+    if (d.length <= 6) return d.slice(0, 3) + '-' + d.slice(3);
+    if (d.length <= 10) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
+    return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+  }
+  cmpContact.addEventListener('input', function(){
+    let out = fmtPhone(cmpContact.value);
+    if (cmpContact.value !== out) cmpContact.value = out;
   });
   cmpForm.addEventListener('submit', function(ev){
     ev.preventDefault();

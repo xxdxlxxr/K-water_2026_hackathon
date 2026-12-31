@@ -240,6 +240,8 @@ app.post('/api/complaints', express.json({ limit: '64kb' }), (req, res) => {
   if (address.length < 2) return res.status(400).json({ ok: false, error: '발생 주소를 입력해 주세요.' });
   if (content.length < 10) return res.status(400).json({ ok: false, error: '민원 내용을 10자 이상 입력해 주세요.' });
   if (!contact) return res.status(400).json({ ok: false, error: '연락처를 입력해 주세요.' });
+  const cdig = contact.replace(/[^0-9]/g, '');
+  if (cdig.length < 9 || cdig.length > 11 || cdig.charAt(0) !== '0') return res.status(400).json({ ok: false, error: '연락처는 전화번호를 정확히 입력해 주세요. (예: 010-1234-5678)' });
   if (b.agree !== true) return res.status(400).json({ ok: false, error: '개인정보 수집·이용 동의가 필요합니다.' });
   try {
     const list = loadComplaints();
