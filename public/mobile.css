@@ -289,6 +289,8 @@
   .center{text-align:center}
   .mt8{margin-top:8px}
   .mt12{margin-top:12px}
+  /* 설문 안내 문구: 어절(띄어쓰기) 단위로만 줄바꿈되도록 */
+  .two-line{display:block; word-break:keep-all}
   .stepnav{display:flex; justify-content:flex-start; margin:16px 0 4px}
   .stepnav .btn{width:auto}
 

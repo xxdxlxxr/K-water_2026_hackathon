@@ -501,7 +501,7 @@
     } else if (state.q1 === '예'){
       html += '<div class="detail-block"><div class="empty-box plain" style="margin:0">‘예’를 누르면 맛·냄새·색깔 항목을 묻지 않고 바로 대시보드로 이동합니다.</div></div>';
     } else {
-      html += '<p class="mt12"><small>‘아니오’를 누르면 맛·냄새·색깔 항목이 펼쳐집니다(복수 선택 가능). ‘예’는 바로 대시보드로 이동합니다.</small></p>';
+      html += '<p class="mt12"><small class="two-line">‘아니오’를 누르면 맛·냄새·색깔 항목이 펼쳐집니다<br>(복수 선택 가능). ‘예’는 바로 대시보드로 이동합니다.</small></p>';
     }
     html += '</div>';
     html += '<div class="stepnav"><button type="button" class="btn light sm" data-act="prev">← 이전</button></div>';
