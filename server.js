@@ -303,8 +303,8 @@ app.get('/plan', (req, res) => {
    POST /api/admin/login 으로 아이디·비밀번호를 확인한 뒤에만 담당자 화면 HTML 을 내려준다.
    로그인 상태는 HMAC 서명 쿠키(HttpOnly, 8시간)로 유지한다.
    아이디·비밀번호는 환경변수 ADMIN_ID · ADMIN_PASSWORD 로 바꿀 수 있다. */
-const ADMIN_ID = process.env.ADMIN_ID || 'kwater';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'kwater2026';
+const ADMIN_ID = process.env.ADMIN_ID || 'admin';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin';
 const ADMIN_COOKIE = 'mk_admin';
 const ADMIN_TTL_MS = 8 * 60 * 60 * 1000;
 const ADMIN_SECRET = process.env.ADMIN_SECRET || crypto.createHash('sha256').update('mulkil-admin|' + ADMIN_ID + '|' + ADMIN_PASSWORD).digest('hex');
