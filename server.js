@@ -408,13 +408,15 @@ app.post('/api/surveys', express.json({ limit: '64kb' }), async (req, res) => {
 
 /* ---------------- 페이지 ---------------- */
 // 모바일 대시보드 (EJS 템플릿 + data/plants.json + public/)
-// 브라우저가 예전 mobile.js·mobile.css를 캐시에서 계속 쓰지 않도록 파일 수정 시각을 버전(?v=)으로 붙인다.
+// 브라우저가 예전 mobile.js·mobile.css를 캐시에서 계속 쓰지 않도록 파일 내용 해시를 버전(?v=)으로 붙인다.
 function assetVersion(name) {
-  try { return String(Math.floor(fs.statSync(path.join(ROOT, 'public', name)).mtimeMs)); }
-  catch (e) { return '1'; }
+  try {
+    const buf = fs.readFileSync(path.join(ROOT, 'public', name));
+    return require('crypto').createHash('md5').update(buf).digest('hex').slice(0, 10);
+  } catch (e) { return '1'; }
 }
 app.get('/mobile', (req, res) => {
-  res.set('Cache-Control', 'no-cache');
+  res.set('Cache-Control', 'no-store');
   res.render('mobile', { plants: loadPlants(), assetV: { css: assetVersion('mobile.css'), js: assetVersion('mobile.js') } });
 });
 
@@ -556,7 +558,7 @@ app.get('/admin/login', (req, res) => {
 const staticOpts = {
   index: false,
   etag: false,
-  setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache')
+  setHeaders: (res) => res.setHeader('Cache-Control', 'no-store, max-age=0')
 };
 app.use('/public', express.static(path.join(ROOT, 'public'), staticOpts));
 app.use(express.static(ROOT, staticOpts));
