@@ -209,22 +209,93 @@ app.get('/api/reverse-geocode', async (req, res) => {
   }
 });
 
-/* ---------------- API: 민원 접수 (/api/complaints) ----------------
-   대시보드 「K-water 민원 신청하기」 → 민원 접수 폼에서 보낸 내용을 data/complaints.json 에 저장하고 접수번호를 돌려준다.
-   접수번호 형식: WQ-YYYYMMDD-### (하루 단위 순번) */
-// Vercel 같은 서버리스 환경에서는 프로젝트 폴더가 읽기 전용이라 /tmp에 저장한다(인스턴스가 살아있는 동안 유지).
+/* ---------------- 저장소: 모바일 설문·민원 기록 ----------------
+   로컬(node server.js): data/surveys.json · data/complaints.json 파일에 저장한다.
+   Vercel: Vercel Blob(비공개 저장소, 환경 변수 BLOB_READ_WRITE_TOKEN)의 feed.json 한 곳에 모아 저장한다.
+   → 서버리스 인스턴스가 새로 뜨거나 화면을 새로고침해도 누적 응답·조치 건이 그대로 남는다.
+     (Blob 환경 변수가 없는 배포에서는 예전처럼 /tmp 파일을 쓴다 — 인스턴스가 살아있는 동안만 유지) */
 const IS_SERVERLESS = !!process.env.VERCEL;
-const COMPLAINT_FILE = IS_SERVERLESS
-  ? path.join(os.tmpdir(), 'mulkil-data', 'complaints.json')
-  : path.join(ROOT, 'data', 'complaints.json');
-const CMP_TYPES = ['맛·냄새', '색깔·탁도', '이물질', '수압·단수', '기타'];
+const DATA_DIR = IS_SERVERLESS ? path.join(os.tmpdir(), 'mulkil-data') : path.join(ROOT, 'data');
+const SURVEY_FILE = path.join(DATA_DIR, 'surveys.json');
+const COMPLAINT_FILE = path.join(DATA_DIR, 'complaints.json');
 
-function loadComplaints() {
+let blobSdk = null;
+if (IS_SERVERLESS && process.env.BLOB_READ_WRITE_TOKEN) {
+  try { blobSdk = require('@vercel/blob'); } catch (e) { console.warn('Vercel Blob 모듈을 불러오지 못했습니다:', e.message); }
+}
+const USE_BLOB = !!blobSdk;
+const FEED_BLOB = 'feed.json';
+
+function readJsonFile(file) {
   try {
-    const arr = JSON.parse(fs.readFileSync(COMPLAINT_FILE, 'utf8'));
+    const arr = JSON.parse(fs.readFileSync(file, 'utf8'));
     return Array.isArray(arr) ? arr : [];
   } catch (e) { return []; }
 }
+function writeJsonFile(file, arr) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(arr, null, 2), 'utf8');
+}
+function emptyFeed() { return { surveys: [], complaints: [] }; }
+
+/* Blob에서 feed.json 읽기 → { feed, etag } 또는 null(아직 없음) */
+async function readFeedBlob() {
+  try {
+    const g = await blobSdk.get(FEED_BLOB, { access: 'private', useCache: false });
+    if (!g) return null;
+    const chunks = [];
+    for await (const c of g.stream) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c));
+    const j = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+    const feed = {
+      surveys: Array.isArray(j.surveys) ? j.surveys : [],
+      complaints: Array.isArray(j.complaints) ? j.complaints : []
+    };
+    return { feed: feed, etag: (g.blob && g.blob.etag) ? g.blob.etag : null };
+  } catch (e) {
+    return null;
+  }
+}
+
+/* 현재 저장된 설문·민원 전체 */
+async function loadFeed() {
+  if (USE_BLOB) {
+    const cur = await readFeedBlob();
+    return cur ? cur.feed : emptyFeed();
+  }
+  return { surveys: readJsonFile(SURVEY_FILE), complaints: readJsonFile(COMPLAINT_FILE) };
+}
+
+/* feed를 읽어 mutate(feed)로 고친 뒤 저장하고, mutate의 반환값을 돌려준다.
+   Blob은 ifMatch(ETag)를 붙이면 precondition 오류가 나므로 덮어쓰기(allowOverwrite)로 저장하고,
+   실패하면 최신 내용을 다시 읽어 재시도한다. */
+async function saveFeed(mutate) {
+  if (!USE_BLOB) {
+    const feed = await loadFeed();
+    const result = await mutate(feed);
+    writeJsonFile(SURVEY_FILE, feed.surveys);
+    writeJsonFile(COMPLAINT_FILE, feed.complaints);
+    return result;
+  }
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const cur = await readFeedBlob();
+    const feed = cur ? cur.feed : emptyFeed();
+    const result = await mutate(feed);
+    const opts = { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json', cacheControlMaxAge: 60 };
+    try {
+      await blobSdk.put(FEED_BLOB, JSON.stringify(feed), opts);
+      return result;
+    } catch (e) {
+      if (attempt === 3) throw e;
+      await new Promise(r => setTimeout(r, 100 + attempt * 150));
+    }
+  }
+}
+
+/* ---------------- API: 민원 접수 (/api/complaints) ----------------
+   대시보드 「K-water 민원 신청하기」 → 민원 접수 폼에서 보낸 내용을 저장하고 접수번호를 돌려준다.
+   접수번호 형식: WQ-YYYYMMDD-### (하루 단위 순번) */
+const CMP_TYPES = ['맛·냄새', '색깔·탁도', '이물질', '수압·단수', '기타'];
+
 function cut(v, n) {
   return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, n);
 }
@@ -232,7 +303,7 @@ function cutList(arr, max, n) {
   return Array.isArray(arr) ? arr.slice(0, max).map(x => cut(x, n)).filter(Boolean) : [];
 }
 
-app.post('/api/complaints', express.json({ limit: '64kb' }), (req, res) => {
+app.post('/api/complaints', express.json({ limit: '64kb' }), async (req, res) => {
   res.set('Cache-Control', 'no-cache');
   const b = (req.body && typeof req.body === 'object') ? req.body : {};
   const rawTypes = Array.isArray(b.types) ? b.types : (typeof b.type === 'string' ? [b.type] : []);
@@ -251,31 +322,31 @@ app.post('/api/complaints', express.json({ limit: '64kb' }), (req, res) => {
   if (cdig.length < 9 || cdig.length > 11 || cdig.charAt(0) !== '0') return res.status(400).json({ ok: false, error: '연락처는 전화번호를 정확히 입력해 주세요. (예: 010-1234-5678)' });
   if (b.agree !== true) return res.status(400).json({ ok: false, error: '개인정보 수집·이용 동의가 필요합니다.' });
   try {
-    const list = loadComplaints();
     const now = new Date();
     const pad = n => String(n).padStart(2, '0');
     const ymd = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate());
-    const seq = list.filter(c => String(c.id || '').indexOf('WQ-' + ymd + '-') === 0).length + 1;
-    const id = 'WQ-' + ymd + '-' + String(seq).padStart(3, '0');
     const receivedAt = now.toISOString();
     const receivedAtText = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
     const sv = (b.survey && typeof b.survey === 'object') ? b.survey : {};
     const ev = (sv.etc && typeof sv.etc === 'object') ? sv.etc : {};
-    const row = {
-      id, receivedAt, status: '접수',
-      types, type: types.join(', '), address, content, name, contact, agree: true,
-      plantId: cut(b.plantId, 40), plant: cut(b.plant, 60), plantAddr: cut(b.plantAddr, 160),
-      verdict: cut(b.verdict, 120), bad: cutList(b.bad, 20, 30), date: cut(b.date, 20),
-      survey: {
-        q1: cutList(sv.q1, 10, 40), q2: cut(sv.q2, 60), q3: cutList(sv.q3, 10, 40), q4: cut(sv.q4, 40),
-        q5: cut(sv.q5, 40), q6: cut(sv.q6, 40), q7: cutList(sv.q7, 10, 60), q8: cut(sv.q8, 60), q9: cutList(sv.q9, 10, 60),
-        etc: { 1: cut(ev[1], 500), 3: cut(ev[3], 500), 7: cut(ev[7], 500), 8: cut(ev[8], 500), 9: cut(ev[9], 500) }
-      }
-    };
-    list.push(row);
-    fs.mkdirSync(path.dirname(COMPLAINT_FILE), { recursive: true });
-    fs.writeFileSync(COMPLAINT_FILE, JSON.stringify(list, null, 2), 'utf8');
-    return res.status(201).json({ ok: true, id, receivedAt, receivedAtText, types });
+    const row = await saveFeed(function(feed){
+      const seq = feed.complaints.filter(c => String(c.id || '').indexOf('WQ-' + ymd + '-') === 0).length + 1;
+      const id = 'WQ-' + ymd + '-' + String(seq).padStart(3, '0');
+      const row = {
+        id, receivedAt, status: '접수',
+        types, type: types.join(', '), address, content, name, contact, agree: true,
+        plantId: cut(b.plantId, 40), plant: cut(b.plant, 60), plantAddr: cut(b.plantAddr, 160),
+        verdict: cut(b.verdict, 120), bad: cutList(b.bad, 20, 30), date: cut(b.date, 20),
+        survey: {
+          q1: cut(sv.q1, 40), q2: cutList(sv.q2, 10, 40), q3: cut(sv.q3, 60), q4: cutList(sv.q4, 10, 40),
+          q5: cut(sv.q5, 40), q6: cut(sv.q6, 40), q7: cut(sv.q7, 40), q8: cutList(sv.q8, 10, 60), q9: cut(sv.q9, 60), q10: cutList(sv.q10, 10, 60),
+          etc: { 2: cut(ev[2], 500), 4: cut(ev[4], 500), 8: cut(ev[8], 500), 9: cut(ev[9], 500), 10: cut(ev[10], 500) }
+        }
+      };
+      feed.complaints.push(row);
+      return row;
+    });
+    return res.status(201).json({ ok: true, id: row.id, receivedAt: row.receivedAt, receivedAtText, types });
   } catch (e) {
     return res.status(500).json({ ok: false, error: '접수 내용을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.' });
   }
@@ -284,9 +355,6 @@ app.post('/api/complaints', express.json({ limit: '64kb' }), (req, res) => {
 /* ---------------- API: 설문 응답 (/api/surveys) ----------------
    모바일에서 설문을 제출하면(「설문 제출하고 대시보드 보기」) 서버에 저장한다.
    담당자 화면은 GET /api/admin/feed 로 설문·민원을 받아 대시보드(응답·불만)와 조치 상태 관리에 반영한다. */
-const SURVEY_FILE = IS_SERVERLESS
-  ? path.join(os.tmpdir(), 'mulkil-data', 'surveys.json')
-  : path.join(ROOT, 'data', 'surveys.json');
 /* 설문 10문항 중 서버가 집계에 쓰는 답:
    q1 현재 수질 만족 여부(예/아니오) · q4 불편 경험 · q6 품질 만족도 */
 const SURVEY_Q1 = { yes: '예', no: '아니오' };
@@ -298,14 +366,7 @@ const SURVEY_Q4 = {
 const SURVEY_Q4_NONE = '불편 경험 없음';
 const SURVEY_DISSAT_Q6 = ['불만족한다.', '매우 불만족한다.'];
 
-function loadSurveys() {
-  try {
-    const arr = JSON.parse(fs.readFileSync(SURVEY_FILE, 'utf8'));
-    return Array.isArray(arr) ? arr : [];
-  } catch (e) { return []; }
-}
-
-app.post('/api/surveys', express.json({ limit: '64kb' }), (req, res) => {
+app.post('/api/surveys', express.json({ limit: '64kb' }), async (req, res) => {
   res.set('Cache-Control', 'no-cache');
   const b = (req.body && typeof req.body === 'object') ? req.body : {};
   const plantId = cut(b.plantId, 40);
@@ -324,22 +385,22 @@ app.post('/api/surveys', express.json({ limit: '64kb' }), (req, res) => {
   const hadTrouble = q4.some(x => x !== SURVEY_Q4_NONE);
   const dissat = survey.q1 === SURVEY_Q1.no || SURVEY_DISSAT_Q6.indexOf(survey.q6) !== -1 || hadTrouble;
   try {
-    const list = loadSurveys();
     const now = new Date();
     const pad = n => String(n).padStart(2, '0');
     const ymd = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate());
-    const seq = list.filter(s => String(s.id || '').indexOf('SV-' + ymd + '-') === 0).length + 1;
-    const id = 'SV-' + ymd + '-' + String(seq).padStart(3, '0');
-    const row = {
-      id, at: now.toISOString(),
-      plantId, plant: cut(b.plant, 60), plantAddr: cut(b.plantAddr, 160),
-      verdict: cut(b.verdict, 120), bad: cutList(b.bad, 20, 30), date: cut(b.date, 20),
-      dissat, taste, smell, color, survey
-    };
-    list.push(row);
-    fs.mkdirSync(path.dirname(SURVEY_FILE), { recursive: true });
-    fs.writeFileSync(SURVEY_FILE, JSON.stringify(list, null, 2), 'utf8');
-    return res.status(201).json({ ok: true, id, at: row.at });
+    const row = await saveFeed(function(feed){
+      const seq = feed.surveys.filter(s => String(s.id || '').indexOf('SV-' + ymd + '-') === 0).length + 1;
+      const id = 'SV-' + ymd + '-' + String(seq).padStart(3, '0');
+      const row = {
+        id, at: now.toISOString(),
+        plantId, plant: cut(b.plant, 60), plantAddr: cut(b.plantAddr, 160),
+        verdict: cut(b.verdict, 120), bad: cutList(b.bad, 20, 30), date: cut(b.date, 20),
+        dissat, taste, smell, color, survey
+      };
+      feed.surveys.push(row);
+      return row;
+    });
+    return res.status(201).json({ ok: true, id: row.id, at: row.at });
   } catch (e) {
     return res.status(500).json({ ok: false, error: '설문 응답을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.' });
   }
@@ -463,9 +524,14 @@ app.get('/api/admin/session', (req, res) => {
 
 /* 모바일 연동 피드: 모바일에서 제출한 설문(/api/surveys)과 접수한 민원(/api/complaints)을 담당자 화면이 받아 간다.
    로그인 쿠키가 있어야만 응답한다 (위 /api/admin 미들웨어가 막는다) */
-app.get('/api/admin/feed', (req, res) => {
+app.get('/api/admin/feed', async (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.json({ ok: true, surveys: loadSurveys(), complaints: loadComplaints() });
+  try {
+    const feed = await loadFeed();
+    res.json({ ok: true, surveys: feed.surveys, complaints: feed.complaints });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: '연동 데이터를 불러오지 못했어요.' });
+  }
 });
 
 // K-water 담당자 화면 — 로그인 전에는 시작 화면(로그인) 페이지만, 로그인 후에만 담당자 화면 제공
