@@ -1425,7 +1425,7 @@
   let cmpReceipt = document.getElementById('cmpReceipt');
   let cmpDoneNote = document.getElementById('cmpDoneNote');
   let cmpDoneClose = document.getElementById('cmpDoneClose');
-  let cmpOpen = false, cmpBusy = false, cmpType = '', cmpSent = false, cmpLastFocus = null;
+  let cmpOpen = false, cmpBusy = false, cmpSel = [], cmpSent = false, cmpLastFocus = null;
 
   function cmpSurveyText(){
     let ans = state.answers || {};
@@ -1446,21 +1446,28 @@
       '<div class="cmp-trow"><span>설문 응답</span><b>' + esc(cmpSurveyText()) + '</b></div>' +
       '<div class="cmp-trow"><span>검사 시기</span><b>' + (d.hasData ? '2025년 12월 법정수질검사 (채수일 ' + esc(d.plant.date) + ')' : '자료 없음') + '</b></div>';
   }
-  function cmpDefaultType(){
+  // 설문 응답으로 기본 선택할 민원 유형 (여러 개 해당되면 모두 선택)
+  function cmpDefaultTypes(){
     let ans = state.answers || {};
     let has = function(arr){ return (arr || []).some(function(v){ return v && v !== '해당 없음'; }); };
-    if (state.q1 !== '아니오') return '';
-    if (has(ans.taste) || has(ans.smell)) return '맛·냄새';
-    if (has(ans.color)) return '색깔·탁도';
-    return '';
+    let out = [];
+    if (state.q1 !== '아니오') return out;
+    if (has(ans.taste) || has(ans.smell)) out.push('맛·냄새');
+    if (has(ans.color)) out.push('색깔·탁도');
+    return out;
+  }
+  // 칩 버튼 순서대로 유형을 정렬 (화면 순서 = 저장 순서)
+  function cmpSortTypes(){
+    let order = [].slice.call(cmpTypes.querySelectorAll('.cmp-type')).map(function(b){ return b.getAttribute('data-cmp-type'); });
+    cmpSel.sort(function(a, b){ return order.indexOf(a) - order.indexOf(b); });
   }
   function renderCmpTypes(){
     [].slice.call(cmpTypes.querySelectorAll('.cmp-type')).forEach(function(b){
-      b.setAttribute('aria-pressed', b.getAttribute('data-cmp-type') === cmpType ? 'true' : 'false');
+      b.setAttribute('aria-pressed', cmpSel.indexOf(b.getAttribute('data-cmp-type')) !== -1 ? 'true' : 'false');
     });
   }
   function cmpReset(){
-    cmpType = '';
+    cmpSel = [];
     cmpAddr.value = '';
     cmpContent.value = '';
     cmpName.value = '';
@@ -1485,7 +1492,7 @@
     cmpSubmit.textContent = '민원 접수하기';
     cmpTarget.innerHTML = cmpTargetHtml();
     if (!cmpAddr.value) cmpAddr.value = (state.geo && state.geo.ok && state.geo.addr) ? state.geo.addr : (state.search || '');
-    if (!cmpType) cmpType = cmpDefaultType();
+    if (!cmpSel.length) cmpSel = cmpDefaultTypes();
     renderCmpTypes();
     cmpCount.textContent = (cmpContent.value || '').length + ' / 500';
     cmpPanel.hidden = false;
@@ -1516,14 +1523,14 @@
     if (cmpBusy) return;
     let addr = cmpAddr.value.trim();
     let content = cmpContent.value.trim();
-    if (!cmpType){ cmpShowError('민원 유형을 하나 골라 주세요.', cmpTypes.querySelector('.cmp-type')); return; }
+    if (!cmpSel.length){ cmpShowError('민원 유형을 하나 이상 골라 주세요.', cmpTypes.querySelector('.cmp-type')); return; }
     if (addr.length < 2){ cmpShowError('발생 주소를 입력해 주세요.', cmpAddr); return; }
     if (content.length < 10){ cmpShowError('민원 내용을 10자 이상 입력해 주세요.', cmpContent); return; }
     if (!cmpAgree.checked){ cmpShowError('개인정보 수집·이용에 동의해 주세요.', cmpAgree); return; }
     cmpError.hidden = true;
     let d = DISTRICTS[state.district];
     let payload = {
-      type: cmpType, address: addr, content: content,
+      types: cmpSel.slice(), type: cmpSel.join(', '), address: addr, content: content,
       name: cmpName.value.trim(), contact: cmpContact.value.trim(), agree: true,
       plantId: d ? d.id : '', plant: d ? d.name : '', plantAddr: d ? (d.plant.addr || '') : '',
       verdict: d ? d.verdict.text : '', bad: d ? d.bad : [], date: d ? (d.plant.date || '') : '',
@@ -1558,7 +1565,7 @@
     cmpReceipt.innerHTML =
       '<div class="cmp-rrow"><span>접수번호</span><b>' + esc(j.id || '') + '</b></div>' +
       '<div class="cmp-rrow"><span>접수일시</span><b>' + esc(j.receivedAtText || '') + '</b></div>' +
-      '<div class="cmp-rrow"><span>민원 유형</span><b>' + esc(cmpType) + '</b></div>' +
+      '<div class="cmp-rrow"><span>민원 유형</span><b>' + esc(cmpSel.join(', ')) + '</b></div>' +
       '<div class="cmp-rrow"><span>정수장</span><b>' + esc(d ? d.name : '') + '</b></div>';
     cmpDoneNote.textContent = '접수된 민원은 담당 부서에서 확인한 뒤, 연락처를 남기셨다면 처리 결과를 안내해 드려요. (영업일 기준 3~7일)';
     announce('민원이 접수되었어요. 접수번호 ' + (j.id || '') + '.');
@@ -1567,7 +1574,11 @@
   cmpTypes.addEventListener('click', function(ev){
     let b = ev.target.closest ? ev.target.closest('.cmp-type') : null;
     if (!b) return;
-    cmpType = b.getAttribute('data-cmp-type') || '';
+    // 복수 선택: 누르면 선택/해제 토글
+    let t = b.getAttribute('data-cmp-type') || '';
+    let i = cmpSel.indexOf(t);
+    if (i === -1) cmpSel.push(t); else cmpSel.splice(i, 1);
+    cmpSortTypes();
     renderCmpTypes();
     cmpError.hidden = true;
   });

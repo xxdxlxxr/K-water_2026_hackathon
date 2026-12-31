@@ -432,7 +432,7 @@
   .cmp-field{border:none; margin:0; padding:0; min-width:0}
   .cmp-field label, .cmp-field legend{display:block; padding:0; margin:0 0 6px; font-size:13.5px; font-weight:700; color:var(--ink); letter-spacing:-.01em}
   .cmp-field .req{display:inline-block; margin-left:4px; padding:1px 6px; border-radius:99px; background:var(--blue-soft); color:var(--blue-dark); font-size:12px; font-weight:700; vertical-align:1px}
-  .cmp-field label small{font-weight:500; color:var(--muted); font-size:12px; margin-left:3px}
+  .cmp-field label small, .cmp-field legend small{font-weight:500; color:var(--muted); font-size:12px; margin-left:3px}
   .cmp-types{display:flex; flex-wrap:wrap; gap:8px}
   .cmp-type{display:inline-flex; align-items:center; min-height:44px; padding:0 14px; border:none; border-radius:99px; background:#fff; color:var(--ink); font:inherit; font-size:13.5px; font-weight:700; cursor:pointer; box-shadow:var(--shadow)}
   .cmp-type[aria-pressed="true"]{background:var(--blue); color:#fff}
