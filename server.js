@@ -207,6 +207,63 @@ app.get('/api/reverse-geocode', async (req, res) => {
   }
 });
 
+/* ---------------- API: 민원 접수 (/api/complaints) ----------------
+   대시보드 「K-water 민원 신청하기」 → 민원 접수 폼에서 보낸 내용을 data/complaints.json 에 저장하고 접수번호를 돌려준다.
+   접수번호 형식: WQ-YYYYMMDD-### (하루 단위 순번) */
+const COMPLAINT_FILE = path.join(ROOT, 'data', 'complaints.json');
+const CMP_TYPES = ['맛·냄새', '색깔·탁도', '이물질', '수압·단수', '기타'];
+
+function loadComplaints() {
+  try {
+    const arr = JSON.parse(fs.readFileSync(COMPLAINT_FILE, 'utf8'));
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+}
+function cut(v, n) {
+  return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, n);
+}
+function cutList(arr, max, n) {
+  return Array.isArray(arr) ? arr.slice(0, max).map(x => cut(x, n)).filter(Boolean) : [];
+}
+
+app.post('/api/complaints', express.json({ limit: '64kb' }), (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  const b = (req.body && typeof req.body === 'object') ? req.body : {};
+  const type = cut(b.type, 20);
+  const address = cut(b.address, 120);
+  const content = cut(b.content, 1000);
+  const name = cut(b.name, 40);
+  const contact = cut(b.contact, 80);
+  if (CMP_TYPES.indexOf(type) === -1) return res.status(400).json({ ok: false, error: '민원 유형을 하나 골라 주세요.' });
+  if (address.length < 2) return res.status(400).json({ ok: false, error: '발생 주소를 입력해 주세요.' });
+  if (content.length < 10) return res.status(400).json({ ok: false, error: '민원 내용을 10자 이상 입력해 주세요.' });
+  if (b.agree !== true) return res.status(400).json({ ok: false, error: '개인정보 수집·이용 동의가 필요합니다.' });
+  try {
+    const list = loadComplaints();
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const ymd = now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate());
+    const seq = list.filter(c => String(c.id || '').indexOf('WQ-' + ymd + '-') === 0).length + 1;
+    const id = 'WQ-' + ymd + '-' + String(seq).padStart(3, '0');
+    const receivedAt = now.toISOString();
+    const receivedAtText = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+    const sv = (b.survey && typeof b.survey === 'object') ? b.survey : {};
+    const row = {
+      id, receivedAt, status: '접수',
+      type, address, content, name, contact, agree: true,
+      plantId: cut(b.plantId, 40), plant: cut(b.plant, 60), plantAddr: cut(b.plantAddr, 160),
+      verdict: cut(b.verdict, 120), bad: cutList(b.bad, 20, 30), date: cut(b.date, 20),
+      survey: { q1: cut(sv.q1, 10), taste: cutList(sv.taste, 10, 30), smell: cutList(sv.smell, 10, 30), color: cutList(sv.color, 10, 30), other: cut(sv.other, 200) }
+    };
+    list.push(row);
+    fs.mkdirSync(path.dirname(COMPLAINT_FILE), { recursive: true });
+    fs.writeFileSync(COMPLAINT_FILE, JSON.stringify(list, null, 2), 'utf8');
+    return res.status(201).json({ ok: true, id, receivedAt, receivedAtText });
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: '접수 내용을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.' });
+  }
+});
+
 /* ---------------- 페이지 ---------------- */
 // 모바일 대시보드 (EJS 템플릿 + data/plants.json + public/)
 app.get('/mobile', (req, res) => {

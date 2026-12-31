@@ -27,4 +27,59 @@
     </form>
   </section>
 
+  <section class="cmp-panel" id="cmpPanel" role="dialog" aria-modal="true" aria-labelledby="cmpTitle" aria-describedby="cmpWho" hidden>
+    <div class="chat-head">
+      <div><b id="cmpTitle">수질 민원 접수</b><small id="cmpWho">K-water 고객센터 1577-0600</small></div>
+      <button type="button" class="chat-close" id="cmpClose" aria-label="민원 접수 닫기">✕</button>
+    </div>
+    <div class="cmp-body">
+      <form class="cmp-form" id="cmpForm" novalidate>
+        <div class="cmp-target" id="cmpTarget"></div>
+        <fieldset class="cmp-field">
+          <legend>민원 유형 <span class="req">필수</span></legend>
+          <div class="cmp-types" id="cmpTypes">
+            <button type="button" class="cmp-type" data-cmp-type="맛·냄새" aria-pressed="false">맛·냄새</button>
+            <button type="button" class="cmp-type" data-cmp-type="색깔·탁도" aria-pressed="false">색깔·탁도</button>
+            <button type="button" class="cmp-type" data-cmp-type="이물질" aria-pressed="false">이물질</button>
+            <button type="button" class="cmp-type" data-cmp-type="수압·단수" aria-pressed="false">수압·단수</button>
+            <button type="button" class="cmp-type" data-cmp-type="기타" aria-pressed="false">기타</button>
+          </div>
+        </fieldset>
+        <div class="cmp-field">
+          <label for="cmpAddr">발생 주소 <span class="req">필수</span></label>
+          <input id="cmpAddr" type="text" maxlength="120" placeholder="예: 충청남도 공주시 월송동 123-4" autocomplete="street-address">
+        </div>
+        <div class="cmp-field">
+          <label for="cmpContent">민원 내용 <span class="req">필수</span></label>
+          <textarea id="cmpContent" rows="4" maxlength="500" placeholder="예: 아침에 수돗물에서 흙 냄새가 나요. 3일째 계속되고 있어요."></textarea>
+          <div class="cmp-count" id="cmpCount">0 / 500</div>
+        </div>
+        <div class="cmp-row">
+          <div class="cmp-field">
+            <label for="cmpName">성명 <small>선택</small></label>
+            <input id="cmpName" type="text" maxlength="40" placeholder="홍길동" autocomplete="name">
+          </div>
+          <div class="cmp-field">
+            <label for="cmpContact">연락처 <small>선택</small></label>
+            <input id="cmpContact" type="text" maxlength="80" placeholder="전화번호 또는 이메일" autocomplete="tel">
+          </div>
+        </div>
+        <label class="cmp-agree" for="cmpAgree">
+          <input type="checkbox" id="cmpAgree">
+          <span><b>개인정보 수집·이용에 동의합니다 (필수)</b><small>수집 항목: 성명·연락처·민원 내용 / 목적: 민원 접수 및 처리 결과 안내</small></span>
+        </label>
+        <div class="cmp-err" id="cmpError" role="alert" hidden></div>
+        <button type="submit" class="btn primary cmp-submit" id="cmpSubmit">민원 접수하기</button>
+        <a class="cmp-official" href="https://www.kwater.or.kr/cust/sub02/sub01/infoPage.do?s_mid=699" target="_blank" rel="noopener noreferrer">K-water 공식 민원 페이지에서 직접 접수하기 →</a>
+      </form>
+      <div class="cmp-done" id="cmpDone" hidden>
+        <div class="cmp-done-ic" aria-hidden="true">✓</div>
+        <b class="cmp-done-t">민원이 접수되었어요</b>
+        <div class="cmp-receipt" id="cmpReceipt"></div>
+        <p class="cmp-done-note" id="cmpDoneNote"></p>
+        <button type="button" class="btn primary" id="cmpDoneClose">확인</button>
+      </div>
+    </div>
+  </section>
+
 </div>

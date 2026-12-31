@@ -719,8 +719,8 @@
       '<div class="report-card">' +
         '<div class="rhead"><span class="rk">민원 신청</span><b class="rt">물이 이상할 땐<br>민원으로 알려주세요</b></div>' +
         '<span class="rchar" aria-hidden="true"><img src="/public/banner-char.png" alt="" width="210" height="268" decoding="async"></span>' +
-        '<a class="rbtn" href="https://www.kwater.or.kr/cust/sub02/sub01/infoPage.do?s_mid=699" target="_blank" rel="noopener noreferrer">K-water 민원 신청하기 <span class="rar" aria-hidden="true">→</span></a>' +
-        '<span class="rnote">K-water 고객센터 1577-0600 · 새 창으로 열려요</span>' +
+        '<button type="button" class="rbtn" data-act="open-complaint">K-water 민원 신청하기 <span class="rar" aria-hidden="true">→</span></button>' +
+        '<span class="rnote">K-water 고객센터 1577-0600 · 접수 후 담당 부서에서 확인해요</span>' +
       '</div>' +
       '<div class="plantcard">' +
         '<div class="pk">정수장 정보</div>' +
@@ -962,6 +962,7 @@
     if (act === 'submit-survey'){ submitDetail(); return; }
     if (act === 'resume-survey'){ resumeSurvey(); return; }
     if (act === 'restart'){ resetToStart(); window.scrollTo(0, 0); return; }
+    if (act === 'open-complaint'){ openComplaint(); return; }
   });
 
   view.addEventListener('input', function(ev){
@@ -1022,6 +1023,8 @@
   });
   document.addEventListener('keydown', function(ev){
     if (ev.key !== 'Escape') return;
+    // 민원 접수 창이 열려 있으면 먼저 닫습니다
+    if (cmpOpen){ closeComplaint(); return; }
     // 챗봇 대화상자가 열려 있으면 먼저 닫고 포커스를 되돌립니다
     if (chatOpen){ closeChat(); return; }
     if (state.ddOpen){
@@ -1402,6 +1405,196 @@
     let b = ev.target.closest ? ev.target.closest('button[data-quick]') : null;
     if (!b) return;
     chatSend(b.getAttribute('data-quick'));
+  });
+
+  /* ================= 민원 접수 폼 (K-water 민원 신청하기 → 민원 접수) ================= */
+  let cmpPanel = document.getElementById('cmpPanel');
+  let cmpForm = document.getElementById('cmpForm');
+  let cmpClose = document.getElementById('cmpClose');
+  let cmpTarget = document.getElementById('cmpTarget');
+  let cmpTypes = document.getElementById('cmpTypes');
+  let cmpAddr = document.getElementById('cmpAddr');
+  let cmpContent = document.getElementById('cmpContent');
+  let cmpCount = document.getElementById('cmpCount');
+  let cmpName = document.getElementById('cmpName');
+  let cmpContact = document.getElementById('cmpContact');
+  let cmpAgree = document.getElementById('cmpAgree');
+  let cmpError = document.getElementById('cmpError');
+  let cmpSubmit = document.getElementById('cmpSubmit');
+  let cmpDone = document.getElementById('cmpDone');
+  let cmpReceipt = document.getElementById('cmpReceipt');
+  let cmpDoneNote = document.getElementById('cmpDoneNote');
+  let cmpDoneClose = document.getElementById('cmpDoneClose');
+  let cmpOpen = false, cmpBusy = false, cmpType = '', cmpSent = false, cmpLastFocus = null;
+
+  function cmpSurveyText(){
+    let ans = state.answers || {};
+    if (state.q1 === '예') return '설문상 불만 없음(만족)';
+    if (state.q1 !== '아니오') return '설문 응답 없음';
+    let syms = [];
+    [['맛', ans.taste], ['냄새', ans.smell], ['색깔', ans.color]].forEach(function(pair){
+      (pair[1] || []).forEach(function(v){ if (v && v !== '해당 없음') syms.push(pair[0] + ' ' + v); });
+    });
+    return syms.length ? syms.join(' · ') : '해당 없음';
+  }
+  function cmpTargetHtml(){
+    let d = DISTRICTS[state.district];
+    if (!d) return '';
+    return '<div class="cmp-target-h">함께 접수되는 정보</div>' +
+      '<div class="cmp-trow"><span>정수장</span><b>' + esc(d.name) + (d.plant.addr ? ' · ' + esc(d.plant.addr) : '') + '</b></div>' +
+      '<div class="cmp-trow"><span>수질 판정</span><b>' + esc(d.verdict.text) + '</b></div>' +
+      '<div class="cmp-trow"><span>설문 응답</span><b>' + esc(cmpSurveyText()) + '</b></div>' +
+      '<div class="cmp-trow"><span>검사 시기</span><b>' + (d.hasData ? '2025년 12월 법정수질검사 (채수일 ' + esc(d.plant.date) + ')' : '자료 없음') + '</b></div>';
+  }
+  function cmpDefaultType(){
+    let ans = state.answers || {};
+    let has = function(arr){ return (arr || []).some(function(v){ return v && v !== '해당 없음'; }); };
+    if (state.q1 !== '아니오') return '';
+    if (has(ans.taste) || has(ans.smell)) return '맛·냄새';
+    if (has(ans.color)) return '색깔·탁도';
+    return '';
+  }
+  function renderCmpTypes(){
+    [].slice.call(cmpTypes.querySelectorAll('.cmp-type')).forEach(function(b){
+      b.setAttribute('aria-pressed', b.getAttribute('data-cmp-type') === cmpType ? 'true' : 'false');
+    });
+  }
+  function cmpReset(){
+    cmpType = '';
+    cmpAddr.value = '';
+    cmpContent.value = '';
+    cmpName.value = '';
+    cmpContact.value = '';
+    cmpAgree.checked = false;
+    cmpCount.textContent = '0 / 500';
+    cmpError.hidden = true;
+    cmpError.textContent = '';
+    cmpSent = false;
+  }
+  function openComplaint(){
+    if (cmpOpen) return;
+    cmpLastFocus = document.activeElement;
+    cmpOpen = true;
+    cmpSent = false;
+    cmpBusy = false;
+    cmpError.hidden = true;
+    cmpError.textContent = '';
+    cmpForm.hidden = false;
+    cmpDone.hidden = true;
+    cmpSubmit.disabled = false;
+    cmpSubmit.textContent = '민원 접수하기';
+    cmpTarget.innerHTML = cmpTargetHtml();
+    if (!cmpAddr.value) cmpAddr.value = (state.geo && state.geo.ok && state.geo.addr) ? state.geo.addr : (state.search || '');
+    if (!cmpType) cmpType = cmpDefaultType();
+    renderCmpTypes();
+    cmpCount.textContent = (cmpContent.value || '').length + ' / 500';
+    cmpPanel.hidden = false;
+    bottleFriend.classList.add('off');
+    let first = cmpTypes.querySelector('.cmp-type');
+    if (first) first.focus({ preventScroll: true });
+  }
+  function closeComplaint(){
+    cmpOpen = false;
+    cmpPanel.hidden = true;
+    if (cmpSent) cmpReset();
+    render();
+    let op = document.querySelector('[data-act="open-complaint"]');
+    if (op) op.focus({ preventScroll: true });
+    else if (cmpLastFocus && cmpLastFocus.focus) cmpLastFocus.focus({ preventScroll: true });
+  }
+  function cmpSetBusy(on){
+    cmpBusy = on;
+    cmpSubmit.disabled = on;
+    cmpSubmit.textContent = on ? '접수 중…' : '민원 접수하기';
+  }
+  function cmpShowError(msg, focusEl){
+    cmpError.textContent = msg;
+    cmpError.hidden = false;
+    if (focusEl && focusEl.focus) focusEl.focus();
+  }
+  function submitComplaint(){
+    if (cmpBusy) return;
+    let addr = cmpAddr.value.trim();
+    let content = cmpContent.value.trim();
+    if (!cmpType){ cmpShowError('민원 유형을 하나 골라 주세요.', cmpTypes.querySelector('.cmp-type')); return; }
+    if (addr.length < 2){ cmpShowError('발생 주소를 입력해 주세요.', cmpAddr); return; }
+    if (content.length < 10){ cmpShowError('민원 내용을 10자 이상 입력해 주세요.', cmpContent); return; }
+    if (!cmpAgree.checked){ cmpShowError('개인정보 수집·이용에 동의해 주세요.', cmpAgree); return; }
+    cmpError.hidden = true;
+    let d = DISTRICTS[state.district];
+    let payload = {
+      type: cmpType, address: addr, content: content,
+      name: cmpName.value.trim(), contact: cmpContact.value.trim(), agree: true,
+      plantId: d ? d.id : '', plant: d ? d.name : '', plantAddr: d ? (d.plant.addr || '') : '',
+      verdict: d ? d.verdict.text : '', bad: d ? d.bad : [], date: d ? (d.plant.date || '') : '',
+      survey: { q1: state.q1 || '', taste: state.answers.taste || [], smell: state.answers.smell || [], color: state.answers.color || [], other: state.answers.other || '' }
+    };
+    cmpSetBusy(true);
+    fetch('/api/complaints', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      .then(function(r){
+        return r.text().then(function(t){
+          let j = null; try { j = JSON.parse(t); } catch (e) { j = null; }
+          return { ok: r.ok, j: j };
+        });
+      })
+      .then(function(res){
+        cmpSetBusy(false);
+        if (!res.ok || !res.j || res.j.ok !== true){
+          cmpShowError((res.j && res.j.error) || '민원 접수 중 문제가 생겼어요. 잠시 후 다시 시도하거나 아래 K-water 공식 민원 페이지에서 접수해 주세요.');
+          return;
+        }
+        showComplaintDone(res.j);
+      })
+      .catch(function(){
+        cmpSetBusy(false);
+        cmpShowError('서버에 연결할 수 없어 접수하지 못했어요. 잠시 후 다시 시도하거나 아래 K-water 공식 민원 페이지에서 접수해 주세요.');
+      });
+  }
+  function showComplaintDone(j){
+    cmpSent = true;
+    cmpForm.hidden = true;
+    cmpDone.hidden = false;
+    let d = DISTRICTS[state.district];
+    cmpReceipt.innerHTML =
+      '<div class="cmp-rrow"><span>접수번호</span><b>' + esc(j.id || '') + '</b></div>' +
+      '<div class="cmp-rrow"><span>접수일시</span><b>' + esc(j.receivedAtText || '') + '</b></div>' +
+      '<div class="cmp-rrow"><span>민원 유형</span><b>' + esc(cmpType) + '</b></div>' +
+      '<div class="cmp-rrow"><span>정수장</span><b>' + esc(d ? d.name : '') + '</b></div>';
+    cmpDoneNote.textContent = '접수된 민원은 담당 부서에서 확인한 뒤, 연락처를 남기셨다면 처리 결과를 안내해 드려요. (영업일 기준 3~7일)';
+    announce('민원이 접수되었어요. 접수번호 ' + (j.id || '') + '.');
+    cmpDoneClose.focus({ preventScroll: true });
+  }
+  cmpTypes.addEventListener('click', function(ev){
+    let b = ev.target.closest ? ev.target.closest('.cmp-type') : null;
+    if (!b) return;
+    cmpType = b.getAttribute('data-cmp-type') || '';
+    renderCmpTypes();
+    cmpError.hidden = true;
+  });
+  cmpContent.addEventListener('input', function(){
+    cmpCount.textContent = (cmpContent.value || '').length + ' / 500';
+  });
+  cmpForm.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    submitComplaint();
+  });
+  cmpClose.addEventListener('click', closeComplaint);
+  cmpDoneClose.addEventListener('click', closeComplaint);
+  // 민원 접수 창 안에서 Tab 포커스가 빠져나가지 않도록 가두기 (role="dialog" aria-modal)
+  cmpPanel.addEventListener('keydown', function(ev){
+    if (ev.key !== 'Tab') return;
+    let focusables = [].slice.call(cmpPanel.querySelectorAll('button, input, a[href], textarea, [tabindex]:not([tabindex="-1"])')).filter(function(el){
+      return !el.disabled && el.getClientRects().length > 0;
+    });
+    if (!focusables.length) return;
+    let first = focusables[0], last = focusables[focusables.length - 1];
+    if (ev.shiftKey && (document.activeElement === first || !cmpPanel.contains(document.activeElement))){
+      ev.preventDefault();
+      last.focus();
+    } else if (!ev.shiftKey && document.activeElement === last){
+      ev.preventDefault();
+      first.focus();
+    }
   });
 
   /* ================= 하단 방울이 캐릭터 산책 (이미지 1 걷기 ↔ 이미지 2 멈춤) ================= */
