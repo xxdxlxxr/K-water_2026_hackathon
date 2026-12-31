@@ -542,7 +542,7 @@
     SV.forEach(function(q){
       let val = state.sv['q' + q.id];
       let lockedQ4 = q.id === 4 && state.sv.q3.indexOf(SV_Q3_NONE) !== -1;
-      html += '<section class="qcard svcard" data-q="' + q.id + '" aria-labelledby="svt' + q.id + '">' +
+      html += '<section class="qcard svcard' + (q.multi ? ' sv-multi' : '') + '" data-q="' + q.id + '" aria-labelledby="svt' + q.id + '">' +
         '<div class="qhead"><span class="qno">문항 ' + q.id + ' / ' + SV.length + '</span>' +
           '<span class="qtype">' + (q.multi ? '복수 선택' : '단일 선택') + '</span></div>' +
         '<h3 class="qtext" id="svt' + q.id + '">' + esc(q.title) + '</h3>' +

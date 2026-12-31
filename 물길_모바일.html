@@ -151,6 +151,17 @@
   .chip:active{background:var(--blue-soft)}
   .chip.sel{background:var(--blue); color:#fff; font-weight:700}
   .chip[disabled]{opacity:.55; cursor:default}
+  /* 복수 선택 문항 전용 목록형 디자인: 연한 파랑 카드 + 흰색 둥근 행 + 왼쪽 원형 표시(선택 시 파란 점) */
+  .svcard.sv-multi{background:#eef4fe; box-shadow:none; padding:16px 14px 14px}
+  .sv-multi .qtype{background:#fff; color:var(--blue-dark)}
+  .sv-multi .qtext{font-size:16.5px}
+  .sv-multi .chips{flex-direction:column; gap:8px; flex-wrap:nowrap}
+  .sv-multi .chip{display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:11px 14px; border-radius:12px; background:#fff; font-size:15px; font-weight:600; color:var(--ink); line-height:1.45; box-shadow:0 1px 2px rgba(25,31,40,.04); transition:background .15s}
+  .sv-multi .chip::before{content:''; flex:0 0 22px; width:22px; height:22px; box-sizing:border-box; border-radius:50%; border:2px solid #a8c3f3; background:#fff}
+  .sv-multi .chip:active{background:var(--blue-soft)}
+  .sv-multi .chip.sel{background:#dfeaff; color:var(--ink); font-weight:700}
+  .sv-multi .chip.sel::before{border-color:var(--blue); background:radial-gradient(circle at center, var(--blue) 0 4.5px, #fff 5px)}
+  .sv-multi .other-input{background:#fff}
   .sv-etc{margin-top:12px}
   .sv-etc[hidden]{display:none}
   .q-errmsg{margin-top:10px; color:var(--danger); font-size:13px; font-weight:600; line-height:1.55}
@@ -1139,7 +1150,7 @@
     SV.forEach(function(q){
       let val = state.sv['q' + q.id];
       let lockedQ4 = q.id === 4 && state.sv.q3.indexOf(SV_Q3_NONE) !== -1;
-      html += '<section class="qcard svcard" data-q="' + q.id + '" aria-labelledby="svt' + q.id + '">' +
+      html += '<section class="qcard svcard' + (q.multi ? ' sv-multi' : '') + '" data-q="' + q.id + '" aria-labelledby="svt' + q.id + '">' +
         '<div class="qhead"><span class="qno">문항 ' + q.id + ' / ' + SV.length + '</span>' +
           '<span class="qtype">' + (q.multi ? '복수 선택' : '단일 선택') + '</span></div>' +
         '<h3 class="qtext" id="svt' + q.id + '">' + esc(q.title) + '</h3>' +
