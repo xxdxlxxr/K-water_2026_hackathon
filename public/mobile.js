@@ -159,7 +159,7 @@
   ];
 
   /* ---------------- 설문 (10문항) ----------------
-     문항 1은 현재 수질 만족 여부(예/아니오)입니다. 문항 1에서 '예'를 고르면 나머지 문항 없이 바로 대시보드로 이동합니다.
+     문항 1은 현재 수질 만족 여부(예/아니오)입니다. 문항 1에서 '예'를 고르고 다음 문항 버튼을 누르면 나머지 문항 없이 바로 대시보드로 이동합니다.
      '아니오'를 고르면 2~10번 문항을 진행합니다.
      문항 2·4·8·10 복수 선택 · 3·5·6·7·9 단일 선택. 10문항 모두 필수입니다.
      '기타'가 있는 문항(2·4·8·9·10)은 '기타'를 고르면 의견 입력란(필수)이 펼쳐지고,
@@ -545,7 +545,7 @@
         '<span class="qtype">' + (q.multi ? '복수 선택' : '단일 선택') + '</span></div>' +
       '<h3 class="qtext" id="svt' + q.id + '">' + esc(q.title) + '</h3>' +
       (q.note ? '<p class="qnote">' + esc(q.note) + '</p>' : '') +
-      (q.id === 1 ? '<p class="qnote">‘예’를 선택하면 나머지 문항 없이 바로 대시보드로 이동합니다.</p>' : '');
+      (q.id === 1 ? '<p class="qnote">‘예’를 선택하고 다음 문항 버튼을 누르면 나머지 문항 없이 바로 대시보드로 이동합니다.</p>' : '');
     if (q.id === 5){
       html += '<p class="qlock" role="status"' + (lockedQ5 ? '' : ' hidden') + '>문항 4에서 ‘불편 경험 없음’을 선택해 문항 5는 ‘불편 경험 없음’으로 자동 처리됩니다.</p>';
     }
@@ -639,12 +639,6 @@
       else if (state.sv.q5 === SV_Q4_NONE) state.sv.q5 = '';
     }
     svClearError(qid);
-    if (qid === 1 && val === '예'){
-      // 문항 1에서 '예'를 고르면 나머지 문항은 건너뛰고 바로 설문 제출 후 대시보드로 이동한다
-      state.surveyError = null;
-      finishSurvey();
-      return;
-    }
     svPaint();
   }
   function svSetError(qid, msg){
@@ -696,6 +690,12 @@
     let m = svCheck(q);
     if (m){ svFocusCardError(m); return; }
     svSetError(q.id, '');
+    if (state.svQ === 1 && state.sv.q1 === '예'){
+      // 문항 1에서 '예'를 고르고 다음 문항 버튼을 누르면 나머지 문항은 건너뛰고 설문 제출 후 대시보드로 이동한다
+      state.surveyError = null;
+      finishSurvey();
+      return;
+    }
     if (state.svQ < SV.length){
       state.svQ = state.svQ + 1;
       state.surveyError = null;
