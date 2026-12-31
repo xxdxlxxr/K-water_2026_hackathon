@@ -1,0 +1,13 @@
+.git
+.vercel
+tests
+scripts
+node_modules
+data/complaints.json
+kakao.key
+*.md
+*.xlsx
+*.zip
+*.bat
+*.csv
+RAG_*.md

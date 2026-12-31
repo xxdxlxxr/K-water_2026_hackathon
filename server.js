@@ -4,6 +4,7 @@
 'use strict';
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const express = require('express');
 const { loadPlants } = require('./lib/plants.js');
 
@@ -210,7 +211,11 @@ app.get('/api/reverse-geocode', async (req, res) => {
 /* ---------------- API: 민원 접수 (/api/complaints) ----------------
    대시보드 「K-water 민원 신청하기」 → 민원 접수 폼에서 보낸 내용을 data/complaints.json 에 저장하고 접수번호를 돌려준다.
    접수번호 형식: WQ-YYYYMMDD-### (하루 단위 순번) */
-const COMPLAINT_FILE = path.join(ROOT, 'data', 'complaints.json');
+// Vercel 같은 서버리스 환경에서는 프로젝트 폴더가 읽기 전용이라 /tmp에 저장한다(인스턴스가 살아있는 동안 유지).
+const IS_SERVERLESS = !!process.env.VERCEL;
+const COMPLAINT_FILE = IS_SERVERLESS
+  ? path.join(os.tmpdir(), 'mulkil-data', 'complaints.json')
+  : path.join(ROOT, 'data', 'complaints.json');
 const CMP_TYPES = ['맛·냄새', '색깔·탁도', '이물질', '수압·단수', '기타'];
 
 function loadComplaints() {
@@ -313,12 +318,17 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   return res.status(500).json({ error: '서버 오류' });
 });
 
-app.listen(PORT, () => {
-  console.log('물길 사이트 실행 중 (Express + EJS)');
-  console.log('  모바일(최신): http://localhost:' + PORT + '/mobile');
-  console.log('  PC 첫 화면  : http://localhost:' + PORT + '/');
-  console.log('  기획안      : http://localhost:' + PORT + '/plan');
-  console.log('  정수장 데이터: http://localhost:' + PORT + '/api/plants (' + loadPlants().rows.length + '곳)');
-  console.log('  RAG 검색    : http://localhost:' + PORT + '/api/rag/search?q=녹물 (' + (rag ? '사용' : '비활성') + ')');
-  console.log('  역지오코딩  : http://localhost:' + PORT + '/api/reverse-geocode?lat=36.45&lng=127.12');
-});
+// 로컬에서 `node server.js` 로 실행할 때만 포트를 연다. (Vercel에서는 module.exports 한 app을 함수로 실행)
+module.exports = app;
+
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log('물길 사이트 실행 중 (Express + EJS)');
+    console.log('  모바일(최신): http://localhost:' + PORT + '/mobile');
+    console.log('  PC 첫 화면  : http://localhost:' + PORT + '/');
+    console.log('  기획안      : http://localhost:' + PORT + '/plan');
+    console.log('  정수장 데이터: http://localhost:' + PORT + '/api/plants (' + loadPlants().rows.length + '곳)');
+    console.log('  RAG 검색    : http://localhost:' + PORT + '/api/rag/search?q=녹물 (' + (rag ? '사용' : '비활성') + ')');
+    console.log('  역지오코딩  : http://localhost:' + PORT + '/api/reverse-geocode?lat=36.45&lng=127.12');
+  });
+}
