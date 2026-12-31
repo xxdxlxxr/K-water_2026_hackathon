@@ -237,16 +237,36 @@
   .diag.muted{background:#fff}
   .diag.muted b.t{color:var(--sub)}
 
-  /* 민원 연계 카드 (원인 진단 아래) */
-  .report-card{border:none; background:#fff; border-radius:16px; padding:12px 16px; margin-bottom:8px; font-size:13px; line-height:1.55; box-shadow:var(--shadow)}
-  .report-card .rhead{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
-  .report-card .rk{display:inline-block; font-size:12px; font-weight:700; color:var(--warn); background:var(--warn-bg); border:none; border-radius:99px; padding:2px 9px; margin:0; line-height:1.4}
-  .report-card .rt{display:inline; font-size:14.5px; font-weight:700; color:var(--ink); letter-spacing:-.02em; line-height:1.4}
-  .report-card .rd{display:block; color:var(--sub); font-size:12.5px; margin-top:6px; line-height:1.55}
-  .report-card .rbtn{display:flex; align-items:center; justify-content:center; gap:6px; margin-top:8px; background:var(--blue); color:#fff; text-decoration:none; font-weight:700; font-size:14.5px; border-radius:12px; padding:10px 14px; min-height:44px}
-  .report-card .rbtn:active{background:var(--blue-dark)}
-  .report-card .rbtn small{font-weight:500; font-size:12px; opacity:.85}
-  .report-card .rnote{display:block; text-align:center; font-size:12px; color:var(--muted); margin-top:5px}
+  /* 민원 신청 배너 (원인 진단 아래) — 물길 캐릭터(방울이)와 함께 */
+  .report-card{
+    position:relative; overflow:hidden;
+    border:none; border-radius:20px; padding:16px 16px 13px;
+    margin-bottom:8px; font-size:13px; line-height:1.55; color:var(--ink);
+    background:
+      radial-gradient(160px 140px at 96% 0%, rgba(255,255,255,.9) 0%, rgba(255,255,255,0) 72%),
+      linear-gradient(155deg, #e9f4ff 0%, #d6ebff 55%, #c3dfff 100%);
+    box-shadow:var(--shadow);
+  }
+  .report-card .rhead{display:flex; flex-direction:column; align-items:flex-start; gap:7px; min-height:120px; padding-right:106px}
+  .report-card .rk{display:inline-flex; align-items:center; height:24px; padding:0 10px; border-radius:99px; background:#fff; color:var(--blue-dark); font-size:12px; font-weight:800; letter-spacing:.01em; line-height:1}
+  .report-card .rt{display:block; font-size:18px; font-weight:800; color:var(--ink); letter-spacing:-.03em; line-height:1.32}
+  .report-card .rchar{position:absolute; top:7px; right:6px; width:104px; height:127px; pointer-events:none}
+  .report-card .rchar svg{display:block; width:100%; height:100%; overflow:visible; filter:drop-shadow(0 6px 6px rgba(37,110,240,.22)); animation:rc-float 3.8s ease-in-out infinite}
+  .report-card .rd{display:block; color:#3d4d66; font-size:12.5px; line-height:1.55; margin:0 0 12px; letter-spacing:-.01em}
+  .report-card .rbtn{display:flex; align-items:center; justify-content:center; gap:6px; width:100%; min-height:52px; padding:12px 16px; border-radius:14px; background:var(--blue); color:#fff; text-decoration:none; font-weight:800; font-size:16px; letter-spacing:-.01em; box-shadow:0 6px 14px rgba(37,110,240,.28); transition:background .15s, transform .08s}
+  .report-card .rbtn .rar{display:inline-block; transition:transform .18s}
+  .report-card .rbtn:active{background:var(--blue-dark); transform:scale(.99)}
+  @media (hover:hover){
+    .report-card .rbtn:hover{background:var(--blue-dark)}
+    .report-card .rbtn:hover .rar{transform:translateX(3px)}
+  }
+  .report-card .rbtn:focus-visible{outline:3px solid var(--blue-dark); outline-offset:2px}
+  .report-card .rnote{display:block; text-align:center; font-size:12px; color:#3d4d66; margin-top:6px; line-height:1.45}
+  @keyframes rc-float{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-4px) rotate(-1.2deg)}}
+  @media (prefers-reduced-motion: reduce){
+    .report-card .rchar svg{animation:none}
+    .report-card .rbtn, .report-card .rbtn .rar{transition:none}
+  }
 
   /* 정수장 정보 카드 (실제 법정검사 결과) */
   .plantcard{border:none; border-radius:16px; padding:12px 16px; background:#fff; font-size:13px; margin-bottom:8px; box-shadow:var(--shadow)}
@@ -272,7 +292,6 @@
   .dash-acts{display:flex; align-items:stretch; gap:8px}
   .dash-acts .btn.ghost{flex:1; width:auto; min-width:0; font-size:15px}
   .dash-acts .btn.sm{flex:0 0 auto; width:auto}
-  .footnote{font-size:12px; color:var(--muted); margin:8px 0 0; line-height:1.55}
 
   .center{text-align:center}
   .mt8{margin-top:8px}
@@ -701,6 +720,10 @@
   let DISTRICTS = buildDistricts();
   let PLANT_IDS = Object.keys(DISTRICTS);
   let PLANT_TOTAL = PLANT_IDS.length;
+  // 대시보드 '동네 선택' 목록은 정수장 이름 가나다순(오름차순)
+  let PLANT_IDS_SORTED = PLANT_IDS.slice().sort(function(a, b){
+    return DISTRICTS[a].rawName.localeCompare(DISTRICTS[b].rawName, 'ko');
+  });
 
   /* ---------------- 주소 → 급수지역(시·군) → 정수장 매칭 ----------------
      data/plants.json 의 rows[].area(급수지역 목록)로 역인덱스를 만든다.
@@ -1179,7 +1202,7 @@
     if (open){
       html += '<div class="dselect-menu" id="districtMenu" role="listbox" aria-label="다른 정수장 대시보드 보기" tabindex="-1">' +
         '<div class="dselect-note">다른 정수장도 확인해 보세요 (한국수자원공사 ' + Object.keys(DISTRICTS).length + '곳)</div>';
-      Object.keys(DISTRICTS).forEach(function(id){
+      PLANT_IDS_SORTED.forEach(function(id){
         let dd = DISTRICTS[id];
         let on = (id === d.id);
         html += '<button type="button" role="option" aria-selected="' + on + '" class="dopt' + (on ? ' on' : '') + '" data-view="' + id + '">' +
@@ -1203,6 +1226,43 @@
     if (toggle) toggle.focus({ preventScroll: true });
     if (chatOpen) chatSeed();
     window.scrollTo(0, 0);
+  }
+
+  /* 민원 신청 배너 캐릭터 — 물길 방울이(윙크 + 엄지척 포즈) */
+  function reportCharSvg(){
+    return '<svg viewBox="0 0 146 176" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' +
+      '<defs>' +
+        '<radialGradient id="rcHead" cx="36%" cy="26%" r="82%"><stop offset="0" stop-color="#e8fbff"/><stop offset=".28" stop-color="#c2f0fd"/><stop offset=".62" stop-color="#9fe2f8"/><stop offset=".86" stop-color="#7fd2ee"/><stop offset="1" stop-color="#62bedf"/></radialGradient>' +
+        '<radialGradient id="rcTorso" cx="40%" cy="22%" r="90%"><stop offset="0" stop-color="#c9f2fd"/><stop offset=".45" stop-color="#9fe0f6"/><stop offset="1" stop-color="#6ec6e5"/></radialGradient>' +
+        '<linearGradient id="rcArm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9edfc"/><stop offset="1" stop-color="#76cbe9"/></linearGradient>' +
+        '<linearGradient id="rcLeg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8e4f8"/><stop offset="1" stop-color="#67c1e1"/></linearGradient>' +
+        '<linearGradient id="rcRibbonO" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9a94a"/><stop offset="1" stop-color="#e17b1d"/></linearGradient>' +
+        '<linearGradient id="rcRibbonC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6fd0f2"/><stop offset="1" stop-color="#2f9ad0"/></linearGradient>' +
+        '<filter id="rcSoft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6"/></filter>' +
+      '</defs>' +
+      '<path d="M100 96 C 116 86 128 82 140 80 C 134 92 126 98 116 106 C 110 102 104 99 100 96 Z" fill="url(#rcRibbonO)"/>' +
+      '<path d="M99 104 C 112 106 124 102 135 97 C 128 110 120 120 109 128 C 104 120 100 112 99 104 Z" fill="url(#rcRibbonC)"/>' +
+      '<ellipse cx="56" cy="158" rx="13" ry="13.5" fill="url(#rcLeg)"/>' +
+      '<ellipse cx="84" cy="158" rx="13" ry="13.5" fill="url(#rcLeg)"/>' +
+      '<path d="M48 104 C 44 120 44 140 54 150 C 62 158 78 158 86 150 C 96 140 96 120 92 104 C 84 98 56 98 48 104 Z" fill="url(#rcTorso)"/>' +
+      '<path d="M50 140 C 60 154 80 154 90 140 C 86 152 76 157 70 157 C 64 157 54 152 50 140 Z" fill="#3f9cc2" opacity=".28" filter="url(#rcSoft)"/>' +
+      '<ellipse cx="40" cy="126" rx="9" ry="16" transform="rotate(16 40 126)" fill="url(#rcArm)"/>' +
+      '<ellipse cx="101" cy="118" rx="9" ry="14" transform="rotate(-28 101 118)" fill="url(#rcArm)"/>' +
+      '<circle cx="108" cy="98" r="10" fill="url(#rcArm)"/>' +
+      '<ellipse cx="106" cy="84" rx="4.5" ry="9" fill="url(#rcArm)"/>' +
+      '<path d="M70 22 C 97 22 120 46 120 75 C 120 98 101 112 70 112 C 39 112 20 98 20 75 C 20 46 43 22 70 22 Z" fill="url(#rcHead)"/>' +
+      '<path d="M67 26 C 60 14 64 4 74 3 C 84 2 89 11 85 17 C 82 22 75 20 75 13" fill="none" stroke="#9fe2f8" stroke-width="11" stroke-linecap="round"/>' +
+      '<path d="M67 24 C 61 14 64 7 72 5 C 78 4 82 8 81 13" fill="none" stroke="#d3f6ff" stroke-width="4.5" stroke-linecap="round" opacity=".9"/>' +
+      '<ellipse cx="50" cy="46" rx="22" ry="10" transform="rotate(-20 50 46)" fill="#ffffff" opacity=".38" filter="url(#rcSoft)"/>' +
+      '<path d="M28 92 C 42 110 98 110 112 92 C 104 108 90 114 70 114 C 50 114 36 108 28 92 Z" fill="#3c98be" opacity=".3" filter="url(#rcSoft)"/>' +
+      '<ellipse cx="55" cy="74" rx="5.6" ry="8.2" fill="#33418f"/>' +
+      '<circle cx="53" cy="70" r="2.1" fill="#fff"/>' +
+      '<path d="M79 68 L91 64 L84 78" fill="none" stroke="#33418f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<ellipse cx="38" cy="88" rx="9.5" ry="6" fill="#f3c2e6" opacity=".95"/>' +
+      '<ellipse cx="102" cy="88" rx="9.5" ry="6" fill="#f3c2e6" opacity=".95"/>' +
+      '<path d="M60 86 Q70 102 80 86 Q70 90 60 86 Z" fill="#33418f"/>' +
+      '<ellipse cx="70" cy="93" rx="5" ry="2.4" fill="#f3a9c9"/>' +
+    '</svg>';
   }
 
   function renderStep3(){
@@ -1271,15 +1331,16 @@
         dg.lines.map(function(l){ return '<div>' + esc(l) + '</div>'; }).join('') +
       '</div>' +
       '<div class="report-card">' +
-        '<div class="rhead"><span class="rk">민원 연계</span><b class="rt">불편이 계속되면 민원을 바로 신청해 보세요</b></div>' +
+        '<div class="rhead"><span class="rk">민원 신청</span><b class="rt">물이 이상할 땐<br>민원으로 알려주세요</b></div>' +
+        '<span class="rchar" aria-hidden="true">' + reportCharSvg() + '</span>' +
         '<span class="rd">' + (!has
           ? '이 정수장은 2025년 법정수질검사 결과가 없어요.'
           : (d.bad.length
               ? '이 정수장은 기준을 벗어난 항목(' + esc(d.bad.join('·')) + ')이 있는 결과예요.'
               : '이 정수장은 모든 항목이 기준 내인 결과예요.')) +
           ' 실제 수돗물에서 냄새·맛·색·녹물 등 불편이 계속되면 민원을 신청해 보세요.</span>' +
-        '<a class="rbtn" href="https://www.kwater.or.kr/cust/sub02/sub01/infoPage.do?s_mid=699" target="_blank" rel="noopener noreferrer">K-water 민원 신청 바로가기 → <small>(새 창)</small></a>' +
-        '<span class="rnote">K-water 고객센터 1577-0600 · 외부 사이트로 연결됩니다</span>' +
+        '<a class="rbtn" href="https://www.kwater.or.kr/cust/sub02/sub01/infoPage.do?s_mid=699" target="_blank" rel="noopener noreferrer">K-water 민원 신청하기 <span class="rar" aria-hidden="true">→</span></a>' +
+        '<span class="rnote">K-water 고객센터 1577-0600 · 새 창으로 열려요</span>' +
       '</div>' +
       '<div class="plantcard">' +
         '<div class="pk">정수장 정보</div>' +
@@ -1287,14 +1348,13 @@
         '<div class="pd">' + (d.plant.addr ? esc(d.plant.addr) : '소재지 정보 없음') +
           '<br>' + (d.plant.src ? '취수원 ' + esc(d.plant.src) + ' · ' : '') + '시설용량 ' + esc(capText(d.plant)) +
           (d.plant.area ? '<br>급수지역 ' + esc(d.plant.area.split(',').join(' · ')) : '') +
-          '<br><small>' + (has ? '2025년 12월 법정수질검사 · 채수일 ' + esc(d.plant.date) : '2025년 법정수질검사 결과 없음 (자료 없음)') + '</small></div>' +
+          '<br><small>' + (has ? '채수일 ' + esc(d.plant.date) : '2025년 법정수질검사 결과 없음 (자료 없음)') + '</small></div>' +
         (has ? extraItemsHtml(d) : '') +
       '</div>' +
       '<div class="dash-acts">' +
         (isMine ? '<button type="button" class="btn light sm" data-act="prev">← 이전</button>' : '') +
         '<button type="button" class="btn ghost" data-act="restart">← 다른 주소로 다시 하기</button>' +
-      '</div>' +
-      '<p class="footnote">수치는 한국수자원공사 「법정수질검사 결과(먹는물 정수장)」 2025년 12월 자료(kwater-water-quality-2025_rev1.csv)이며, 정수장 목록·급수지역은 한국수자원공사 정수장 자료(11111111.xlsx)입니다. 댁 수도꼭지 수질과 다를 수 있습니다. 기준은 환경부 먹는물 수질기준(수돗물)입니다.</p>';
+      '</div>';
     return html;
   }
 

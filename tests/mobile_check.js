@@ -196,10 +196,13 @@ const NO_INFO = '죄송합니다. 질문하신 내용에 대한 정보가 없어
 check('고정 무응답 문구(정확히) 포함', script.indexOf(NO_INFO) !== -1);
 check('문자 첫 화면 문구 유지', html.indexOf('우리 동네 수돗물 수질을 확인해 보세요.<br>1분 설문 후 우리 동네 수질을 보여드립니다.') !== -1);
 check('대시보드 정수장 선택 드롭다운 (한국수자원공사 정수장 목록)', /data-view="' \+ id/.test(script) && /다른 정수장도 확인해 보세요/.test(script) && /한국수자원공사 ' \+ Object\.keys\(DISTRICTS\)\.length/.test(script));
+check('동네 선택 목록: 정수장 이름 가나다순(오름차순) 정렬', /let PLANT_IDS_SORTED = PLANT_IDS\.slice\(\)\.sort\(function\(a, b\)\{\s*return DISTRICTS\[a\]\.rawName\.localeCompare\(DISTRICTS\[b\]\.rawName, 'ko'\);/.test(script) && /PLANT_IDS_SORTED\.forEach\(function\(id\)\{/.test(script));
 check('정수장 소재지·급수지역 미기재 안내', script.indexOf('소재지 정보 없음') !== -1 && script.indexOf('미기재') !== -1);
 check('수질 측정 결과 카드 (수질 측정 결과 / 항목 및 측정값 / 기준 대비 상태)', script.indexOf('수질 측정 결과') !== -1 && script.indexOf('항목 및 측정값') !== -1 && script.indexOf('기준 대비 상태') !== -1);
 check('기준이란? 도움말(<details>)', /<details class="rc-guide">/.test(script));
 check('민원 연계 외부 링크 유지', html.indexOf('https://www.kwater.or.kr/cust/sub02/sub01/infoPage.do?s_mid=699') !== -1);
+check('검사 시기 중복 제거: 상단(제목 아래)에만 "2025년 12월 법정수질검사", 하단 정수장 정보 카드는 "채수일"만', /'<br><small>' \+ \(has \? '채수일 ' \+ esc\(d\.plant\.date\) : /.test(script) && !/2025년 12월 법정수질검사 · 채수일/.test(script) && /'취수원 ' \+ esc\(d\.plant\.src\) \+ ' · ' : ''\) \+ \(has \? '2025년 12월 법정수질검사'/.test(script));
+check('대시보드 하단 출처 각주(p.footnote) 삭제', !/class="footnote"/.test(html) && !/\.footnote\{/.test(style) && !/kwater-water-quality-2025_rev1\.csv\)이며/.test(script));
 check('담당자 화면 전환 버튼 제거됨', !/go-admin|whoBtn|K-water 담당자 화면 보기/.test(html));
 check('챗봇 실패 시 "다시 시도" 버튼', /msg-retry/.test(script) && /retryLast\(/.test(script));
 check('설문 결과 저장(localStorage) + 이어보기', /woorijip_survey_v1/.test(script) && /resumeSurvey\(/.test(script) && /data-act="resume-survey"/.test(script));

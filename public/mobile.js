@@ -74,6 +74,10 @@
   let DISTRICTS = buildDistricts();
   let PLANT_IDS = Object.keys(DISTRICTS);
   let PLANT_TOTAL = PLANT_IDS.length;
+  // 대시보드 '동네 선택' 목록은 정수장 이름 가나다순(오름차순)
+  let PLANT_IDS_SORTED = PLANT_IDS.slice().sort(function(a, b){
+    return DISTRICTS[a].rawName.localeCompare(DISTRICTS[b].rawName, 'ko');
+  });
 
   /* ---------------- 주소 → 급수지역(시·군) → 정수장 매칭 ----------------
      data/plants.json 의 rows[].area(급수지역 목록)로 역인덱스를 만든다.
@@ -552,7 +556,7 @@
     if (open){
       html += '<div class="dselect-menu" id="districtMenu" role="listbox" aria-label="다른 정수장 대시보드 보기" tabindex="-1">' +
         '<div class="dselect-note">다른 정수장도 확인해 보세요 (한국수자원공사 ' + Object.keys(DISTRICTS).length + '곳)</div>';
-      Object.keys(DISTRICTS).forEach(function(id){
+      PLANT_IDS_SORTED.forEach(function(id){
         let dd = DISTRICTS[id];
         let on = (id === d.id);
         html += '<button type="button" role="option" aria-selected="' + on + '" class="dopt' + (on ? ' on' : '') + '" data-view="' + id + '">' +
@@ -644,15 +648,16 @@
         dg.lines.map(function(l){ return '<div>' + esc(l) + '</div>'; }).join('') +
       '</div>' +
       '<div class="report-card">' +
-        '<div class="rhead"><span class="rk">민원 연계</span><b class="rt">불편이 계속되면 민원을 바로 신청해 보세요</b></div>' +
+        '<div class="rhead"><span class="rk">민원 신청</span><b class="rt">물이 이상할 땐<br>민원으로 알려주세요</b></div>' +
+        '<span class="rchar" aria-hidden="true"><img src="/public/banner-char.png" alt="" width="210" height="268" decoding="async"></span>' +
         '<span class="rd">' + (!has
           ? '이 정수장은 2025년 법정수질검사 결과가 없어요.'
           : (d.bad.length
               ? '이 정수장은 기준을 벗어난 항목(' + esc(d.bad.join('·')) + ')이 있는 결과예요.'
               : '이 정수장은 모든 항목이 기준 내인 결과예요.')) +
           ' 실제 수돗물에서 냄새·맛·색·녹물 등 불편이 계속되면 민원을 신청해 보세요.</span>' +
-        '<a class="rbtn" href="https://www.kwater.or.kr/cust/sub02/sub01/infoPage.do?s_mid=699" target="_blank" rel="noopener noreferrer">K-water 민원 신청 바로가기 → <small>(새 창)</small></a>' +
-        '<span class="rnote">K-water 고객센터 1577-0600 · 외부 사이트로 연결됩니다</span>' +
+        '<a class="rbtn" href="https://www.kwater.or.kr/cust/sub02/sub01/infoPage.do?s_mid=699" target="_blank" rel="noopener noreferrer">K-water 민원 신청하기 <span class="rar" aria-hidden="true">→</span></a>' +
+        '<span class="rnote">K-water 고객센터 1577-0600 · 새 창으로 열려요</span>' +
       '</div>' +
       '<div class="plantcard">' +
         '<div class="pk">정수장 정보</div>' +
@@ -660,14 +665,13 @@
         '<div class="pd">' + (d.plant.addr ? esc(d.plant.addr) : '소재지 정보 없음') +
           '<br>' + (d.plant.src ? '취수원 ' + esc(d.plant.src) + ' · ' : '') + '시설용량 ' + esc(capText(d.plant)) +
           (d.plant.area ? '<br>급수지역 ' + esc(d.plant.area.split(',').join(' · ')) : '') +
-          '<br><small>' + (has ? '2025년 12월 법정수질검사 · 채수일 ' + esc(d.plant.date) : '2025년 법정수질검사 결과 없음 (자료 없음)') + '</small></div>' +
+          '<br><small>' + (has ? '채수일 ' + esc(d.plant.date) : '2025년 법정수질검사 결과 없음 (자료 없음)') + '</small></div>' +
         (has ? extraItemsHtml(d) : '') +
       '</div>' +
       '<div class="dash-acts">' +
         (isMine ? '<button type="button" class="btn light sm" data-act="prev">← 이전</button>' : '') +
         '<button type="button" class="btn ghost" data-act="restart">← 다른 주소로 다시 하기</button>' +
-      '</div>' +
-      '<p class="footnote">수치는 한국수자원공사 「법정수질검사 결과(먹는물 정수장)」 2025년 12월 자료(kwater-water-quality-2025_rev1.csv)이며, 정수장 목록·급수지역은 한국수자원공사 정수장 자료(11111111.xlsx)입니다. 댁 수도꼭지 수질과 다를 수 있습니다. 기준은 환경부 먹는물 수질기준(수돗물)입니다.</p>';
+      '</div>';
     return html;
   }
 

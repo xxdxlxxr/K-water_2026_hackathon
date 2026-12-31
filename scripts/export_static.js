@@ -22,17 +22,21 @@ function safeScript(s) { return s.replace(/<\/script/gi, '<\\/script'); }
 function safeStyle(s) { return s.replace(/<\/style/gi, '<\\/style'); }
 
 const LOGO = path.join(ROOT, 'public', 'kwater-logo.png');
+const BANNER_CHAR = path.join(ROOT, 'public', 'banner-char.png');
 const template = fs.readFileSync(TEMPLATE, 'utf8');
 const css = fs.readFileSync(CSS, 'utf8');
 const js = fs.readFileSync(JS, 'utf8');
 const plants = loadPlants();
 const logoUri = 'data:image/png;base64,' + fs.readFileSync(LOGO).toString('base64');
+const bannerCharUri = 'data:image/png;base64,' + fs.readFileSync(BANNER_CHAR).toString('base64');
 
 let html = ejs.render(template, { plants }, { filename: TEMPLATE });
 html = html.replace(/<link rel="stylesheet" href="\/public\/mobile\.css">/, () => '<style>\n' + safeStyle(css) + '\n</style>');
 html = html.replace(/<script src="\/public\/mobile\.js"><\/script>/, () => '<script>\n' + safeScript(js) + '\n</script>');
 // 워터마크 로고는 data URI로 심는다 (파일 하나로 열어도 표시되도록)
 html = html.replace(/src="\/public\/kwater-logo\.png"/g, () => 'src="' + logoUri + '"');
+// 민원 신청 배너 캐릭터 이미지도 data URI로 심는다
+html = html.replace(/src="\/public\/banner-char\.png"/g, () => 'src="' + bannerCharUri + '"');
 // 데이터 리터럴도 </script> 안전 처리
 html = html.replace(/(window\.__PLANT_DATA__ = )([\s\S]*?);<\/script>/, (m, a, b) => a + b.replace(/<\/script/gi, '<\\/script') + ';</script>');
 
