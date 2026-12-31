@@ -287,13 +287,16 @@ app.post('/api/complaints', express.json({ limit: '64kb' }), (req, res) => {
 const SURVEY_FILE = IS_SERVERLESS
   ? path.join(os.tmpdir(), 'mulkil-data', 'surveys.json')
   : path.join(ROOT, 'data', 'surveys.json');
-const SURVEY_Q3 = {
+/* 설문 10문항 중 서버가 집계에 쓰는 답:
+   q1 현재 수질 만족 여부(예/아니오) · q4 불편 경험 · q6 품질 만족도 */
+const SURVEY_Q1 = { yes: '예', no: '아니오' };
+const SURVEY_Q4 = {
   taste: '수돗물 맛의 이상',
   smell: '수돗물에서 이상한 냄새 발생',
   color: '수돗물의 색깔 또는 탁도 이상'
 };
-const SURVEY_Q3_NONE = '불편 경험 없음';
-const SURVEY_DISSAT_Q5 = ['불만족한다.', '매우 불만족한다.'];
+const SURVEY_Q4_NONE = '불편 경험 없음';
+const SURVEY_DISSAT_Q6 = ['불만족한다.', '매우 불만족한다.'];
 
 function loadSurveys() {
   try {
@@ -310,16 +313,16 @@ app.post('/api/surveys', express.json({ limit: '64kb' }), (req, res) => {
   const sv = (b.survey && typeof b.survey === 'object') ? b.survey : {};
   const ev = (sv.etc && typeof sv.etc === 'object') ? sv.etc : {};
   const survey = {
-    q1: cutList(sv.q1, 10, 40), q2: cut(sv.q2, 60), q3: cutList(sv.q3, 10, 40), q4: cut(sv.q4, 40),
-    q5: cut(sv.q5, 40), q6: cut(sv.q6, 40), q7: cutList(sv.q7, 10, 60), q8: cut(sv.q8, 60), q9: cutList(sv.q9, 10, 60),
-    etc: { 1: cut(ev[1], 500), 3: cut(ev[3], 500), 7: cut(ev[7], 500), 8: cut(ev[8], 500), 9: cut(ev[9], 500) }
+    q1: cut(sv.q1, 40), q2: cutList(sv.q2, 10, 40), q3: cut(sv.q3, 60), q4: cutList(sv.q4, 10, 40),
+    q5: cut(sv.q5, 40), q6: cut(sv.q6, 40), q7: cut(sv.q7, 40), q8: cutList(sv.q8, 10, 60), q9: cut(sv.q9, 60), q10: cutList(sv.q10, 10, 60),
+    etc: { 2: cut(ev[2], 500), 4: cut(ev[4], 500), 8: cut(ev[8], 500), 9: cut(ev[9], 500), 10: cut(ev[10], 500) }
   };
-  const q3 = survey.q3;
-  const taste = q3.indexOf(SURVEY_Q3.taste) !== -1;
-  const smell = q3.indexOf(SURVEY_Q3.smell) !== -1;
-  const color = q3.indexOf(SURVEY_Q3.color) !== -1;
-  const hadTrouble = q3.some(x => x !== SURVEY_Q3_NONE);
-  const dissat = SURVEY_DISSAT_Q5.indexOf(survey.q5) !== -1 || hadTrouble;
+  const q4 = survey.q4;
+  const taste = q4.indexOf(SURVEY_Q4.taste) !== -1;
+  const smell = q4.indexOf(SURVEY_Q4.smell) !== -1;
+  const color = q4.indexOf(SURVEY_Q4.color) !== -1;
+  const hadTrouble = q4.some(x => x !== SURVEY_Q4_NONE);
+  const dissat = survey.q1 === SURVEY_Q1.no || SURVEY_DISSAT_Q6.indexOf(survey.q6) !== -1 || hadTrouble;
   try {
     const list = loadSurveys();
     const now = new Date();
