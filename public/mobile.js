@@ -650,12 +650,6 @@
       '<div class="report-card">' +
         '<div class="rhead"><span class="rk">민원 신청</span><b class="rt">물이 이상할 땐<br>민원으로 알려주세요</b></div>' +
         '<span class="rchar" aria-hidden="true"><img src="/public/banner-char.png" alt="" width="210" height="268" decoding="async"></span>' +
-        '<span class="rd">' + (!has
-          ? '이 정수장은 2025년 법정수질검사 결과가 없어요.'
-          : (d.bad.length
-              ? '이 정수장은 기준을 벗어난 항목(' + esc(d.bad.join('·')) + ')이 있는 결과예요.'
-              : '이 정수장은 모든 항목이 기준 내인 결과예요.')) +
-          ' 실제 수돗물에서 냄새·맛·색·녹물 등 불편이 계속되면 민원을 신청해 보세요.</span>' +
         '<a class="rbtn" href="https://www.kwater.or.kr/cust/sub02/sub01/infoPage.do?s_mid=699" target="_blank" rel="noopener noreferrer">K-water 민원 신청하기 <span class="rar" aria-hidden="true">→</span></a>' +
         '<span class="rnote">K-water 고객센터 1577-0600 · 새 창으로 열려요</span>' +
       '</div>' +
@@ -1329,51 +1323,38 @@
     chatSend(b.getAttribute('data-quick'));
   });
 
-  /* ================= 하단 방울이 캐릭터 산책 + 행동 변화(포즈) ================= */
+  /* ================= 하단 방울이 캐릭터 산책 (이미지 1 걷기 ↔ 이미지 2 멈춤) ================= */
   let bottleFriend = document.getElementById('bottleFriend');
   let bottleApp = document.querySelector('.app');
-  let bottleX = null, bottleDir = 1, bottleLast = 0, bottlePause = 0;
+  let bottleX = null, bottleDir = 1, bottleLast = 0;
   let BOTTLE_SPEED = 32; // px/초 — 천천히
   let bottleReduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // 포즈: 서기(기본) · 인사 · 앉기 · 윙크+엄지척 · 점프(환호) · 쉬기
-  let POSE_NAMES = ['stand', 'greet', 'sit', 'wink', 'jump', 'sleep'];
-  let poseEls = {};
-  POSE_NAMES.forEach(function(n){
-    poseEls[n] = document.getElementById('bfPose-' + n);
-  });
-  let currentPose = 'stand';
+  // 한 마리만 돌아다니고, 걷는 동안에는 첫 번째 이미지(걷기), 멈추면 두 번째 이미지(폴짝)로 바뀐다
+  let poseEls = {
+    walk: document.getElementById('bfWalk'),
+    stop: document.getElementById('bfStop')
+  };
+  let currentPose = 'walk';
   function setPose(name){
     if (!poseEls[name] || currentPose === name) return;
     poseEls[currentPose].classList.remove('on');
     poseEls[name].classList.add('on');
     currentPose = name;
   }
+  let STOP_AT_WALL = 1.0;   // 벽에 닿아 멈추는 시간(초)
+  let bottleStopLeft = 0;   // >0 이면 멈춘 상태(두 번째 이미지)
+  let bottleWalkLeft = 0;   // 다음에 멈출 때까지 남은 걷기 시간(초)
 
-  // 행동(포즈) 목록과 지속 시간(ms)
-  let ACTIONS = [
-    { name: 'greet', dur: 1600 },
-    { name: 'sit',   dur: 2600 },
-    { name: 'wink',  dur: 1800 },
-    { name: 'jump',  dur: 1400 },
-    { name: 'sleep', dur: 3000 }
-  ];
-  let action = null;
-  let lastAction = '';
-  let nextActionAt = 0;
-
-  function startAction(ts){
-    let pool = ACTIONS.filter(function(a){ return a.name !== lastAction; });
-    let pick = pool[Math.floor(Math.random() * pool.length)];
-    lastAction = pick.name;
-    action = { name: pick.name, start: ts, dur: pick.dur };
-    setPose(pick.name);
+  function stopRestart(){ bottleWalkLeft = 3.2 + Math.random() * 2.6; } // 3.2~5.8초 걷고 멈춤
+  function startStop(sec){
+    if (bottleStopLeft <= 0) setPose('stop');
+    bottleStopLeft = Math.max(bottleStopLeft, sec);
   }
-  function endAction(ts){
-    action = null;
-    setPose('stand');
-    bottlePause = 0.25;
-    nextActionAt = ts + 2200 + Math.random() * 2200; // 다음 행동까지 2.2~4.4초 산책
+  function startWalk(){
+    bottleStopLeft = 0;
+    setPose('walk');
+    stopRestart();
   }
 
   function bottleBounds(){
@@ -1398,14 +1379,15 @@
   function bottleTick(ts){
     if (!bottleLast){
       bottleLast = ts;
-      nextActionAt = ts + 1800 + Math.random() * 1000;
+      stopRestart();
     }
     let dt = Math.min(0.05, (ts - bottleLast) / 1000);
     bottleLast = ts;
 
     if (chatOpen || bottleFriend.classList.contains('off')){
-      if (action) endAction(ts);
-      nextActionAt = ts + 1200;
+      // 숨겨진 동안에는 멈춤 해제 — 다시 보이면 첫 번째 이미지로 걷기 시작
+      if (bottleStopLeft > 0){ bottleStopLeft = 0; setPose('walk'); }
+      bottleWalkLeft = 1.2;
       requestAnimationFrame(bottleTick);
       return;
     }
@@ -1414,39 +1396,28 @@
     if (bottleX === null) bottleX = b.left;
     let y = 0, rot = 0;
 
-    if (action){
-      let p = (ts - action.start) / action.dur;
-      if (action.name === 'jump'){
-        // 두 번 폴짝
-        y = -Math.abs(Math.sin(p * Math.PI * 2)) * 28;
-        rot = Math.sin(p * Math.PI * 4) * 4;
-      } else if (action.name === 'sit'){
-        // 살짝 앉는 느낌으로 아래로
-        y = Math.min(1, p * 6) * 4;
-      } else if (action.name === 'sleep'){
-        // 천천히 숨쉬듯 위아래
-        y = Math.sin(ts / 520) * 1.3;
-      } else if (action.name === 'wink'){
-        y = -Math.abs(Math.sin(ts / 300)) * 1.5;
-      } else if (action.name === 'greet'){
-        rot = Math.sin(ts / 180) * 3.5;
-      }
-      if (p >= 1) endAction(ts);
-    } else if (ts >= nextActionAt){
-      startAction(ts);
-    } else if (bottlePause > 0){
-      bottlePause -= dt;
-    } else {
-      bottleX += BOTTLE_SPEED * bottleDir * dt;
-      if (bottleX >= b.right){ bottleX = b.right; bottleDir = -1; bottlePause = 1.0; }
-      if (bottleX <= b.left){ bottleX = b.left; bottleDir = 1; bottlePause = 1.0; }
-      y = Math.sin(ts / 380) * 1.6;       // 걸을 때 통통
-      rot = Math.sin(ts / 520) * 2.2;     // 좌우로 살짝 기울며 걷기
-    }
-
-    // 벽에 닿아 멈춘 동안에도 살짝 흔들
-    if (!action && bottlePause > 0 && bottlePause < 0.6){
+    if (bottleStopLeft > 0){
+      // 멈춘 상태: 두 번째 이미지 + 제자리에서 가볍게 폴짝
+      bottleStopLeft -= dt;
+      y = -Math.abs(Math.sin(ts / 210)) * 4;
       rot = Math.sin(ts / 260) * 1.5;
+      if (bottleStopLeft <= 0) startWalk();
+    } else {
+      // 걷는 상태: 첫 번째 이미지
+      bottleWalkLeft -= dt;
+      bottleX += BOTTLE_SPEED * bottleDir * dt;
+      if (bottleX >= b.right){
+        bottleX = b.right; bottleDir = -1;
+        startStop(STOP_AT_WALL);
+      } else if (bottleX <= b.left){
+        bottleX = b.left; bottleDir = 1;
+        startStop(STOP_AT_WALL);
+      } else if (bottleWalkLeft <= 0){
+        startStop(0.9 + Math.random() * 0.9); // 가다가 잠깐 멈춰 폴짝
+      } else {
+        y = Math.sin(ts / 380) * 1.6;       // 걸을 때 통통
+        rot = Math.sin(ts / 520) * 2.2;     // 좌우로 살짝 기울며 걷기
+      }
     }
 
     bottleDraw(ts, y, rot);
@@ -1454,10 +1425,10 @@
   }
 
   if (bottleReduceMotion){
-    // 움직임 최소화 설정: 움직이지 않고 좌측 하단에 정지
+    // 움직임 최소화 설정: 움직이지 않고 좌측 하단에 정지(첫 번째 이미지)
     bottleX = bottleBounds().left;
     bottleDir = 1;
-    setPose('stand');
+    setPose('walk');
     bottleDraw(0, 0, 0);
   } else {
     requestAnimationFrame(bottleTick);

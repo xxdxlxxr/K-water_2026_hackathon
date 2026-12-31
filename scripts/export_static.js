@@ -29,6 +29,11 @@ const js = fs.readFileSync(JS, 'utf8');
 const plants = loadPlants();
 const logoUri = 'data:image/png;base64,' + fs.readFileSync(LOGO).toString('base64');
 const bannerCharUri = 'data:image/png;base64,' + fs.readFileSync(BANNER_CHAR).toString('base64');
+const CHAR_URIS = {};
+['char-walk', 'char-stop'].forEach((name) => {
+  const file = path.join(ROOT, 'public', name + '.png');
+  if (fs.existsSync(file)) CHAR_URIS[name] = 'data:image/png;base64,' + fs.readFileSync(file).toString('base64');
+});
 
 let html = ejs.render(template, { plants }, { filename: TEMPLATE });
 html = html.replace(/<link rel="stylesheet" href="\/public\/mobile\.css">/, () => '<style>\n' + safeStyle(css) + '\n</style>');
@@ -37,6 +42,9 @@ html = html.replace(/<script src="\/public\/mobile\.js"><\/script>/, () => '<scr
 html = html.replace(/src="\/public\/kwater-logo\.png"/g, () => 'src="' + logoUri + '"');
 // 민원 신청 배너 캐릭터 이미지도 data URI로 심는다
 html = html.replace(/src="\/public\/banner-char\.png"/g, () => 'src="' + bannerCharUri + '"');
+// 하단 방울이 캐릭터 이미지 2장(걷기·멈춤)도 data URI로 심는다
+html = html.replace(/src="\/public\/char-walk\.png"/g, () => 'src="' + CHAR_URIS['char-walk'] + '"');
+html = html.replace(/src="\/public\/char-stop\.png"/g, () => 'src="' + CHAR_URIS['char-stop'] + '"');
 // 데이터 리터럴도 </script> 안전 처리
 html = html.replace(/(window\.__PLANT_DATA__ = )([\s\S]*?);<\/script>/, (m, a, b) => a + b.replace(/<\/script/gi, '<\\/script') + ';</script>');
 

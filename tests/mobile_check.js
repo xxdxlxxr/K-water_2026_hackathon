@@ -84,6 +84,28 @@ check('챗봇 Esc 닫기 + Tab 포커스 트랩 구현', /'Escape'/.test(script)
 check('챗봇 열기/닫기 포커스 이동 (chatInput / chatFab)', /chatInput\.focus\(/.test(script) && /chatFab\.focus\(/.test(script));
 check('설문 카드 제목 <h3> 사용', /<h3 class="rc-title">/.test(script));
 check('장식용 방울이 캐릭터 aria-hidden', /id="bottleFriend"[^>]*aria-hidden="true"/.test(bodyHtml));
+const charWalkFile = path.join(ROOT, 'public', 'char-walk.png');
+const charStopFile = path.join(ROOT, 'public', 'char-stop.png');
+const pngDims = (f) => { const b = fs.readFileSync(f); return (b[0] === 0x89 && b[1] === 0x50) ? (b.readUInt32BE(16) + 'x' + b.readUInt32BE(20)) : ''; };
+check('방울이 캐릭터 = 이미지 2장 (걷기 char-walk 167×223 · 멈춤 char-stop 143×210, 투명 배경)',
+  fs.existsSync(charWalkFile) && fs.existsSync(charStopFile) &&
+  pngDims(charWalkFile) === '167x223' && pngDims(charStopFile) === '143x210' &&
+  fs.readFileSync(charWalkFile)[25] === 6 && fs.readFileSync(charStopFile)[25] === 6);
+check('방울이 마크업: SVG 포즈 6종 제거, <img> 2장(#bfWalk·#bfStop)만 — 한 마리만 표시(.bf-pose.on)',
+  !/<svg/.test(bottlePartial) && !/bfPose/.test(bottlePartial + script) &&
+  /<img class="bf-pose on" id="bfWalk" src="\/public\/char-walk\.png"/.test(bottlePartial) &&
+  /<img class="bf-pose" id="bfStop" src="\/public\/char-stop\.png"/.test(bottlePartial) &&
+  (bottlePartial.match(/<img /g) || []).length === 2 &&
+  /\.bottle-friend img\{[^}]*display:none/.test(style) && /\.bottle-friend img\.on\{display:block\}/.test(style) && !/\.bottle-friend svg/.test(style));
+check('방울이 동작: 걷기=첫 번째 이미지, 멈추면 두 번째 이미지로 전환 후 다시 걷기 (한 마리만 산책)',
+  /poseEls = \{\s*walk: document\.getElementById\('bfWalk'\),\s*stop: document\.getElementById\('bfStop'\)\s*\}/.test(script) &&
+  /function startStop\(sec\)\{\s*if \(bottleStopLeft <= 0\) setPose\('stop'\);/.test(script) &&
+  /function startWalk\(\)\{\s*bottleStopLeft = 0;\s*setPose\('walk'\);/.test(script) &&
+  /if \(bottleStopLeft > 0\)\{/.test(script) && /startStop\(STOP_AT_WALL\)/.test(script) &&
+  !/POSE_NAMES|let ACTIONS =|nextActionAt|bottlePause/.test(script));
+check('단일 HTML 내보내기: 방울이 이미지 2장도 data URI로 인라인', /char-walk/.test(fs.readFileSync(path.join(ROOT, 'scripts', 'export_static.js'), 'utf8')) && /char-stop/.test(fs.readFileSync(path.join(ROOT, 'scripts', 'export_static.js'), 'utf8')));
+check('민원 신청 배너 제목(b.rt) 글씨 확대: 20~25px 반응형(clamp) · 캐릭터와 겹치지 않게 여백 조정', /\.report-card \.rt\{[^}]*font-size:clamp\(20px, 5\.7vw, 25px\)/.test(style) && /\.report-card \.rhead\{[^}]*min-height:140px; padding-right:clamp\(100px, 28\.4vw, 122px\)/.test(style));
+check('민원 신청 배너 캐릭터(방울이) 확대: 높이 108~138px 반응형(clamp, 기존 116px보다 큼) · 버튼과 겹치지 않게 rhead 높이 확보', /\.report-card \.rchar\{[^}]*height:clamp\(108px, 31vw, 138px\)/.test(style) && /\.report-card \.rhead\{[^}]*min-height:140px/.test(style));
 check('실데이터 내장: 한국수자원공사 정수장 · 2025년 법정수질검사', /PLANT_ROWS/.test(script) && script.indexOf('한국수자원공사가 운영하는 정수장') !== -1 && script.indexOf('2025년 12월 법정수질검사') !== -1);
 check('주소·지역·정수장 이름 검색(급수지역 인덱스) + 후보 카드 목록(.result-list)', /function findPlants\(/.test(script) && /function findRegionInQuery\(/.test(script) && /let AREA_INDEX = \{\}/.test(script) && /class="result-list"/.test(script) && /class="cand-note"/.test(script));
 check('정수장 정보 카드 + 다른 검사 항목 보기(<details class="more-items">)', /class="plantcard"/.test(script) && /<details class="more-items">/.test(script) && /extraItemsHtml\(/.test(script));

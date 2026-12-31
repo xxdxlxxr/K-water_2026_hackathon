@@ -232,20 +232,21 @@
   /* 민원 신청 배너 (원인 진단 아래) — 물길 캐릭터(방울이)와 함께 */
   .report-card{
     position:relative; overflow:hidden;
-    border:none; border-radius:20px; padding:16px 16px 13px;
+    border:none; border-radius:20px; padding:18px 18px 14px;
     margin-bottom:8px; font-size:13px; line-height:1.55; color:var(--ink);
     background:
       radial-gradient(160px 140px at 96% 0%, rgba(255,255,255,.9) 0%, rgba(255,255,255,0) 72%),
-      linear-gradient(155deg, #e9f4ff 0%, #d6ebff 55%, #c3dfff 100%);
+      linear-gradient(155deg, #eef6ff 0%, #d9ecff 55%, #c6e1ff 100%);
     box-shadow:var(--shadow);
   }
-  .report-card .rhead{display:flex; flex-direction:column; align-items:flex-start; gap:7px; min-height:120px; padding-right:110px}
-  .report-card .rk{display:inline-flex; align-items:center; height:24px; padding:0 10px; border-radius:99px; background:#fff; color:var(--blue-dark); font-size:12px; font-weight:800; letter-spacing:.01em; line-height:1}
-  .report-card .rt{display:block; font-size:18px; font-weight:800; color:var(--ink); letter-spacing:-.03em; line-height:1.32}
-  .report-card .rchar{position:absolute; top:8px; right:6px; height:128px; width:auto; pointer-events:none}
+  .report-card .rhead{display:flex; flex-direction:column; align-items:flex-start; gap:8px; min-height:140px; padding-right:clamp(100px, 28.4vw, 122px); margin-bottom:12px}
+  .report-card .rk{display:inline-flex; align-items:center; height:26px; padding:0 12px; border-radius:99px; background:#fff; color:var(--blue-dark); font-size:13px; font-weight:800; letter-spacing:.01em; line-height:1; box-shadow:0 1px 2px rgba(27,100,218,.12)}
+  /* 제목 글씨를 더 크게 — 좁은 화면에서도 두 줄이 깨지지 않도록 화면 폭에 맞춰 20~25px */
+  .report-card .rt{display:block; font-size:clamp(20px, 5.7vw, 25px); font-weight:800; color:var(--ink); letter-spacing:-.03em; line-height:1.32}
+  /* 민원 배너 캐릭터(방울이) — 화면 폭에 맞춰 108~138px (기존 116px보다 크게) */
+  .report-card .rchar{position:absolute; top:8px; right:4px; height:clamp(108px, 31vw, 138px); width:auto; pointer-events:none}
   .report-card .rchar img{display:block; height:100%; width:auto; filter:drop-shadow(0 6px 6px rgba(37,110,240,.22)); animation:rc-float 3.8s ease-in-out infinite}
-  .report-card .rd{display:block; color:#3d4d66; font-size:12.5px; line-height:1.55; margin:0 0 12px; letter-spacing:-.01em}
-  .report-card .rbtn{display:flex; align-items:center; justify-content:center; gap:6px; width:100%; min-height:52px; padding:12px 16px; border-radius:14px; background:var(--blue); color:#fff; text-decoration:none; font-weight:800; font-size:16px; letter-spacing:-.01em; box-shadow:0 6px 14px rgba(37,110,240,.28); transition:background .15s, transform .08s}
+  .report-card .rbtn{display:flex; align-items:center; justify-content:center; gap:6px; width:100%; min-height:54px; padding:13px 16px; border-radius:16px; background:var(--blue); color:#fff; text-decoration:none; font-weight:800; font-size:17px; letter-spacing:-.02em; box-shadow:0 6px 14px rgba(37,110,240,.28); transition:background .15s, transform .08s}
   .report-card .rbtn .rar{display:inline-block; transition:transform .18s}
   .report-card .rbtn:active{background:var(--blue-dark); transform:scale(.99)}
   @media (hover:hover){
@@ -253,7 +254,7 @@
     .report-card .rbtn:hover .rar{transform:translateX(3px)}
   }
   .report-card .rbtn:focus-visible{outline:3px solid var(--blue-dark); outline-offset:2px}
-  .report-card .rnote{display:block; text-align:center; font-size:12px; color:#3d4d66; margin-top:6px; line-height:1.45}
+  .report-card .rnote{display:block; text-align:center; font-size:12.5px; font-weight:500; color:#2c3d59; margin-top:7px; line-height:1.45}
   @keyframes rc-float{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-4px) rotate(-1.2deg)}}
   @media (prefers-reduced-motion: reduce){
     .report-card .rchar img{animation:none}
@@ -380,19 +381,21 @@
   .chat-form button{border:none; border-radius:999px; background:var(--blue); color:#fff; font:inherit; font-size:14px; font-weight:700; padding:0 18px; min-height:48px; cursor:pointer}
   .chat-form button:active{background:var(--blue-dark)}
 
-  /* ---------- 하단 방울이 캐릭터 ---------- */
+  /* ---------- 하단 방울이 캐릭터 (이미지 2장: 걷기 ↔ 멈춤) ---------- */
   .bottle-friend{
     position:fixed; z-index:15; left:0;
-    bottom:calc(3px + env(safe-area-inset-bottom));
-    width:66px; height:83px; pointer-events:none;
+    bottom:calc(2px + env(safe-area-inset-bottom));
+    width:68px; height:90px; pointer-events:none;
     opacity:.92; transition:opacity .25s;
     will-change:transform;
-    filter:drop-shadow(0 4px 5px rgba(49,130,246,.22));
+    filter:drop-shadow(0 3px 4px rgba(25,31,40,.16));
   }
   .bottle-friend.off{opacity:0}
-  .bottle-friend svg{width:100%; height:100%; display:block}
-  .bottle-friend .bf-pose{display:none}
-  .bottle-friend .bf-pose.on{display:block}
+  .bottle-friend img{
+    display:none; width:100%; height:100%; object-fit:contain; object-position:center bottom;
+    user-select:none; -webkit-user-drag:none;
+  }
+  .bottle-friend img.on{display:block}
   @media (prefers-reduced-motion: reduce){
     .bottle-friend{opacity:.75}
   }

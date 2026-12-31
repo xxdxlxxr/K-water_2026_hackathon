@@ -49,20 +49,19 @@
   /* ---------- 민원 신청 배너 (앱 · public/mobile.css 와 동일) ---------- */
   .report-card{
     position:relative; overflow:hidden;
-    border:none; border-radius:20px; padding:16px 16px 13px;
+    border:none; border-radius:20px; padding:18px 18px 14px;
     margin-bottom:8px; font-size:13px; line-height:1.55; color:var(--ink);
     background:
       radial-gradient(160px 140px at 96% 0%, rgba(255,255,255,.9) 0%, rgba(255,255,255,0) 72%),
-      linear-gradient(155deg, #e9f4ff 0%, #d6ebff 55%, #c3dfff 100%);
+      linear-gradient(155deg, #eef6ff 0%, #d9ecff 55%, #c6e1ff 100%);
     box-shadow:var(--shadow);
   }
-  .report-card .rhead{display:flex; flex-direction:column; align-items:flex-start; gap:7px; min-height:120px; padding-right:110px}
-  .report-card .rk{display:inline-flex; align-items:center; height:24px; padding:0 10px; border-radius:99px; background:#fff; color:var(--blue-dark); font-size:12px; font-weight:800; letter-spacing:.01em; line-height:1}
-  .report-card .rt{display:block; font-size:18px; font-weight:800; color:var(--ink); letter-spacing:-.03em; line-height:1.32}
-  .report-card .rchar{position:absolute; top:8px; right:6px; height:128px; width:auto; pointer-events:none}
+  .report-card .rhead{display:flex; flex-direction:column; align-items:flex-start; gap:8px; min-height:124px; padding-right:112px; margin-bottom:12px}
+  .report-card .rk{display:inline-flex; align-items:center; height:26px; padding:0 12px; border-radius:99px; background:#fff; color:var(--blue-dark); font-size:13px; font-weight:800; letter-spacing:.01em; line-height:1; box-shadow:0 1px 2px rgba(27,100,218,.12)}
+  .report-card .rt{display:block; font-size:20px; font-weight:800; color:var(--ink); letter-spacing:-.03em; line-height:1.32}
+  .report-card .rchar{position:absolute; top:8px; right:6px; height:126px; width:auto; pointer-events:none}
   .report-card .rchar img{display:block; height:100%; width:auto; filter:drop-shadow(0 6px 6px rgba(37,110,240,.22)); animation:rc-float 3.8s ease-in-out infinite}
-  .report-card .rd{display:block; color:#3d4d66; font-size:12.5px; line-height:1.55; margin:0 0 12px; letter-spacing:-.01em}
-  .report-card .rbtn{display:flex; align-items:center; justify-content:center; gap:6px; width:100%; min-height:52px; padding:12px 16px; border-radius:14px; background:var(--blue); color:#fff; text-decoration:none; font-weight:800; font-size:16px; letter-spacing:-.01em; box-shadow:0 6px 14px rgba(37,110,240,.28); transition:background .15s, transform .08s}
+  .report-card .rbtn{display:flex; align-items:center; justify-content:center; gap:6px; width:100%; min-height:54px; padding:13px 16px; border-radius:16px; background:var(--blue); color:#fff; text-decoration:none; font-weight:800; font-size:17px; letter-spacing:-.02em; box-shadow:0 6px 14px rgba(37,110,240,.28); transition:background .15s, transform .08s}
   .report-card .rbtn .rar{display:inline-block; transition:transform .18s}
   .report-card .rbtn:active{background:var(--blue-dark); transform:scale(.99)}
   @media (hover:hover){
@@ -70,25 +69,22 @@
     .report-card .rbtn:hover .rar{transform:translateX(3px)}
   }
   .report-card .rbtn:focus-visible{outline:3px solid var(--blue-dark); outline-offset:2px}
-  .report-card .rnote{display:block; text-align:center; font-size:12px; color:#3d4d66; margin-top:6px; line-height:1.45}
+  .report-card .rnote{display:block; text-align:center; font-size:12.5px; font-weight:500; color:#2c3d59; margin-top:7px; line-height:1.45}
   @keyframes rc-float{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-4px) rotate(-1.2deg)}}
   @media (prefers-reduced-motion: reduce){
     .report-card .rchar img{animation:none}
     .report-card .rbtn, .report-card .rbtn .rar{transition:none}
   }
 
-  /* ---------- 상태 선택 패널 ---------- */
+  /* ---------- 가독성 메모 패널 ---------- */
   .state-panel{flex:1 1 300px; min-width:260px; background:#fff; border-radius:20px; padding:20px 22px; box-shadow:var(--shadow)}
   .state-panel b.t{display:block; font-size:15px; font-weight:800; letter-spacing:-.02em}
-  .state-panel p{margin:4px 0 14px; font-size:12.5px; color:var(--sub); line-height:1.55}
-  .states{display:flex; flex-direction:column; gap:8px}
-  .stbtn{border:none; background:var(--soft); color:var(--ink); font:inherit; font-size:14px; font-weight:700; letter-spacing:-.01em; border-radius:14px; padding:12px 16px; min-height:48px; text-align:left; cursor:pointer; display:flex; align-items:center; gap:8px; transition:background .15s}
-  .stbtn::before{content:''; width:10px; height:10px; border-radius:50%; background:#c5ccd6; flex:0 0 auto; transition:background .15s}
-  .stbtn:hover{background:#e9edf2}
-  .stbtn.on{background:var(--blue-soft); color:var(--blue-dark)}
-  .stbtn.on::before{background:var(--blue)}
-  .stbtn:focus-visible{outline:3px solid var(--blue-dark); outline-offset:2px}
-  .state-panel .tip{margin:16px 0 0; padding-top:14px; border-top:1px solid var(--line); font-size:12.5px; color:var(--sub); line-height:1.6}
+  .state-panel p{margin:4px 0 12px; font-size:12.5px; color:var(--sub); line-height:1.55}
+  .rdnotes{margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px}
+  .rdnotes li{position:relative; padding-left:14px; font-size:13px; color:var(--ink); line-height:1.5}
+  .rdnotes li::before{content:''; position:absolute; left:0; top:8px; width:6px; height:6px; border-radius:50%; background:var(--blue)}
+  .rdnotes li b{font-weight:800; color:var(--blue-dark)}
+  .state-panel .tip{margin:14px 0 0; padding-top:13px; border-top:1px solid var(--line); font-size:12.5px; color:var(--sub); line-height:1.6}
   .state-panel .tip b{color:var(--ink)}
 
   /* ---------- 02 와이드 배너 (웹) ---------- */
@@ -104,7 +100,6 @@
   .bw-copy{flex:1 1 auto; min-width:0}
   .bw-copy .rk{display:inline-flex; align-items:center; height:26px; padding:0 11px; border-radius:99px; background:#fff; color:var(--blue-dark); font-size:12.5px; font-weight:800; letter-spacing:.01em; line-height:1}
   .bw-copy .rt{display:block; margin-top:9px; font-size:22px; font-weight:800; color:var(--ink); letter-spacing:-.035em; line-height:1.3}
-  .bw-copy .rd{display:block; margin-top:8px; color:#3d4d66; font-size:13.5px; line-height:1.55; max-width:440px}
   .bw-char{flex:0 0 130px; height:158px; pointer-events:none}
   .bw-char svg{display:block; width:100%; height:100%; overflow:visible; filter:drop-shadow(0 8px 8px rgba(37,110,240,.22)); animation:rc-float 3.8s ease-in-out infinite}
   .bw-cta{flex:0 0 248px; display:flex; flex-direction:column}
@@ -196,7 +191,6 @@
               <b class="rt">물이 이상할 땐<br>민원으로 알려주세요</b>
             </div>
             <span class="rchar" aria-hidden="true"><img src="public/banner-char.png" alt="" width="210" height="268" decoding="async"></span>
-            <span class="rd" id="bannerDesc">이 정수장은 기준을 벗어난 항목(철·망간)이 있는 결과예요. 실제 수돗물에서 냄새·맛·색·녹물 등 불편이 계속되면 민원을 신청해 보세요.</span>
             <a class="rbtn" href="https://www.kwater.or.kr/cust/sub02/sub01/infoPage.do?s_mid=699" target="_blank" rel="noopener noreferrer">K-water 민원 신청하기 <span class="rar" aria-hidden="true">→</span></a>
             <span class="rnote">K-water 고객센터 1577-0600 · 새 창으로 열려요</span>
           </div>
@@ -206,14 +200,16 @@
       </div>
 
       <div class="state-panel">
-        <b class="t">상태 문구 미리보기</b>
-        <p>배너 설명 문장은 정수장의 수질 결과에 따라 바뀌어요.</p>
-        <div class="states" role="group" aria-label="상태 문구 선택">
-          <button type="button" class="stbtn on" data-state="bad">기준 초과 항목이 있어요</button>
-          <button type="button" class="stbtn" data-state="ok">모든 항목이 기준 내예요</button>
-          <button type="button" class="stbtn" data-state="none">법정수질검사 자료가 없어요</button>
-        </div>
-        <p class="tip"><b>캐릭터</b>는 <b>image.png</b> 원본을 그대로 사용했어요(흰 배경만 투명하게 처리 · <b>public/banner-char.png</b>, 210×268px). 아래로 둥둥 떠다니는 움직임은 <b>prefers-reduced-motion</b> 환경에서 멈춰요.</p>
+        <b class="t">가독성 메모</b>
+        <p>설명 문구는 덜어내고, 남은 글자의 크기·굵기·대비를 키웠어요.</p>
+        <ul class="rdnotes">
+          <li><b>제목</b> 18px → <b>20px</b> / 800, 줄간격 1.32</li>
+          <li><b>배지</b> 12px → <b>13px</b>, 높이 26px</li>
+          <li><b>버튼</b> 16px → <b>17px</b>, 높이 52px → <b>54px</b></li>
+          <li><b>안내</b> 12px → <b>12.5px</b>, 색 #2C3D59 (대비 7.7:1)</li>
+          <li><b>배경</b> 밝은 톤으로 올려 글자 대비 확보</li>
+        </ul>
+        <p class="tip"><b>캐릭터</b>는 <b>image.png</b> 원본을 그대로 사용했어요(흰 배경만 투명 처리 · <b>public/banner-char.png</b>, 210×268px). 둥둥 떠다니는 움직임은 <b>prefers-reduced-motion</b> 환경에서 멈춰요.</p>
       </div>
 
     </div>
@@ -226,7 +222,6 @@
       <div class="bw-copy">
         <span class="rk">민원 신청</span>
         <b class="rt">물이 이상할 땐 민원으로 알려주세요</b>
-        <span class="rd">냄새·맛·색·녹물 등 불편이 계속되면 K-water에 민원을 신청해 보세요.</span>
       </div>
       <div class="bw-char" aria-hidden="true">
         <svg viewBox="0 0 146 176" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -268,22 +263,22 @@
       <div class="spec">
         <b>캐릭터</b>
         <span>image.png 원본 캐릭터 — 흰 배경만 제거해 그대로 사용
-          <small>public/banner-char.png · 210×268px → 모바일 배너 100×128px · 와이드 배너는 같은 캐릭터 SVG(130×158px)</small>
+          <small>public/banner-char.png · 210×268px → 모바일 배너 99×126px · 와이드 배너는 같은 캐릭터 SVG(130×158px)</small>
         </span>
       </div>
       <div class="spec">
         <b>배경</b>
         <span>연파랑 그라디언트 + 상단 흰빛
-          <small>#E9F4FF → #D6EBFF → #C3DFFF · 왼쪽 위 155°</small>
+          <small>#EEF6FF → #D9ECFF → #C6E1FF · 왼쪽 위 155°</small>
         </span>
         <div class="swatches" aria-hidden="true">
-          <i style="background:#e9f4ff"></i><i style="background:#d6ebff"></i><i style="background:#c3dfff"></i><i style="background:#256ef0"></i><i style="background:#1b64da"></i>
+          <i style="background:#eef6ff"></i><i style="background:#d9ecff"></i><i style="background:#c6e1ff"></i><i style="background:#256ef0"></i><i style="background:#1b64da"></i>
         </div>
       </div>
       <div class="spec">
         <b>글자 · 버튼</b>
-        <span>제목 18px / 800 (와이드 22px) · 설명 12.5px (#3D4D66) · 버튼 16px / 800
-          <small>버튼 최소 높이 52px · radius 14px · 호버 시 화살표가 오른쪽으로 3px 이동, 누르면 scale(.99)</small>
+        <span>제목 20px / 800 (와이드 22px) · 배지 13px · 버튼 17px / 800
+          <small>버튼 최소 높이 54px · radius 16px · 호버 시 화살표가 오른쪽으로 3px 이동, 누르면 scale(.99)</small>
         </span>
       </div>
       <div class="spec">
@@ -311,24 +306,5 @@
 
 </div>
 
-<script>
-(function(){
-  var DESCS = {
-    bad: '이 정수장은 기준을 벗어난 항목(철·망간)이 있는 결과예요. 실제 수돗물에서 냄새·맛·색·녹물 등 불편이 계속되면 민원을 신청해 보세요.',
-    ok: '이 정수장은 모든 항목이 기준 내인 결과예요. 실제 수돗물에서 냄새·맛·색·녹물 등 불편이 계속되면 민원을 신청해 보세요.',
-    none: '이 정수장은 2025년 법정수질검사 결과가 없어요. 실제 수돗물에서 냄새·맛·색·녹물 등 불편이 계속되면 민원을 신청해 보세요.'
-  };
-  var desc = document.getElementById('bannerDesc');
-  var btns = document.querySelectorAll('.stbtn');
-  btns.forEach(function(btn){
-    btn.addEventListener('click', function(){
-      var key = btn.getAttribute('data-state');
-      if (!DESCS[key]) return;
-      desc.textContent = DESCS[key];
-      btns.forEach(function(b){ b.classList.toggle('on', b === btn); });
-    });
-  });
-})();
-</script>
 </body>
 </html>
